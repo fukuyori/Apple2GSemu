@@ -1,5 +1,7 @@
 # Private ROMs and media
 /roms/
+/demos/
+/disks/
 /data/
 /build/
 /dist/
