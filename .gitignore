@@ -1,0 +1,30 @@
+# Private ROMs and media
+/roms/
+/data/
+/build/
+/dist/
+/tmp/
+*.rom
+*.bin
+*.woz
+*.dsk
+*.do
+*.po
+*.2mg
+*.2img
+*.nib
+*.hdv
+*.iso
+
+# Saved machine states and downloaded archives
+*.a2s
+*.gsstate
+*.zip
+*.7z
+*.rar
+
+# Generated executables and installer outputs
+*.exe
+*.dll
+*.pdb
+*.msi

@@ -1,0 +1,73 @@
+# 参照資料と確認範囲
+
+確認日：2026-12-18。計画書の `[L番号]` と `[W番号]` は本書に対応する。
+
+## ローカル実装
+
+### L1：Forth Sigmaのグラフィックスとサウンド
+
+- 対象：`D:\home\source\zig\forthz`、`VERSION` は0.15.3。
+- `docs/GRAPHICS_AND_SOUND.md`：英語版を正として、SHOW、GFX-INDEXED、GFX-RGB、PCM streamsを確認。
+- `docs/GRAPHICS_AND_SOUND.ja.md`、`docs/GRAPHICS_MODES.ja.md`、`README.ja.md`も参照。
+- `src/core/words_graphics.zig`、`src/graphics/game.fs`で関連語の登録・呼出しを確認。
+- 重要：GFX-RGBはRGB32バッファを受け取る。SHOWは非同期。PCMは部分書き込み・期限付き待機を持つ。APIの存在確認であり、IIgs負荷での性能測定ではない。
+
+### L2：Forth Sigmaのタスク
+
+- `docs/EXTENSION.md` 第7節を公開契約の基準とする。
+- `src/core/task_permissions.zig`、`src/core/task_transfer.zig`、`tests/task/task-map-worker.fs`を参照。
+- `docs/TASK_CONTROL_USAGE_CONDITIONS.md`は過去の利用条件・提案資料であり、現在の公開APIと受け入れ結果の代用にしない。
+- 確認：隔離VM、コピー受渡し、ワーカー数・プロファイル上限、許可語、TASK-WAIT-MANYの対象とPCMの別扱い。
+- 具体的な利用候補が許可検査を通るか、転送込みで有利かは未実行。
+
+### L3：既存Apple IIe
+
+- 対象：`D:\home\source\forth\apple2e`。
+- `src/cpu/{cpu,bus}.fs`、`src/{memory,machine,video,audio,files,player,apple2e}.fs`。
+- `README.md`、`docs/{SPECIFICATION,VALIDATION,PROGRESS,SOURCES}.md`、`scripts/build-release.ps1`。
+- 検証記録は過去の記録として読んだ。今回テストを再実行していない。
+
+## Web資料
+
+### W1：Apple IIgs Hardware Reference
+
+- Apple著。初版と第2版の区別が必要。
+- [本文のテキスト化された写し](https://manualzz.com/doc/20418019/apple-ii-series-hardware-reference-manual)。章構成、メモリ・表示・音源等の調査に使用。
+- [Apple2.gsの資料索引](https://apple2.gs/library/)に1989年第2版の書誌情報・配布先がある。
+- [AppleLogicのPDF](https://www.applelogic.org/files/GSHARDWAREREF.pdf)は検索で概要を確認したが、今回のWebツールではPDF本文を開けなかった。第2版PDFの配布先も取得に失敗した。
+- 従って、レジスター値やタイミングの全表を照合済みとはしない。実装前に判読可能な版と訂正資料で節単位に確認する。OCRの数値を無検査で使わない。
+
+### W2：Apple Technical Note #26 — ROM Revision Summary
+
+- [Apple資料の保存版](https://apple2.gs/technotes/tn-iigs-026/)。本文を確認。
+- ROM 01／03で機種構成・ファームウェアの差を扱う根拠。対象ROMの選定と機種別試験に使う。
+
+### W3：Apple Technical Note #30 — Hardware Reference Updates
+
+- [Apple資料の保存版](https://apple2.gs/technotes/tn-iigs-030/)。本文を確認。
+- 初版と第2版を区別した訂正。State register、IWM等について、元のマニュアルと併読する。
+
+### W4：Super Hi-Res Graphics
+
+- [CiderPress IIの形式資料](https://ciderpress2.com/formatdoc/SuperHiRes-notes.html)。Hardware Detailsを確認。
+- 画面配置、SCB、RGB444、320／640の色選択、fill、走査中のパレット変更の設計に使用する二次資料。回路の全タイミングやバス競合を保証する資料ではない。
+
+### W5：Apple Technical Note #11 — Ensoniq DOC Swap-Mode Anomaly
+
+- [Apple資料の保存版](https://apple2.gs/technotes/tn-iigs-011/)。本文を確認。
+- swap modeの特性・注意点を音源検証に含める根拠。
+
+### W6：Apple Technical Note #23 — Toolbox Use of DOC RAM
+
+- [Apple資料の保存版](https://apple2.gs/technotes/tn-iigs-023/)。本文を確認。
+- 無音のオシレーターによるタイマーとIRQの利用を確認。可聴PCMだけを再現しても十分とはしない根拠。
+
+### W7：WDC W65C816S Datasheet
+
+- [WDC公式PDF](https://www.westerndesigncenter.com/wdc/documentation/w65c816s.pdf)、2024-03-13版。本文・目次を確認。
+- プログラミングモデル、命令・アドレッシング・動作モード・割り込みの参照先。
+- 現行W65C816Sの資料である。Apple IIgs搭載品の全電気特性・挙動と無条件に同一とは扱わない。命令の細部・時刻はApple資料や必要な独立検証と照合する。
+
+## 利用条件
+
+資料の閲覧をソース移植の許可と取り違えない。ROM・OS・ゲームの権利と、エミュレータ本体のライセンスは別に確認する。今回の成果物に外部ROM、媒体、外部ソースのコピーは含めていない。
