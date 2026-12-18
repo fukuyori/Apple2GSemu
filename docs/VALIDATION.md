@@ -29,6 +29,9 @@
 | `scripts/test-phase-clock.ps1` | 34 checks PASS | 注入値による純粋な位相・占有区間モデル。実機値の検証ではない |
 | `scripts/test-compat-clock.ps1` | 52 checks PASS | 互換時計、refresh要求/slow境界/伸長、event・写像・データ維持。結合後の既存CPU・bus・外部120件も再実行PASS |
 | `scripts/measure-compat-cpu.ps1` | 期待状態・指紋検査成功、各5試行 | メイン中央値ROM NOP2.932M、RAM算術2.697M論理cycles/s。モデル仮想時間比1.024/1.035。余裕と判定対象をCOMPAT_CPU_PERFORMANCEに記録 |
+| 高速化後の同条件測定 | 全3負荷×5試行が固定280万を通過 | 中央値ROM NOP4.913M、RAM算術3.636M、旧版再測定2.994M/2.738M。native16も3.157M→3.953M |
+| CPU/時計最適化回帰 | 1310767 / 262965検査成功 | raw状態、全decode flags、時計境界・custom hook・例外制約を検証 |
+| `scripts/test-optimization.ps1` | 36592行が旧版と一致 | 別プロセス・別source。16 MiB最終RAM指紋も一致。全中間メモリの完全比較ではない |
 
 外部sampleは最終状態と指定メモリの照合であり、全bus時系列は比較していない。emulationの強制bitは初期状態へCPU-NORMALIZEを適用し、期待値は変えない。試験の詳細と限界は [../tests/cpu/README.md](../tests/cpu/README.md) に記録。
 
