@@ -46,16 +46,18 @@ emulation負荷だけへの最適化になっていないことも確認した�
 ```powershell
 ./scripts/test-cpu.ps1 -Sigma ./build/sigma-release/bin/sigma.exe
 ./scripts/test-compat-clock.ps1 -Sigma ./build/sigma-release/bin/sigma.exe
-./scripts/test-optimization.ps1
+./scripts/test-optimization.ps1 -Candidate tmp/3150-baseline-ec315b3
 ./scripts/measure-compat-cpu.ps1
 ```
 
-独立比較には基準snapshotが必要。新規checkoutでは、Git管理ファイルだけを展開する。
+独立比較には基準snapshotと速度改善直後のsnapshotが必要。後続のcycle配置修正とは分けて3151を再現する。新規checkoutでは、Git管理ファイルだけを展開する。
 
 ```powershell
 New-Item -ItemType Directory -Force tmp
 git archive --format=zip --output=tmp/3151-baseline-42ef93c.zip 42ef93c
 Expand-Archive tmp/3151-baseline-42ef93c.zip tmp/3151-baseline-42ef93c
+git archive --format=zip --output=tmp/3150-baseline-ec315b3.zip ec315b3
+Expand-Archive tmp/3150-baseline-ec315b3.zip tmp/3150-baseline-ec315b3
 ```
 
 CPU/時計単独比較は、このsnapshotを別ディレクトリへ展開し、CPUだけなら `src/cpu/cpu.fs`、時計だけなら `src/compat-clock.fs` を改善版に置き換える。それぞれのsnapshot内の `scripts/measure-compat-cpu.ps1` へ同じSigma実行ファイルの絶対パスを指定する。ルート相対のINCLUDEが各版のsourceを読むことを確認する。

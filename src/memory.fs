@@ -9,6 +9,12 @@ CREATE GS-SLOW 131072 ALLOT
 CREATE GS-ROM 131072 ALLOT
 VARIABLE GS-TEST-RAM
 VARIABLE GS-IO-READ-XT VARIABLE GS-IO-WRITE-XT
+VARIABLE GS-BUS-TRACE-XT
+\ Diagnostic callback after successful transfer: addr byte writing? cycle tick.
+: GS-TRACE-READ { byte address -- byte }
+  address byte FALSE GS-CYCLES @ GS-TICKS @ GS-BUS-TRACE-XT @ EXECUTE byte ;
+: GS-TRACE-WRITE { byte address -- }
+  address byte 255 AND TRUE GS-CYCLES @ GS-TICKS @ GS-BUS-TRACE-XT @ EXECUTE ;
 -4502 CONSTANT GS-UNMAPPED
 -4503 CONSTANT GS-BAD-MAP
 : GS-NO-IO@ ( address -- byte ) DROP GS-UNMAPPED THROW ;
@@ -43,18 +49,23 @@ VARIABLE GS-IO-READ-XT VARIABLE GS-IO-WRITE-XT
   address GS-ADDRESS TO address address GS-PAGE TO page
   1 GS-PAGE-CLASS page + C@ GS-TICK
   GS-READ-PAGES page CELLS + @ TO host
-  host IF host address 255 AND + C@ EXIT THEN
-  GS-PAGE-CLASS page + C@ 2 = IF address GS-IO-READ-XT @ EXECUTE EXIT THEN
+  host IF host address 255 AND + C@ GS-BUS-TRACE-XT @ IF address GS-TRACE-READ THEN EXIT THEN
+  GS-PAGE-CLASS page + C@ 2 = IF address GS-IO-READ-XT @ EXECUTE
+    GS-BUS-TRACE-XT @ IF address GS-TRACE-READ THEN EXIT THEN
   GS-UNMAPPED THROW ;
 : GS-BUS-C! { byte address | page host -- }
   address GS-ADDRESS TO address address GS-PAGE TO page
   1 GS-PAGE-CLASS page + C@ GS-TICK
   GS-WRITE-PAGES page CELLS + @ TO host
-  host IF byte host address 255 AND + C! EXIT THEN
-  GS-PAGE-CLASS page + C@ 2 = IF byte 255 AND address GS-IO-WRITE-XT @ EXECUTE EXIT THEN
-  GS-READ-PAGES page CELLS + @ IF EXIT THEN \ mapped read-only ROM
+  host IF byte host address 255 AND + C!
+    GS-BUS-TRACE-XT @ IF byte address GS-TRACE-WRITE THEN EXIT THEN
+  GS-PAGE-CLASS page + C@ 2 = IF byte 255 AND address GS-IO-WRITE-XT @ EXECUTE
+    GS-BUS-TRACE-XT @ IF byte address GS-TRACE-WRITE THEN EXIT THEN
+  GS-READ-PAGES page CELLS + @ IF
+    GS-BUS-TRACE-XT @ IF byte address GS-TRACE-WRITE THEN EXIT THEN \ ignored ROM write
   GS-UNMAPPED THROW ;
 : GS-BUS-CLEAR
+  0 GS-BUS-TRACE-XT !
   GS-READ-PAGES GS-PAGES CELLS ERASE GS-WRITE-PAGES GS-PAGES CELLS ERASE
   GS-PAGE-CLASS GS-PAGES ERASE
   ['] GS-NO-IO@ GS-IO-READ-XT ! ['] GS-NO-IO! GS-IO-WRITE-XT ! ;

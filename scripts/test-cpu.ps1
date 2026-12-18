@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $logDirectory = Join-Path $root 'build/cpu-tests'
 New-Item -ItemType Directory -Force $logDirectory | Out-Null
-foreach ($case in @('semantics','arithmetic','optimization')) {
+foreach ($case in @('semantics','arithmetic','optimization','bus-order')) {
 $info = [System.Diagnostics.ProcessStartInfo]::new()
 $info.FileName = (Get-Command $Sigma -ErrorAction Stop).Source
 $info.WorkingDirectory = $root

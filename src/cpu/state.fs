@@ -28,5 +28,7 @@ VARIABLE GS-WAIT VARIABLE GS-STOP VARIABLE GS-IRQ VARIABLE GS-NMI VARIABLE GS-AB
  GS-PC @ 1+ $FFFF AND GS-PC ! ;
 : CPU-FETCH16 ( -- word ) CPU-FETCH CPU-FETCH 8 LSHIFT OR ;
 : CPU-FETCH24 ( -- addr ) CPU-FETCH16 CPU-FETCH 16 LSHIFT OR ;
+\ Internal cycle: advances time/cycle count without a memory transfer.
+: CPU-IDLE ( cycles -- ) 0 GS-TICK ;
 : CPU-SIGN8 ( u -- n ) DUP $80 AND IF $100 - THEN ;
 : CPU-SIGN16 ( u -- n ) DUP $8000 AND IF $10000 - THEN ;

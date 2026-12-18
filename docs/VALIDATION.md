@@ -33,6 +33,8 @@
 | CPU/時計最適化回帰 | 1310767 / 262965検査成功 | raw状態、全decode flags、時計境界・custom hook・例外制約を検証 |
 | `scripts/test-optimization.ps1` | 36592行が旧版と一致 | 別プロセス・別source。16 MiB最終RAM指紋も一致。全中間メモリの完全比較ではない |
 
-外部sampleは最終状態と指定メモリの照合であり、全bus時系列は比較していない。emulationの強制bitは初期状態へCPU-NORMALIZEを適用し、期待値は変えない。試験の詳細と限界は [../tests/cpu/README.md](../tests/cpu/README.md) に記録。
+旧外部120件は最終状態と指定メモリの照合。後続の `scripts/test-cpu-cycles.ps1` では固定20ファイル400件で状態・指定メモリ・総cycle・有効転送位置を比較し、すべて一致した。trace28検査とWDC由来の手製期待列15群も成功した。既存CPU・bus・時計回帰を再実行し成功。emulationの強制bitは初期状態へCPU-NORMALIZEを適用し、期待値は変えない。比較範囲と限界は [CPU_CYCLE_VALIDATION.md](CPU_CYCLE_VALIDATION.md) に記録。
+
+転送位置改善後の互換時計結合・trace off測定は各5試行。中央値RAM NOP4.796M、ROM NOP4.828M、RAM算術3.528M logical cycles/s、各最小4.779M、4.734M、3.394Mで固定280万を維持した。高速化の旧版比較は `-Candidate tmp/3150-baseline-ec315b3` で再現確認した。新たに修正した転送位置を旧版の誤った時刻へ合わせる比較には使わない。
 
 全命令・全入力・全bus時系列の正しさ、実機相当の詳細タイミング、命令途中ABORT、MMU、ROM/OS起動、映像、DOC音声、実操作、継続動作、状態復元、配布試験は未検証または未実装。P1全体の完了とは扱わない。

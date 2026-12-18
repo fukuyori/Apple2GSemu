@@ -1,9 +1,10 @@
 #requires -Version 7.0
 [CmdletBinding()]
-param([string]$Baseline = '', [string]$Sigma = '', [ValidateRange(1,120)][int]$TimeoutSeconds=60)
+param([string]$Baseline = '', [string]$Candidate = '', [string]$Sigma = '', [ValidateRange(1,120)][int]$TimeoutSeconds=60)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 if (-not $Baseline) { $Baseline=Join-Path $root 'tmp/3151-baseline-42ef93c' }
+if (-not $Candidate) { $Candidate=$root }
 if (-not $Sigma) { $Sigma=Join-Path $root 'build/sigma-release/bin/sigma.exe' }
 $exe=(Get-Command $Sigma -ErrorAction Stop).Source
 $fixture=Join-Path $root 'tests/optimization/equivalence.fs'
@@ -18,7 +19,7 @@ function Get-Sources([string]$Directory) {
 }
 $outputs=@{}
 $metadata=@()
-foreach($case in @(@('baseline',$Baseline),@('candidate',$root))) {
+foreach($case in @(@('baseline',$Baseline),@('candidate',$Candidate))) {
     $label=$case[0];$directory=$case[1];$before=@(Get-Sources $directory)
     $info=[Diagnostics.ProcessStartInfo]::new()
     $info.FileName=$exe;$info.WorkingDirectory=$directory
