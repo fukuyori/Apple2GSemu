@@ -26,6 +26,8 @@
 | `tests/cpu/external.ps1` | 120 cases PASS | SingleStepTests/65816の固定revision、6ファイル各20件。16bit/無効BCD代表を含むstate・指定メモリ照合 |
 | 命令テーブル | 全256件一致 | 実装の基本cycle値と資料対応CSVを比較 |
 | `scripts/measure-cpu.ps1` | 各5試行が下限通過 | メイン再実行の中央値NOP3.462M、RAM算術・分岐3.232M論理cycle/秒。詳細はCPU_PERFORMANCE参照 |
+| `scripts/test-phase-clock.ps1` | 34 checks PASS | 注入値による純粋な位相・占有区間モデル。実機値の検証ではない |
+| `scripts/test-compat-clock.ps1` | 52 checks PASS | 互換時計、refresh要求/slow境界/伸長、event・写像・データ維持。結合後の既存CPU・bus・外部120件も再実行PASS |
 
 外部sampleは最終状態と指定メモリの照合であり、全bus時系列は比較していない。emulationの強制bitは初期状態へCPU-NORMALIZEを適用し、期待値は変えない。試験の詳細と限界は [../tests/cpu/README.md](../tests/cpu/README.md) に記録。
 

@@ -2,6 +2,7 @@
 BASE @ DECIMAL
 VOCABULARY GS ALSO GS DEFINITIONS
 INCLUDE src/timing.fs
+INCLUDE src/compat-clock.fs
 INCLUDE src/memory.fs
 INCLUDE src/cpu/state.fs
 INCLUDE src/cpu/address.fs
