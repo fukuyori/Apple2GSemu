@@ -6,7 +6,8 @@ Forth Sigmaで開発するApple IIgsエミュレータです。現在はP0（対
 
 - [開発計画書](docs/IMPLEMENTATION_PLAN.md)
 - [進捗と対象構成の判断項目](docs/PROGRESS.md)
+- [初期対象と実装上の契約](docs/SPECIFICATION.md)
 - [参照資料と確認範囲](docs/SOURCES.md)
 - [バージョン更新チェックリスト](docs/version-update-checklist.md)
 
-ROM、OS・ゲームのディスクイメージは含めません。`roms/`はGitの除外対象です。対象ROM・機種構成・検証用ソフトは、実装開始前に確定します。
+ROM、OS・ゲームのディスクイメージは含めません。`roms/`、`disks/`、`demos/`はGitの除外対象です。初期対象はROM 01・NTSC・高速RAM 4 MiB、System 6.0.1とSynth Labです。実際の対応状況は進捗・検証記録を参照してください。

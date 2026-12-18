@@ -68,6 +68,13 @@
 - プログラミングモデル、命令・アドレッシング・動作モード・割り込みの参照先。
 - 現行W65C816Sの資料である。Apple IIgs搭載品の全電気特性・挙動と無条件に同一とは扱わない。命令の細部・時刻はApple資料や必要な独立検証と照合する。
 
-## 利用条件
+## P0開始後の追加確認（2026-12-18）
+
+- ROM 01の同定と2IMG/ProDOS媒体調査の根拠・指紋は [ASSET_VALIDATION.md](ASSET_VALIDATION.md) に記録。MAME/CiderPress IIの定義を照合に使い、ソースは移植していない。
+- Sigma実行環境、タスク試作の実行結果、採否は [SIGMA_VALIDATION.md](SIGMA_VALIDATION.md) に記録。語の存在確認とGUI・PCM実動作を区別する。
+- [Apple2.gs索引から取得したHardware Reference第2版](https://storage.googleapis.com/apple2gs-downloads/library/Apple_IIgs_Hardware_Reference_HiRes.pdf) は画像PDF。ローカルでページを画像化し、印刷ページ14〜16・29〜31を目視した。メモリ区分、ROM配置、同期・refresh・周期延長の記述を確認。周波数とバス時系列の全表を照合済みとはしない。PDF本体はGit除外のtmpに置き、配布しない。
+- WDCのCPU命令表と別一次資料によるサイクル照合は [CPU_BUS_CONTRACT.md](CPU_BUS_CONTRACT.md) と [65C816_OPCODES.csv](65C816_OPCODES.csv) に記録。
+
+## 資料とコードの扱い
 
 資料の閲覧をソース移植の許可と取り違えない。ROM・OS・ゲームの権利と、エミュレータ本体のライセンスは別に確認する。今回の成果物に外部ROM、媒体、外部ソースのコピーは含めていない。

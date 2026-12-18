@@ -15,8 +15,8 @@
 | `scripts/build-release.ps1` | 未作成 | VERSIONの読込み、実行ファイル情報、配布名 |
 | `scripts/build-installer.ps1` | 未作成 | 同一VERSIONでのInno Setup呼出し |
 | `installer/*.iss` | 未作成 | アプリ・インストーラーの版、出力名 |
-| `docs/SPECIFICATION.md` | 未作成 | 対応機能と対象ROM・Sigma版 |
-| `docs/VALIDATION.md` | 未作成 | 検証した版・環境・結果 |
+| `docs/SPECIFICATION.md` | 作成済み（対象構成・実装契約） | 対応機能と対象ROM・Sigma版 |
+| `docs/VALIDATION.md` | 作成済み（P0試作の検証記録） | 検証した版・環境・結果 |
 
 ## 確認
 

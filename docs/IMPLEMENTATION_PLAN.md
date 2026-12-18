@@ -27,6 +27,8 @@ Sigma の作業ツリーには未追跡の `package-lock.json` があった。�
 
 ## 3. 対象構成案と確定が必要な事項
 
+2026-12-18追記：レモンの進行指示を受け、下表の初期対象を [SPECIFICATION.md](SPECIFICATION.md) に確定した。ROM 01・NTSC・高速RAM 4 MiB、System 6.0.1とSynth Lab、OS用ブロック機器先行、内蔵相当mono、等速10分継続を目標にする。以下の表は提案時の記録であり、現在の決定内容と未検証事項はSPECIFICATIONとPROGRESSを参照。
+
 最初は機種とROMを一つに絞り、起動からアプリ動作まで検証する。ROM 01 と ROM 03 の違いを一つの曖昧なモデルに混在させない。Apple Technical Note #26 はROMごとの変更を記録している。[W2]
 
 | 項目 | 提案 | 実装前に確定する内容 |
