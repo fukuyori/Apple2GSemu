@@ -1,6 +1,6 @@
 # Apple2GSemu
 
-Forth Sigmaで開発するApple IIgsエミュレータです。現在はP0（対象構成の確定）を開始した段階で、エミュレータ本体は未実装です。
+Forth Sigmaで開発するApple IIgsエミュレータです。現在はP1で、65C816 CPUと24ビットバスの基盤を実装・検証しています。ROM・OSの起動はまだ実装していません。
 
 既存の[Apple IIeエミュレータ](https://github.com/fukuyori/Apple2emu)を参考に、Sigmaのタスク管理、グラフィックス、PCM音声出力を活用します。
 

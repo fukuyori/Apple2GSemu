@@ -1,6 +1,6 @@
 # CPU・バス契約と命令対応表
 
-更新日：2026-12-18。tque 3099。状態：設計案と命令一覧を作成。CPU実装・命令試験・性能測定は未実施。
+更新日：2026-12-18。tque 3099、3101、3102。状態：契約と全256命令ハンドラを実装し、代表試験・算術oracle・外部sampleを検証。完全なbus時刻精度と性能は別途検証する。
 
 ## 根拠と確認範囲
 
@@ -58,13 +58,15 @@ CPUは命令開始時のGS-CYCLESを記録し、bus転送後に「基本サイ�
 
 ## 256命令の対応表
 
-[65C816_OPCODES.csv](65C816_OPCODES.csv) は00〜FFの256件で、命令名・アドレッシング・原表のcycle/byte値・条件分類・出典・試験IDを保持する。`test_id` は今後作成する試験の識別子であり、試験が存在する、または合格したという記録ではない。`implementation=not-started` を初期値とする。
+[65C816_OPCODES.csv](65C816_OPCODES.csv) は00〜FFの256件で、命令名・アドレッシング・原表のcycle/byte値・条件分類・出典・試験IDを保持する。`test_id` は命令ごとの詳細試験の識別子案であり、そのIDの試験が存在する、または完全な意味論に合格したという記録ではない。`implementation=handler-added` はハンドラが実装されたことを示す。全命令のemulation/native M/X各組のsmokeと、選定した状態・算術・外部ベクトルの検証範囲は [../tests/cpu/README.md](../tests/cpu/README.md) に記録する。
 
 `matrix_cycles` と `matrix_bytes` は表5-4の転記値で、実行時サイクルをそのまま決める値ではない。基準はM=X=1、条件分岐は不成立、BRK/COPはemulation、RTIはnative。即値幅・direct低byte・index幅・ページ跨ぎ・read/write/RMW・Eによる差は表5-7で命令ごとに確認して加える。`cycle_rules` は必要な照合の分類であり、加算を実装した式ではない。
 
 注意点：原表の87（STA [d]）は2サイクルと記載されるが、同PDFの表5-7 p39・形式15は6サイクルを示す。別のWDC一次資料 [Programming the 65816](https://storage.googleapis.com/apple2gs-downloads/library/Programmanual.pdf) p401のSTA表でも87は6サイクル、M=0とDL≠0で各1追加と確認した。CSVは原表値を保持したうえで `base_cycles=6` を採用値とし、疑義を解消した。80（BRA）は原表の2に成立時の1を加える必要があるため `base_cycles=3`、82（BRL）は4で加算を重ねない。WDMのアドレッシング欄は原表のiを保持するが、命令長は2byte。表5-5のAND absolute,Xのopcode欄にも表5-4との不一致があるため、表5-5のみからコードを生成しない。
 
-CSV構造の確認：256行、opcodeの重複なし、00〜FFの連続性、16×16原表のcycle/byte要素数一致を確認した。CPU命令の動作・bus時系列との照合は未実施。
+CSV構造の確認：256行、opcodeの重複なし、00〜FFの連続性、16×16原表のcycle/byte要素数一致を確認した。実装テーブルの基本cycle値も全256件をCSVと照合した。代表的な命令動作は検証したが、全bus時系列との照合は未実施。
+
+RESETはWDC §2.25とProgramming the 65816表13-3に照合し、M/X/Iの設定・Dの解除、D/DBR/PBRの0化とindex高byteの0化、S高byteの01化を行う。NVZC、A、index下位とS下位は保持する。CPU-POWER-ONは再現可能な初期値を別に与える。ABORTは命令境界の受付のみで、命令途中の再試行は未実装。
 
 ## 容量と性能の判断
 

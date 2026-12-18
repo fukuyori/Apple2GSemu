@@ -16,4 +16,16 @@
 
 ## P1以降
 
-CPU命令、実機相当の詳細タイミング、MMU、ROM/OS起動、映像、DOC音声、実操作、継続動作、状態復元、配布試験は未実施。各段階で実装済み・自動検証済み・実操作確認済み・未実施を分けて追記する。
+2026-12-18、メインで最適化済みSigmaを使って再実行した。バイナリSHA256は `46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82`。ビルド条件は [SIGMA_RELEASE_VALIDATION.md](SIGMA_RELEASE_VALIDATION.md) に記録。
+
+| 試験 | 結果 | 確認範囲 |
+| --- | --- | --- |
+| `scripts/test-bus.ps1` | 35 checks PASS | RAM/ROM/I/O/alias、境界、抽象時間、イベント。同時刻はslot順 |
+| `scripts/test-cpu.ps1` semantics | 4211 assertions PASS | 代表状態・境界、RESET保持、IRQ系、全256 opcodeのE/native M/X各組smoke |
+| 同 arithmetic | 1168576 assertions PASS | 8bit ADC/SBC全入力、有効BCD全入力を独立整数oracleと照合 |
+| `tests/cpu/external.ps1` | 120 cases PASS | SingleStepTests/65816の固定revision、6ファイル各20件。16bit/無効BCD代表を含むstate・指定メモリ照合 |
+| 命令テーブル | 全256件一致 | 実装の基本cycle値と資料対応CSVを比較 |
+
+外部sampleは最終状態と指定メモリの照合であり、全bus時系列は比較していない。emulationの強制bitは初期状態へCPU-NORMALIZEを適用し、期待値は変えない。試験の詳細と限界は [../tests/cpu/README.md](../tests/cpu/README.md) に記録。
+
+全命令・全入力・全bus時系列の正しさ、実機相当の詳細タイミング、命令途中ABORT、MMU、ROM/OS起動、映像、DOC音声、実操作、継続動作、状態復元、配布試験は未検証または未実装。P1全体の完了とは扱わない。
