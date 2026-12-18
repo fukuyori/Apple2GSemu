@@ -1,0 +1,60 @@
+\ Pure injected timing calculator. Load in the GS vocabulary; no physical defaults.
+VARIABLE GS-PH-FAST VARIABLE GS-PH-SLOW VARIABLE GS-PH-LINE-CYCLES
+VARIABLE GS-PH-STRETCH VARIABLE GS-PH-EPOCH
+VARIABLE GS-PH-REFRESH-PERIOD VARIABLE GS-PH-REFRESH-START VARIABLE GS-PH-REFRESH-LENGTH
+1 62 LSHIFT 1- CONSTANT GS-PH-MAX
+-4520 CONSTANT GS-PH-BAD
+: GS-PH-CHECK ( flag -- ) 0= IF GS-PH-BAD THROW THEN ;
+: GS-PH-U? ( n -- ) DUP 0>= SWAP GS-PH-MAX <= AND GS-PH-CHECK ;
+: GS-PH-ADD { a b -- sum }
+  a GS-PH-U? b GS-PH-U? a GS-PH-MAX b - <= GS-PH-CHECK a b + ;
+: GS-PH-MUL { a b -- product }
+  a GS-PH-U? b GS-PH-U? b 0= IF 0 EXIT THEN
+  a GS-PH-MAX b / <= GS-PH-CHECK a b * ;
+: GS-PH-VALIDATE ( -- line-ticks )
+  GS-PH-FAST @ DUP GS-PH-U? 0> GS-PH-CHECK
+  GS-PH-SLOW @ DUP GS-PH-U? 0> GS-PH-CHECK
+  GS-PH-LINE-CYCLES @ DUP GS-PH-U? 0> GS-PH-CHECK
+  GS-PH-STRETCH @ GS-PH-U? GS-PH-EPOCH @ GS-PH-U?
+  GS-PH-REFRESH-PERIOD @ GS-PH-U?
+  GS-PH-REFRESH-START @ GS-PH-U? GS-PH-REFRESH-LENGTH @ GS-PH-U?
+  GS-PH-REFRESH-PERIOD @ 0= IF
+    GS-PH-REFRESH-START @ GS-PH-REFRESH-LENGTH @ OR 0= GS-PH-CHECK
+  ELSE
+    GS-PH-REFRESH-LENGTH @ GS-PH-REFRESH-PERIOD @ < GS-PH-CHECK
+    GS-PH-REFRESH-START @ GS-PH-REFRESH-LENGTH @ GS-PH-ADD
+    GS-PH-REFRESH-PERIOD @ <= GS-PH-CHECK
+    GS-PH-REFRESH-START @ GS-PH-REFRESH-PERIOD @ < GS-PH-CHECK
+  THEN
+  GS-PH-SLOW @ GS-PH-LINE-CYCLES @ GS-PH-MUL GS-PH-STRETCH @ GS-PH-ADD ;
+: GS-PH-SLOW-END { now line | relative offset base boundary -- endTick }
+  now GS-PH-EPOCH @ - TO relative
+  relative line MOD TO offset now offset - TO base
+  GS-PH-SLOW @ GS-PH-LINE-CYCLES @ 1- GS-PH-MUL TO boundary
+  offset boundary > IF base line GS-PH-ADD TO base 0 TO offset THEN
+  offset GS-PH-SLOW @ / GS-PH-SLOW @ * TO boundary
+  boundary offset < IF boundary GS-PH-SLOW @ GS-PH-ADD TO boundary THEN
+  boundary GS-PH-SLOW @ GS-PH-ADD TO boundary
+  boundary GS-PH-SLOW @ GS-PH-LINE-CYCLES @ GS-PH-MUL = IF
+    boundary GS-PH-STRETCH @ GS-PH-ADD TO boundary
+  THEN base boundary GS-PH-ADD ;
+: GS-PH-RAM-END { now | phase gap delay -- endTick }
+  GS-PH-REFRESH-PERIOD @ 0= GS-PH-REFRESH-LENGTH @ 0= OR IF
+    now GS-PH-FAST @ GS-PH-ADD EXIT THEN
+  GS-PH-FAST @ GS-PH-REFRESH-PERIOD @ GS-PH-REFRESH-LENGTH @ - <= GS-PH-CHECK
+  now GS-PH-EPOCH @ - GS-PH-REFRESH-PERIOD @ MOD TO phase
+  phase GS-PH-REFRESH-START @ < IF
+    GS-PH-REFRESH-START @ phase - TO gap
+  ELSE phase GS-PH-REFRESH-START @ GS-PH-REFRESH-LENGTH @ + < IF
+    GS-PH-REFRESH-START @ GS-PH-REFRESH-LENGTH @ + phase - TO delay
+    now delay GS-PH-ADD GS-PH-FAST @ GS-PH-ADD EXIT
+  ELSE GS-PH-REFRESH-PERIOD @ phase - GS-PH-REFRESH-START @ GS-PH-ADD TO gap
+  THEN THEN
+  GS-PH-FAST @ gap <= IF now GS-PH-FAST @ GS-PH-ADD ELSE
+    now gap GS-PH-ADD GS-PH-REFRESH-LENGTH @ GS-PH-ADD GS-PH-FAST @ GS-PH-ADD
+  THEN ;
+: GS-PHASE-END { now class | line -- endTick }
+  now GS-PH-U? class 0>= class 3 <= AND GS-PH-CHECK
+  GS-PH-VALIDATE TO line now GS-PH-EPOCH @ >= GS-PH-CHECK
+  class 0 = IF now GS-PH-FAST @ GS-PH-ADD EXIT THEN
+  class 3 = IF now GS-PH-RAM-END EXIT THEN now line GS-PH-SLOW-END ;
