@@ -77,4 +77,6 @@
 
 ## 資料とコードの扱い
 
+P2追記：表示・counter・VBLは [Apple TN39](https://apple2.gs/technotes/tn-iigs-039/)、[TN40](https://apple2.gs/technotes/tn-iigs-040/) と第2版p74〜91を照合。SCCは [Apple TN18](https://apple2.gs/technotes/tn-iigs-018/) とp159〜164を確認した。具体的な候補・未確定事項は [VIDEO_TIMING_REFERENCE.md](VIDEO_TIMING_REFERENCE.md)、[SCC_BOOT_REFERENCE.md](SCC_BOOT_REFERENCE.md) に記録する。Zilog公式SCC manualの原本は新規外部アクセス許可待ちで未取得。
+
 資料の閲覧をソース移植の許可と取り違えない。ROM・OS・ゲームの権利と、エミュレータ本体のライセンスは別に確認する。今回の成果物に外部ROM、媒体、外部ソースのコピーは含めていない。

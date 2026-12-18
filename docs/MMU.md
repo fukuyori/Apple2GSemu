@@ -47,12 +47,14 @@ PowerShellから各 `scripts/test-mmu-bus.ps1`、`test-mmu.ps1`、`test-mmu-shad
 | 検査 | 結果 |
 | --- | --- |
 | バス拡張 | 99成功。分類・tick・転送・複写・traceの順序、例外、byte切捨て、eventによるmap変更、reset解除 |
-| MMU独立期待値 | 547成功。4経路のRAM/LC、全16switchのread/write、latch、slot、status、reset保持、read/write別class、vectorのE/native×IOLC両設定 |
+| MMU独立期待値 | status訂正後566成功。4経路のRAM/LC、全16switchのread/write、latch、slot、status、reset保持、read/write別class、vectorのE/native×IOLC両設定 |
 | shadow | 395149成功。独立手製truth・全bit境界sweep、cached対pure、レジスター操作による無効化、aux interleaveとE1実アクセス |
 | 既存回帰 | bus35、CPU4211、算術1168576、CPU最適化1310767、手製bus列15群、互換時計52、時計最適化262965、位相34が成功 |
 | 外部単一命令 | 固定400ケースで状態・RAM・総cycle・有効転送位置一致、実行前後のsource指紋一致 |
 
 vector選択は境界ABORTも試験するが、初期構成の外部ABORT生成はinactive。途中ABORT実装済みという意味ではない。
+
+表示資料の追加照合で、第2版p74はC011〜C01Fのstatus下位7bitを0とすることを確認した。IIe方式でfloating busを加えていた処理を訂正し、providerが呼ばれないことも検証した。初回ROMのC015停止の説明は [ROM_DIAGNOSTIC.md](ROM_DIAGNOSTIC.md) で訂正する。
 
 ## 速度
 

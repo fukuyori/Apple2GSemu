@@ -9,4 +9,9 @@ INCLUDE src/cpu/address.fs
 INCLUDE src/cpu/cpu.fs
 INCLUDE src/mmu.fs
 INCLUDE src/mmu-shadow.fs
+INCLUDE src/font.fs
+INCLUDE src/video.fs
+INCLUDE src/video-cache.fs
+INCLUDE src/video-timing.fs
+INCLUDE src/video-scanner.fs
 PREVIOUS DEFINITIONS BASE !

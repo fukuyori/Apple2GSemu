@@ -1,0 +1,21 @@
+\ Legacy scan address, including blanking. Adapted from Apple2e MIT/a2rs algorithm.
+\ h/v are scanner counters, not raw machine tick divisions.
+: GS-VIDEO-SCANNER-ADDRESS { h y | row base -- address }
+ h 40 + 65 MOD DUP 24 + SWAP 41 >= IF 1- THEN TO h
+ y 256 + DUP 512 >= IF 262 - THEN TO row
+ h 7 AND 13 h 3 RSHIFT 7 AND + row 6 RSHIFT 1 AND 5 * + row 7 RSHIFT 1 AND 10 * +
+ 15 AND 3 LSHIFT OR TO base
+ row 3 RSHIFT 7 AND 7 LSHIFT base OR TO base
+ GS-MMU-HIRES @ GS-MMU-TEXT @ 0= AND
+ GS-MMU-MIXED @ row 160 AND 160 = AND 0= AND IF
+  row 7 AND 10 LSHIFT base OR GS-VIDEO-DISPLAY-PAGE2? IF 16384 ELSE 8192 THEN OR
+ ELSE base GS-VIDEO-DISPLAY-PAGE2? IF 2048 ELSE 1024 THEN OR THEN ;
+: GS-VIDEO-FLOAT-AT { tick | h line -- byte }
+ GS-MMU-NEWVIDEO @ 128 AND IF GS-VIDEO-UNSUPPORTED THROW THEN
+ tick GS-VIDEO-CYCLE-AT 24 + 65 MOD TO h
+ tick GS-VIDEO-RAW-LINE DUP 16 < IF 262 + THEN 16 - h 24 < IF 1+ THEN 262 MOD TO line
+ h 5 < line 199 > OR IF GS-BUS-LAST-DATA @ EXIT THEN
+ h line GS-VIDEO-SCANNER-ADDRESS GS-SLOW + C@ ;
+: GS-VIDEO-FLOAT ( -- byte ) GS-TICKS @ GS-VIDEO-FLOAT-AT ;
+: GS-VIDEO-ATTACH ( -- )
+ GS-VIDEO-ATTACH-CONTROLS ['] GS-VIDEO-FLOAT GS-MMU-FLOAT-XT ! ;

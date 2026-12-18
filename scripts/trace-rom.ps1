@@ -1,6 +1,7 @@
 #requires -Version 7.0
 [CmdletBinding()]
 param([string]$Sigma='', [string]$Rom='roms/ROM',
+ [switch]$Video,
  [ValidateRange(1,10000000)][int]$MaxInstructions=100000,
  [ValidateRange(0,256)][int]$TraceEntries=32,
  [ValidateRange(1,120)][int]$TimeoutSeconds=30)
@@ -26,6 +27,7 @@ function Get-Fingerprints {
  })
 }
 $before=@(Get-Fingerprints);$binaryHash=(Get-FileHash $exe).Hash
+$videoSetup=if($Video){'GS-VIDEO-TIMING-RESET GS-VIDEO-ATTACH'}else{''}
 $forth=@"
 INCLUDE src/apple2gs.fs ALSO GS DEFINITIONS DECIMAL
 INCLUDE tests/rom/diagnostic.fs
@@ -34,6 +36,7 @@ S" $($romPath.Replace('\','/'))" R/O OPEN-FILE THROW RD-FILE !
 GS-ROM 131072 RD-FILE @ READ-FILE THROW 131072 <> IF -4511 THROW THEN
 RD-FILE @ CLOSE-FILE THROW
 GS-MMU-RESET GS-MMU-COMPAT-CLOCK
+$videoSetup
 ['] RD-CLASS GS-ACCESS-CLASS-XT ! ['] RD-TRACE GS-BUS-TRACE-XT !
 ['] CPU-POWER-ON CATCH DUP RD-ERROR ! IF 1 RD-REASON ! ELSE $MaxInstructions RD-RUN THEN
 $TraceEntries RD-REPORT BYE
@@ -67,7 +70,7 @@ try {
  $state=[ordered]@{};for($i=0;$i-lt$names.Count;$i++){$state[$names[$i]]=$values[$i]}
  $report=[ordered]@{time=[DateTimeOffset]::Now.ToString('o');romSha256=$romHash;sigmaSha256=$binaryHash
   sourceHashes=$before;fingerprintsMatch=$true;programSha256=$programHash
-  maxInstructions=$MaxInstructions;state=$state
+  maxInstructions=$MaxInstructions;videoAttached=[bool]$Video;state=$state
   reasonLegend='0=instruction limit,1=guest/core exception,2=STP,3=WAI; none proves successful boot'
   log=(Join-Path $work 'stdout.log')}
  $report|ConvertTo-Json -Depth 6|Set-Content (Join-Path $work 'report.json')

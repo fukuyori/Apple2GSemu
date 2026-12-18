@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param([string]$Sigma = '', [ValidateRange(3,15)][int]$Trials = 5,
       [ValidateRange(1,120)][int]$TimeoutSeconds = 30,
-      [ValidateSet('tests/perf/compat-cpu.fs','tests/perf/mmu-cpu.fs')][string]$Program='tests/perf/compat-cpu.fs',
+      [ValidateSet('tests/perf/compat-cpu.fs','tests/perf/mmu-cpu.fs','tests/perf/video-cpu.fs')][string]$Program='tests/perf/compat-cpu.fs',
       [ValidatePattern('^[a-z0-9-]+$')][string]$ReportName='compat-cpu-performance')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot

@@ -44,3 +44,11 @@ P1時点では、全命令・全入力・全bus時系列の正しさ、実機相
 MMU547、shadow395149、バス拡張99、ROM診断器26検査が成功した。既存bus/CPU/算術/時計試験と外部400ケースも成功。MMU有効時は算術中央値2.395Mから2.980M logical cycles/sへ改善し、最小2.867Mで固定280万を維持。MMUを有効にしない従来経路も再測定し算術中央値3.293M、最小3.045Mで通過した。単体合格をROM/OS統合等速の証明とはしない。[MMU.md](MMU.md) に根拠・未対応・再実行方法を記録。
 
 選定ROM01を読み取り専用でロードし22命令を実行後、FF:9F88の命令から00:C015をreadした際にfloating bus未接続で停止した。診断結果は [ROM_DIAGNOSTIC.md](ROM_DIAGNOSTIC.md)。Monitor/BASIC・OS起動、実画面、入力、実聴、継続動作は未検証。途中ABORTはレモンの選択1によりROM起動後へ延期し、初期外部入力はinactive。
+
+## P2表示・status訂正：2026-12-18
+
+上のC015停止はIIe方式の下位7bit処理を残した誤りによるものと判明し、第2版p74に従い0/80へ訂正した。MMU独立期待値も原書から訂正し566検査成功、floating providerを呼ばないことを確認した。旧説明を実機仕様として維持しない。
+
+renderer323076、走査50958、更新順181、cache7311592、static2915044、Sigma表示26、実renderer→window結合10検査が成功。合成画像のframebufferも目視した。既存CPU/bus/clock/MMU/shadow/外部400件を再実行成功。headless走査結合は算術中央値2.862M・最小2.831M、モデル仮想時間比の最小1.087で固定基準を通過。静止画主体の結果であり、window送信・音声・OSの総合等速ではない。詳細 [VIDEO.md](VIDEO.md)。
+
+ROM再実行は42命令後FF:B697→C039 writeでSCC未接続停止。SCC参照モデルは独立12924検査成功だがloader/ROMへ未接続、Zilog原本のreset/variantは外部アクセス許可待ち。ROM起動、SHR、MouseText実字形、入力・音声・OS操作、継続動作は未検証または未実装。
