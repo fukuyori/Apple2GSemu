@@ -1,16 +1,18 @@
 #requires -Version 7.0
 [CmdletBinding()]
 param([string]$Sigma = '', [ValidateRange(3,15)][int]$Trials = 5,
-      [ValidateRange(1,120)][int]$TimeoutSeconds = 30)
+      [ValidateRange(1,120)][int]$TimeoutSeconds = 30,
+      [ValidateSet('tests/perf/compat-cpu.fs','tests/perf/mmu-cpu.fs')][string]$Program='tests/perf/compat-cpu.fs',
+      [ValidatePattern('^[a-z0-9-]+$')][string]$ReportName='compat-cpu-performance')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 if (-not $Sigma) { $Sigma = Join-Path $root 'build/sigma-release/bin/sigma.exe' }
 $exe = (Get-Command $Sigma -ErrorAction Stop).Source
-$outDir = Join-Path $root 'build/compat-cpu-performance'
+$outDir = Join-Path $root "build/$ReportName"
 New-Item -ItemType Directory -Force $outDir | Out-Null
 function Get-Fingerprints {
     $files = @(Get-ChildItem (Join-Path $root 'src') -Recurse -File -Filter '*.fs')
-    $files += Get-Item (Join-Path $root 'tests/perf/compat-cpu.fs'), (Join-Path $root 'scripts/measure-compat-cpu.ps1')
+    $files += Get-Item (Join-Path $root $Program), (Join-Path $root 'scripts/measure-compat-cpu.ps1')
     @($files | Sort-Object FullName | ForEach-Object {
         [ordered]@{ file=[IO.Path]::GetRelativePath($root,$_.FullName); sha256=(Get-FileHash -LiteralPath $_.FullName).Hash }
     })
@@ -25,7 +27,7 @@ for ($trial = 0; $trial -le $Trials; $trial++) {
     $info.FileName=$exe; $info.WorkingDirectory=$root
     $info.UseShellExecute=$false; $info.CreateNoWindow=$true
     $info.RedirectStandardOutput=$true; $info.RedirectStandardError=$true
-    $info.ArgumentList.Add('tests/perf/compat-cpu.fs')
+    $info.ArgumentList.Add($Program)
     $process = [Diagnostics.Process]::new()
     $process.StartInfo = $info
     try {
@@ -71,7 +73,7 @@ $summary=@($runs | Group-Object name | ForEach-Object {
         maxVirtualToRealRatio=($_.Group.virtualToRealRatio | Measure-Object -Maximum).Maximum
         reachesNominalVirtualSpeed=$(if ($_.Group[0].instructions -gt 0) { (Get-Median $_.Group.virtualToRealRatio) -ge 1 } else { $null }) }
 })
-$report=[ordered]@{ time=[DateTimeOffset]::Now.ToString('o'); sigma=$exe; sigmaSha256=$sigmaBefore
+$report=[ordered]@{ time=[DateTimeOffset]::Now.ToString('o'); sigma=$exe; sigmaSha256=$sigmaBefore; program=$Program
     headBefore=$headBefore; headAfter=(& git -C $root rev-parse HEAD); statusBefore=$statusBefore; statusAfter=@(& git -C $root status --short)
     fingerprintsBefore=$before; fingerprintsAfter=$after; fingerprintsMatch=$true
     os=[Environment]::OSVersion.VersionString; cpu=(Get-CimInstance Win32_Processor | Select-Object -ExpandProperty Name)
@@ -79,5 +81,5 @@ $report=[ordered]@{ time=[DateTimeOffset]::Now.ToString('o'); sigma=$exe; sigmaS
     excludedWarmupProcesses=1; trials=$Trials; timing='UTIME; setup and process startup excluded'
     runs=$runs; summary=$summary }
 $json=$report | ConvertTo-Json -Depth 8
-$json | Set-Content -LiteralPath (Join-Path $root 'build/compat-cpu-performance.json')
+$json | Set-Content -LiteralPath (Join-Path $root "build/$ReportName.json")
 $json

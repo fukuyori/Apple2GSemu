@@ -20,6 +20,8 @@ RAM設定値は高速領域の容量を示す。Hardware Reference第2版p.29〜
 
 PAL、ROM 03、拡張ステレオ、AppleTalk、外部MIDI、物理シリアル、拡張カード全般、すべてのコピー保護は初期対象外。起動に必要なレジスターやIRQの調査・実装は省略しない。
 
+2026-12-18、レモンが選択1を承認。初期構成では外部ABORTを発生させず、ROM起動を先行する。CPUのABORT APIは命令境界受付のみで、命令途中・late ABORTの命令別受付とregister commit例外はROM起動後のtque 3165で対応する。CPU入力自体を削除したり、全ABORT精度を完了済みと扱ったりしない。根拠と制限は [CPU_CYCLE_PLACEMENT.md](CPU_CYCLE_PLACEMENT.md)。
+
 ## 時刻・CPU・ホストの責務
 
 主VMがCPU、メモリ、デバイス、仮想時刻、IRQを所有する。CPUの動的命令ディスパッチは主VMで実行する。タスクには有限で確定したデータだけをコピーし、機械状態を共有しない。

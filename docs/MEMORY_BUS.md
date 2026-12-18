@@ -15,6 +15,8 @@
 
 未写像領域は `GS-UNMAPPED` をthrowする。これは未実装アクセスを検出するP1の診断動作であり、実機のopen-busを再現した仕様ではない。ROMファイルの読込み、00/01バンクのROM出現、Language Card、shadow、soft switch、各I/OレジスターはP2以降で実装する。E0/E1と高速00/01は独立バッファであり、shadowはまだ行わない。
 
+P2追記：上記はP1基礎マップの契約。`GS-MMU-RESET` で別途 [MMU.md](MMU.md) のMMU、LC、shadow、速度区分を有効にできる。バスにはread/write別分類、成功RAM書込み後の複写、vector pull専用の任意hookを追加した。基礎マップとMMUは自動的には切り替えない。初期ROMの読込み・停止記録は [ROM_DIAGNOSTIC.md](ROM_DIAGNOSTIC.md) を参照。
+
 `GS-CYCLES` は論理CPUサイクル数、`GS-TICKS` は整数の時刻。`GS-COST! ( ticks class -- )` で分類ごとの費用を設定する。既定の各1 tickは**単体試験の抽象時間**であり、IIgsの周期ではない。別途追加した [COMPAT_CLOCK.md](COMPAT_CLOCK.md) の互換時計ではrefresh要求・slow同期・周期延長を扱う。これは参照観測に基づくモデルであり、実機の全位相と一致したとの検証ではない。
 
 `GS-EVENT-AT ( at xt -- slot )` で最大64件のイベントを登録し、`GS-EVENT-CANCEL ( slot -- )` で取り消す。過去時刻は拒否し、同時刻はスロット順で処理する。イベントを台帳から除去してから呼ぶため再登録できる。イベント内からGS-TICKを再帰実行することは禁止する。イベントの観測時刻はGS-TICKSを使う（複数サイクルをまとめたGS-TICKではGS-CYCLESは要求分を先に加算する）。デバイス固有のIRQ優先順は別途実装する。

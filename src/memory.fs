@@ -10,6 +10,11 @@ CREATE GS-ROM 131072 ALLOT
 VARIABLE GS-TEST-RAM
 VARIABLE GS-IO-READ-XT VARIABLE GS-IO-WRITE-XT
 VARIABLE GS-BUS-TRACE-XT
+VARIABLE GS-ACCESS-CLASS-XT VARIABLE GS-WRITE-THROUGH-XT
+VARIABLE GS-VECTOR-READ-XT
+\ Optional machine classifier before time advances; no transfer side effects here.
+: GS-ACCESS-CLASS ( address writing? default -- class )
+  GS-ACCESS-CLASS-XT @ ?DUP IF EXECUTE ELSE >R 2DROP R> THEN ;
 \ Diagnostic callback after successful transfer: addr byte writing? cycle tick.
 : GS-TRACE-READ { byte address -- byte }
   address byte FALSE GS-CYCLES @ GS-TICKS @ GS-BUS-TRACE-XT @ EXECUTE byte ;
@@ -47,7 +52,7 @@ VARIABLE GS-BUS-TRACE-XT
   ?DUP IF SWAP 255 AND + C! ELSE 2DROP GS-UNMAPPED THROW THEN ;
 : GS-BUS-C@ { address | page host -- byte }
   address GS-ADDRESS TO address address GS-PAGE TO page
-  1 GS-PAGE-CLASS page + C@ GS-TICK
+  1 address FALSE GS-PAGE-CLASS page + C@ GS-ACCESS-CLASS GS-TICK
   GS-READ-PAGES page CELLS + @ TO host
   host IF host address 255 AND + C@ GS-BUS-TRACE-XT @ IF address GS-TRACE-READ THEN EXIT THEN
   GS-PAGE-CLASS page + C@ 2 = IF address GS-IO-READ-XT @ EXECUTE
@@ -55,17 +60,22 @@ VARIABLE GS-BUS-TRACE-XT
   GS-UNMAPPED THROW ;
 : GS-BUS-C! { byte address | page host -- }
   address GS-ADDRESS TO address address GS-PAGE TO page
-  1 GS-PAGE-CLASS page + C@ GS-TICK
+  1 address TRUE GS-PAGE-CLASS page + C@ GS-ACCESS-CLASS GS-TICK
   GS-WRITE-PAGES page CELLS + @ TO host
   host IF byte host address 255 AND + C!
+    GS-WRITE-THROUGH-XT @ IF byte 255 AND address GS-WRITE-THROUGH-XT @ EXECUTE THEN
     GS-BUS-TRACE-XT @ IF byte address GS-TRACE-WRITE THEN EXIT THEN
   GS-PAGE-CLASS page + C@ 2 = IF byte 255 AND address GS-IO-WRITE-XT @ EXECUTE
     GS-BUS-TRACE-XT @ IF byte address GS-TRACE-WRITE THEN EXIT THEN
   GS-READ-PAGES page CELLS + @ IF
     GS-BUS-TRACE-XT @ IF byte address GS-TRACE-WRITE THEN EXIT THEN \ ignored ROM write
   GS-UNMAPPED THROW ;
+: GS-BUS-V@ ( addr24 -- byte )
+  GS-VECTOR-READ-XT @ ?DUP IF EXECUTE ELSE GS-BUS-C@ THEN ;
 : GS-BUS-CLEAR
   0 GS-BUS-TRACE-XT !
+  0 GS-ACCESS-CLASS-XT ! 0 GS-WRITE-THROUGH-XT !
+  0 GS-VECTOR-READ-XT !
   GS-READ-PAGES GS-PAGES CELLS ERASE GS-WRITE-PAGES GS-PAGES CELLS ERASE
   GS-PAGE-CLASS GS-PAGES ERASE
   ['] GS-NO-IO@ GS-IO-READ-XT ! ['] GS-NO-IO! GS-IO-WRITE-XT ! ;
