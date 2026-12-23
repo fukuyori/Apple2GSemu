@@ -80,3 +80,8 @@
 P2追記：表示・counter・VBLは [Apple TN39](https://apple2.gs/technotes/tn-iigs-039/)、[TN40](https://apple2.gs/technotes/tn-iigs-040/) と第2版p74〜91を照合。SCCは [Apple TN18](https://apple2.gs/technotes/tn-iigs-018/) とp159〜164を確認した。具体的な候補・未確定事項は [VIDEO_TIMING_REFERENCE.md](VIDEO_TIMING_REFERENCE.md)、[SCC_BOOT_REFERENCE.md](SCC_BOOT_REFERENCE.md) に記録する。2026-12-23に外部アクセス許可を受け、Zilog公式SCC manual URLへの直接取得を試したがHTTP 403で失敗した。[WinSystems公開のZilog著マニュアル複製](https://resources.winsystems.com/software/scc_escc_um.pdf)（UM010901-0601）を取得し、pointer、reset表2-7、基本alias、WR9、IRQ/IP/IUS/ACKを照合した。版・指紋・頁・実装との差は [SCC_MANUAL_REVIEW.md](SCC_MANUAL_REVIEW.md) に記録する。公式配布ファイルとのバイト同一性を判定する材料は得られていない。複製PDFはtmpに保存しGitへ登録しない。
 
 資料の閲覧をソース移植の許可と取り違えない。ROM・OS・ゲームの権利と、エミュレータ本体のライセンスは別に確認する。今回の成果物に外部ROM、媒体、外部ソースのコピーは含めていない。
+
+
+## RTC追加照合（2026-12-23）
+
+C033/C034、Apple Firmware Reference Beta E-7、Macintoshの基本RTC command表、MAME343-0042-Bの256byte PRAM拡張を [RTC_REFERENCE.md](RTC_REFERENCE.md) に記録した。Hardware Reference表7-16のbit5説明とFirmware Referenceの相違を明示し、採用する論理契約と実機測定を区別する。取得資料と外部ソースはtmpだけに置き、Gitへ登録しない。

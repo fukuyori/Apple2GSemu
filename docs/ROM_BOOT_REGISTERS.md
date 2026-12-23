@@ -103,10 +103,10 @@ ADBのbus command表6-9（p137）は、Talk=下位nibble C〜F、Listen=8〜B、
 | C033 read/write | RTCデータbyte。write時は先にC033へ値を置き、C034で転送を開始。read時は制御を設定してからデータを取得 | p169 |
 | C034 bit7 | 1で転送開始、完了時に0へ戻る。pollで完了確認できる | p169〜170 |
 | C034 bit6 | 1=RTC read、0=RTC write | p170、表7-16 |
-| C034 bit5 | 最後のbyteを終えた後のlast-byte指定。複数byte転送中は0 | 同上 |
+| C034 bit5 | Firmware Reference E-7に基づき1=転送後CE継続、0=終了。第2版表7-16の逆の説明と区別する | [RTC_REFERENCE.md](RTC_REFERENCE.md) |
 | C034 bit4 / 下位4bit | bit4予約、下位4bitはborder色と共有 | 同上 |
 
-RTCは時刻とbattery-backed parameter RAMを提供する。転送開始・完了・last-byteを表現し、C034をずっと0としてpollだけ通さない。border更新でRTC制御を消さず、RTC書込みでborderを破壊しない。時刻のepoch、具体的command列、parameter RAMの番地と初期値、write-protect・通信時間、RTC専用IRQの有無はp169〜170だけでは未確定。外部MIDIやAppleTalkを省略する方針からRTC/ADBの応答まで省略できるとは判断しない。
+RTCは時刻とbattery-backed parameter RAMを提供する。転送開始・完了・last-byteを表現し、C034をずっと0としてpollだけ通さない。border更新でRTC制御を消さず、RTC書込みでborderを破壊しない。2026-12-23にepoch・command・write-protectと資料間のbit5相違を追加照合し、[RTC_REFERENCE.md](RTC_REFERENCE.md) に根拠とモデル方針をまとめた。実機の転送所要時間やPRAM全初期値をp169〜170から断定しない。外部MIDIやAppleTalkを省略する方針からRTC/ADBの応答まで省略できるとは判断しない。
 
 ## 既存IIe資産の再利用条件
 
