@@ -49,3 +49,5 @@ POINTER-SAMPLEはmodifierを変更しない。imageの外にいてもwindow focu
 ## 検証の区分
 
 作者側private fixtureでは、正負の縦端数、baseline切替、範囲外の解放、左右modifierのOR、満杯時の無変更と同sample再試行を検証した。独立fixtureは別担当がAPIの固定期待値から検証する。native windowやguestへの注入は本moduleの検証に含めない。
+
+`pwsh -NoProfile -File scripts/test-input-host-state-independent.ps1`は5181検査に成功した。全256modifier組合せと片側解放、正負端数、focus/layout/height、queue満杯時のmove/geometry/releaseの原子性と再試行を含み、入力指紋は前後一致した。
