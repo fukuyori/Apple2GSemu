@@ -90,3 +90,6 @@ PCローカル日時の通常実行も同じC02B停止へ到達した。`-RtcSec
 C02B保持を接続し、LANGSEL278、機体46、renderer323076、表示更新順181検査成功。固定秒3880865506の2回でCPU/RTC/GLU/MCU/IRQ/LANGSELが一致した。**257213命令完了**、693020 cycles、6966024 ticks、命令開始FF:B7A1、停止時FF:B7A4。LANGSEL=$08（US/Dvorakのsecondary選択）を保持した状態でE1:C029 write前の表示同期に入り、現モデルがUS primary以外の描画を支持していないため-4630で停止した。UK/US選択という途中報告は誤りで、この実測値へ訂正する。glyphの相違や選択元をこの停止だけから推定しない。
 
 LANGSELの下位3bitはmask、readは保持値、PAL/他言語もレジスター自体は読戻せる。PAL timing、primary以外の字形を既存US/NTSC表示で代用しない。MCU RAM51=A5、実書込み1回、host reset assert0回は維持。secondaryの字形・設定由来の照合は別task、R-port入力方針は3599で扱う。Monitor/BASIC・OS起動にはまだ至っていない。
+
+
+3599の選択1承認後、R-port00入力とaccess waitを接続。device232、firmware3102検査成功。readVersion0Dは実MCUが05を2回返した。mainROMの停止は257213命令・LANGSEL08・-4630で維持した。

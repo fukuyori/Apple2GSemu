@@ -30,7 +30,7 @@ Hardware Reference第2版 p78..80 / PDF102..104 のtext表示節を画像で照�
 
 [Neil Parkerの二次資料](https://llx.com/Neil/a2/adb.html#external)はIIgsのR pinsは未接続、4bitからCPU byteへのmappingをMitsubishi資料は示さないとする。今回読んだ一次資料も、未接続IIgsで読める全8bitの電気値を確定していない。
 
-MAME pinned revision `8d21d5fd131a4382efb0144ca76be77fc57e3c14`の`src/devices/cpu/m6502/m5074x.cpp`はD0..DFをmapしない。IIgs側にも当該map overrideはない。追加取得した`src/emu/addrmap.cpp`のaddress_map constructorsは`m_unmapval(0)`。したがって**MAME互換の未接続R入力は00**。writeにも保持先がない。これはMAMEのunmapped input方針であり、実機ピンが00を保証する一次根拠ではない。固定ReadVersion応答とは区別し、R入力の注入方針として利用者の選択対象にできる。実装は親の#3599判断を待つ。
+MAME pinned revision `8d21d5fd131a4382efb0144ca76be77fc57e3c14`の`src/devices/cpu/m6502/m5074x.cpp`はD0..DFをmapしない。IIgs側にも当該map overrideはない。追加取得した`src/emu/addrmap.cpp`のaddress_map constructorsは`m_unmapval(0)`。したがって**MAME互換の未接続R入力は00**。writeにも保持先がない。これはMAMEのunmapped input方針であり、実機ピンが00を保証する一次根拠ではない。固定ReadVersion応答とは区別し、R入力の注入方針として利用者の選択対象にできる。レモンが#3599で選択1を承認し、00入力・write保持なし・各access+16GS ticksを実装した。
 
 ## P2.5からのホストreset
 

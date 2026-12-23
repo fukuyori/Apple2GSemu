@@ -159,7 +159,7 @@ try {
   mcu=[ordered]@{model='M50740 ROM01';state=$mcuState
    initialStatePolicy='RAM zero; A/X/Y zero; S=FF; P=14; reset 7 cycles. Unspecified silicon state uses deterministic model values.'
    hostResetPolicy='strict at host instruction boundary until board-wide reset is implemented'
-   inputPolicy='No ADB peripherals; IIe keyboard disconnected; external ADB line high'
+   inputPolicy='No ADB peripherals; IIe keyboard disconnected; external ADB line high; disconnected R-port input=00 (MAME compatibility)' 
    clockPolicy='16 GS ticks per CPU cycle; timer input oscillator/16';firmwareSha256=$mcuHash}
   adb=[ordered]@{backend='M50740 firmware via GLU';status=[long]$gluMatch.Groups[1].Value;irq=[long]$gluMatch.Groups[2].Value
    transferCount=[long]$adbCountMatch.Groups[1].Value;lastTransfers=$adbTransfers}
