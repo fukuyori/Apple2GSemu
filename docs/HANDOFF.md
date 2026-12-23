@@ -2,6 +2,8 @@
 
 担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
 
+- **3743 実OS統合の実押下mode接続を準備**：`test-gui-os.ps1 -PhysicalMouse`とGUI controllerを接続し、private flag/mode一致、既定/実押下PrepareOnly、選定ROM/MCU/ZIP/PRAM/Sigma照合、C#helper、合成runner構文/指紋/help、2名の読み取りreviewを確認。source/fixtureのみでROM/GUI actualはまだ開始していない。次の実行は`-RunWindow -PhysicalMouse -StorageImage 'disks/System Software 6.0.1 Harddisk (1989)(Apple).zip' -Pram 'build/pram-probe-3635/PRAM-ROM01-tool-verified-20261223.bin' -TimeoutSeconds 900`。起動は数分〜10分の見込み、その間操作不要。表示後titlebarを一度clickして待ち、title「Fileを押したまま」でFileを押し、title「ボタンを離してください」で離す(10秒で変わらなければ離してよい)。全体上限15分。A/B/Cは実cursor client外で合成move、D/Eは実押下と通常poll、早期up/FG逸脱は中断。bootから専用PIDを記録し停止可能。説明とレモンの開始指示後に実行。
+
 - **20:17 実click/held領域外解放に成功（3735/3713）**：native実click press/upをFIFOに保持し、dragのraw28/212/left1/focus=trueの間にhostbutton0/baselinefalse/FIFOreleaseを確認。黄cue後の実upで二重release無し。INPUT-BUTTON-NATIVE-PASS、全指紋一致・own child終了、入力注入無し、証跡build/input-button-native-2017。3734の21stage/132検査と合わせ3713を完了する。次は3715実ROM/MCU/OS統合、3743のForth実押下modeはfreeze済みでmainがPS composer/controllerを接続中。新しい画面試験は概要説明とレモンの開始指示後。
 
 - **3735 実click/held領域外解放のfixtureを準備**：新規tests/input-button-native.fs/scripts/test-input-button-native.ps1/docs/INPUT_BUTTON_NATIVE.md。緑を一度clickして離す→青を押したまま左赤帯へdrag→黄で離す。初回focus clickを捨てず通常press/upとして検査し、outside rawleft1とhostbutton0/baselinefalse/FIFO releaseを揃えて黄cueを出す。実upで二重release無しを検査。公開MOUSE-EVENT observerは一回・同値返却、native WM hook/入力注入無し。headless20検査・hash比較・C#compile/help成功。実画面は操作説明とレモンの開始指示後にRunWindowで実行。3743の実OS物理button modeは並行準備中、source/frameのみでactual起動はしない。

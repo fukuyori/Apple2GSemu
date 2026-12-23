@@ -1,21 +1,25 @@
-# 実ROM GUIのnative合成入力fixture
+# 実ROM GUIのnative入力fixture
 
 3715。`tests/gui-os.fs`は定義のみを追加し、ロードでwindowを開かない。main所有の`scripts/test-gui-os.ps1`が私有snapshotへコピーし、`@@WORK@@`を専用work directoryへ置換して実行する。固定Sigmaを再buildせず、ROM/MCU/媒体原本は変更しない。
 
 ## 実行方法と現在の結果
+
+3743のPS接続も準備した。`-PhysicalMouse`をprivate fixtureのpresence flagへ結び、definition compileでGO-PHYSICAL?の一致も検査する。既定/実押下両modeのPrepareOnly、資産指定付き実押下PrepareOnly、C#helper、合成runner構文、入力指紋比較、Get-Helpのparameter表示に成功した。独立reviewのtitlebar up-armとE cue区間の監視を補正した。ROM/OS起動と画面操作は開始していない。
 
 ```powershell
 # Forth定義とC# helperだけをコンパイルする。
 pwsh -NoProfile -File scripts/test-gui-os.ps1
 # 定義に加え、合成したPowerShell runnerの構文を検査する。windowやROM実行は開始しない。
 pwsh -NoProfile -File scripts/test-gui-os.ps1 -PrepareOnly
+# 実押下modeも画面無しで検査する。
+pwsh -NoProfile -File scripts/test-gui-os.ps1 -PrepareOnly -PhysicalMouse
 # 3713/3714の受入後、クリック可能な時にmainが直列実行する。
-pwsh -NoProfile -File scripts/test-gui-os.ps1 -RunWindow `
+pwsh -NoProfile -File scripts/test-gui-os.ps1 -RunWindow -PhysicalMouse `
   -StorageImage 'disks/System Software 6.0.1 Harddisk (1989)(Apple).zip' `
   -Pram 'build/pram-probe-3635/PRAM-ROM01-tool-verified-20261223.bin'
 ```
 
-2026-12-23：定義コンパイル、合成runner構文検査、前後指紋比較に成功。実windowからOSまでの段階試験は、3713/3714で実foregroundを取得して受入を終えた後に開始する。既存のheadless実OSメニュー検証を、このnative経路の成功として扱わない。
+2026-12-23：初期3715の定義コンパイル、合成runner構文検査、前後指紋比較に成功。その後、擬似button入力の保持が通常native入力との併用で崩れることから、3743ではD/Eに実押下を使うoptional modeを準備する。座標3734や実button保持/focusの3730〜3732の結果を、実OS menu経路全体の成功へ読み替えない。3743の受入結果はmainの実行後に記録する。
 
 固定System 6.0.1 ZIP、PRAM、Sigmaの既知SHA256を照合してからnative実行する。coreはGit HEADの`src/`を私有snapshotへ展開する。fixture/helper/controllerのSHA256は`controller-inputs.json`に保存し、終了時にも照合する。原本は読取りだけで、媒体は既存traceと同じ新規私有コピーとRAM COWを使用する。排他名は他のnative試験と共通の`Local\Apple2gsGuiAcceptance`。
 
@@ -36,11 +40,33 @@ ready/controlはASCII1byte。view.binはWINDOW-IMAGE-RECTのx/y/w/hを4cellsで�
 | E | leftup、controlE | 追加100k step後にmenuが閉じた状態を検査 |
 | F | WM_CLOSEとcontrolF | WINDOW-CLOSESでrequestを確認後、正常RGB CLOSE |
 
+上表は既定のsynthetic mode。PSの`-PhysicalMouse`がfixture include前へ`TRUE CONSTANT GO-PHYSICAL-MOUSE`を定義し、D/Eを後述の実押下modeへ切り替える。flag無しのA〜F経路、GUI-RESULTの既存7数値、成功時9pixel検査は変えない。実行結果ではGUI-MODEとPS選択の一致も照合する。
+
 R後の初回KEY/HOST pollを行い、foreground取得のclickはPOINTER-DISCARDで破棄する。これはfixture境界であり、通常guest入力の配送結果に数えない。初回pollは最大8回で終え、背圧等で完了しなければ明示errorにする。初回以外の各live待機と追加stepはGO-CYCLEを使い、native close/open→pointer DELIVER→KEY poll→HOST poll(NEWVIDEOに応じheight192/200)→DELIVER→1000 RD-RUNの順で進める。
 
 controlR後もForth側のFOCUSED?/SCAN-INPUT?を確認し、非同期focus通知を最大2000回×1MS待つ。この待機ではCPU/inputを進めず、早期closeは中断する。実foreground確認だけでForth側の状態を無条件に成功扱いしない。
 
 wait0/Rは180000回、live stageは10000回を上限とし、各反復に1MSを入れる。外側controllerのprocess deadlineも必要。UI操作を待つ間のlive phaseはCPUが進むため、追加step数は最小待ち分の目安であり、各stageの実totalをGUI-STAGEへ記録する。25sliceごととcheckpointで有限paint待機し、毎sliceの全画面描画は行わない。
+
+## 実押下mode（3743）
+
+A/B/Cは従来どおりsynthetic moveだけを使う。最初はtitlebarでup→FG/title上down→upの新しいgestureを待ち、実cursorはその位置に置く。title表示直前または待機中にupを一度観測してarmするため、開始前から押されたlevelだけでは通過しない。Cのguest File targetへのprepositionが完了するまで実cursorを動かさない。Dではtitleの「Fileを押したまま」という指示に従い、File付近を実際に押す。**menuが見えただけでは離さず、titleが「ボタンを離してください」に変わるまで保持する。10秒以内にrelease cueが出なければ離してよく、そのgestureは中断として扱う。** 押下後は動かさず、release後も止める。
+
+controllerはmarker確認前にも実foreground/保持を照合する。E ready時もまだdownであることを確認し、title更新の前後で保持/FGを再確認してcue発行を記録してからhold監視を解除する。cue更新中のupも中断する保守的判定で、単にEを待っている間のupを成功扱いしない。A/B/C中に実cursorがclientへ入った場合も中断する。
+
+title更新は所有PID/classを照合し、[SendMessageTimeoutW](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendmessagetimeoutw)のWM_SETTEXT/ABORTIFHUNG/1000msを使う。cursorのread-only変換時だけhelper自身のthreadをwindowのDPI contextに合わせ、[SetThreadDpiAwarenessContext](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setthreaddpiawarenesscontext)の戻り値をfinallyで復元する。Sigmaやsystem全体の設定を変更しない。Windows10.0.26300で必要なAPI exportの存在も確認した。
+
+`controller-process.json`をSigma起動直後に保存し、boot中でも所有PIDを特定して停止できる。`native-interactions.json`はtitle click、physical File down、cue発行、upの時刻/実FG/physical button/cursorを記録する。ROM/MCU/元ZIP/PRAMもcontroller指紋へ加え、成功時と例外時に前後比較する。資産パスをPrepareOnlyへ渡すと、選定ROM/MCU/ZIP/PRAM/Sigmaの照合だけを行い、ROM実行もCOW作成も開始しない。
+
+開始説明には起動待ちを含める。画面無しで30M命令のROM/OS起動を進めるため数分〜10分程度の見込みで、起動中は操作不要。窓が出たらtitle文字付近を一度clickして待つ。titleのFile cueでFileを押し、release cueまで保持し、離したら動かさず待つ。全体はSigma起動から最大900秒。UIの各gesture待機は60秒。終了時に閉じmainが結果を報告し、「停止」なら記録された所有PIDと実行ファイルを照合して中断する。
+
+D ready後はCPU sliceとKEY poll、native close/focus監視だけを継続し、HOST pointer pollとmouse DELIVERを止める。public MOUSEのcanvas x70〜115/y32〜60でleft1、かつcontrolDを観測した時だけ押下を受け付ける。mainも実foreground/physical cursor/leftdownをgateし、D admissionからE readyまで保持を継続監視する。この範囲とbaseline再設定はfixtureの境界であり、physical座標の全mappingを保証する試験ではない。
+
+受け付け後はpublic POINTER-DISCARDで移動baselineを無効にし、通常のHOST-POLLを一回実行してmouse DELIVERでpressを渡す。MOUSE/EVENT callbackを差し替えず、snapshotやevent-emptyを偽らない。取得直前/最初のpoll中に早いupが来た場合もraw MOUSE left1を再確認し、成功扱いしない。HOST button1と配送数をログへ残す。device背圧時はpointer pollを増やさず、CPUを進めながらDELIVERだけを有限再試行する。
+
+続く100k CPU期間はHOST pointer poll/DELIVERを止め、各sliceの前後とD checkpointの前後でnative left1を監視する。focusを失った場合も中断する。これはCPU/仮想tickの停止ではなく、guestへ渡すpointer入力を区切るstagingである。Dでmenuopenを検査・保存した後にE readyを出し、mainがtitleをrelease cueへ変更する。Eから通常poll/DELIVERへ戻して実upを配送し、menucloseを検査する。
+
+押下取得は10000反復、HOSTへの反映と配送は2000反復が上限。早期upは-4830、押下取得の上限は-4831、通常poll未完了/press未反映/配送上限は-4832。early-upログはstage、raw x/y/buttons、sample数、総step、tickを記録する。`GUI-MODE`と`GUI-MANUAL-*`はmode/phase/実押下snapshot/HOST sample/配送数の観測ログであり、未成立gestureを成功と表すものではない。
 
 ## 成功と停止
 
@@ -52,4 +78,4 @@ RD errorは伝播、STPは-4824、WAIは-4825、slice全体のcycle/tick無進�
 
 GO-POST-BOOTは全体をCATCHし、RGB CLOSEも別CATCHでcleanupする。主errorをcleanup errorで上書きせず両方をGUI-RESULTへ残し、total stepをRD-COUNTへ戻す。外側はそのままROM-DIAGNOSTIC-END/reportへ継続する。成功ログは実行後にだけ出し、windowを開かないdefinition compileをnative受入とは扱わない。
 
-これはPostMessageによるnative合成入力→既存host poll→device→実MCU→実OSの受入である。人の物理mouse操作、全GUI操作、等速性能、汎用WAI runtimeの完成は含めない。helperは所有PIDのwindowだけへ投稿し、view.binのviewportからclient座標を算出する。GLU/MCU/ROMやOS cursor memoryへの直接注入は行わない。
+既定modeはPostMessageによるnative合成入力→既存host poll→device→実MCU→実OSの受入、実押下modeはD/Eの実button gestureを同じ経路へ通す受入である。どちらも全GUI操作、等速性能、汎用WAI runtimeの完成は含めない。helperは所有PIDのwindowだけへ投稿し、view.binのviewportからclient座標を算出する。GLU/MCU/ROMやOS cursor memoryへの直接注入、device cold resetは行わない。

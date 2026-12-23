@@ -4,6 +4,8 @@
 
 ## 現在の状態
 
+3743の実OS実押下modeはForthとPS接続を準備し、両modeのheadless定義/合成runner構文、選定資産指紋、helper/helpと独立reviewを通過した。実ROM/OSを起動する3715のactualは、起動待ちとtitle cueの操作説明後、レモンの開始指示を受けて実行する。
+
 20:17の3735もnative実操作で成功し、3713の座標/倍率・通常click・held領域外解放を完了した。全入力指紋一致・専用child終了。次は3715実OS統合へ進み、3743の実押下modeをmainが実行スクリプトへ接続する。
 
 19:20に3734のnative座標/表示倍率が21stage/132検査すべて成功した。全指紋一致・専用child終了、fit-only rebaseも実windowで検証。3735の通常click/held領域外解放を実操作の色cue付きfixtureとして準備し、説明とレモンの開始指示後に実行する。3715の実OS統合は3713の受入完了後に進める。
