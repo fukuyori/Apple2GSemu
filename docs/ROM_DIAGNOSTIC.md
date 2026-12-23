@@ -10,6 +10,18 @@ pwsh -NoProfile -File scripts/trace-rom.ps1 -Rom roms/ROM -Video -MaxInstruction
 
 出力は `build/rom-diagnostic/report.json` と `stdout.log`。停止理由は命令上限、guest/core例外、STP、WAIを区別する。guest例外は診断結果として保存し、runner自体の失敗とは区別する。上限到達やWAIを起動成功とは扱わない。
 
+## 仮想slot7の診断
+
+`-StorageImage <2mgまたはZIP>`で独自仮想block機器を明示接続する。新規作業場所へcopyしてから読み込み、guestの変更はRAM COWだけへ保存する。実媒体を扱う場合は既存Sigmaを`-m128M`で起動する。標準の媒体なし診断は従来の構成を維持する。
+
+`-Pram <256byteの設定image>`は起動前の電池RAMを指定する。slot7のYour Card設定はROM自身が読み込む。有効な設定を正規Tool呼出で作る経路は[VIRTUAL_BLOCK_REFERENCE.md](VIRTUAL_BLOCK_REFERENCE.md)に記録している。slot bitだけの先行変更を設定保存とみなさない。
+
+`-ExportStorage`を付けると、終了時のCOWを作業場所の新規2mgへ出力する。原本、base copy、既存exportへは書き戻さない。入力image、PRAM、元ROM、Sigmaとsourceの前後指紋を確認してから新規exportを公開する。途中のhost失敗では専用`.part`だけが残る。
+
+reportの`storage.state`はstatus/error/completions/reads/writes/dirtyBlocks/c800Ownerを記録する。`bootTrace`はROMのC02D write回数/最後の値、block読込み後の最初の0801到達tick、外部slot firmware実行命令数/最小Sを記録する。`storage.lastCommands`と`stdout.log`の`ROM-STORAGE`には直近64commandのport/command/unit/LBA/cycle/tick/PC/Sを残す。0801到達はboot sectorへの制御移譲を示し、OS起動完了の証拠とは分ける。
+
+`-CaptureFrame -Video`は最後のlegacy framebufferを新規PNGへ保存する。既存paletteのRGBへ変換し、縦方向を2倍にした560×384。native windowは開かない。SHR等の対応範囲外modeでは`frame.error`を記録し、画像を取得できた扱いにしない。長い診断の上限は最大100M命令/900秒、既定は従来どおり1M命令/30秒である。
+
 stateには失敗命令の開始PC、停止時PCとregister、IRQ/NMI/ABORT、cycle/tick、最後に試みたbus addressと方向を記録する。直近最大256件の成功転送にはaddress、byte、read/write、cycle/tick、その時点のPBR/PC、最後にdecodeしたopcodeを残す。失敗転送は成功列へ追加しない。例外時の途中状態やI/O副作用は巻き戻さない。
 
 ## 初回結果

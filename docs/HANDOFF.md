@@ -2,6 +2,10 @@
 
 担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
 
+- **最新：仮想blockからloaderのSHR切替まで**。guestFW4fb07ae、inline16bitwrap修正/独立試験d1e5aacをpushしremote一致。作者70436/slot6175/独立417996成功、FW2045byte、stack最大READ35/WRITE33byte。正規BRAM ToolとROM01既定の訂正110f3f5、keyboard read mirror0de67f0もpush済み。実媒体copy＋正規Tool保存PRAMの最終診断は3052991命令、9899884cycles/110652792ticks、block0→0801(tick23948037)、READ39/STATUS1、COW0。0074A4→E007F7writeの表示同期でSHR strict -4520。captureも同errorを明示しPNG取得扱いにしていない。OS画面/driver列挙はSHR停止のため3110/3111後に3119で行う。媒体なし3Mは9106385cycles/82413792ticksを維持、PNGでCheck startup device!を目視。次は3647でP3 SHRの資料/設計を整理中。
+
+- **媒体/controller段階の記録**：方式資料e0743c0、媒体/COW 395f32bとloader4c13ad8、slot/mailbox 86727cbをpushしremote一致確認。実workcopyを含むmedia21676、固定32MiB heapのallocation失敗1049、copy/export helper16、mailbox作者1602/独立19676、slot2335、MMU566/機体82成功。元ZIP/2mgは変更せず、version0 headerも保持。媒体交換中のpending writeは世代差を検出して2F、queuefullはstate不変。FWをまだ含まないindex構成でも1602/2335成功。後続FW/BRAM/boot結果は最新項を参照。
+
 - **方式決定**：レモンが「推奨で」と回答し3627案1を承認。独自SmartPort互換virtualblock＋guestfirmwareで進める。CFFA実cardは今回採用しない。systemROMの実slot検出/bootを実行し、直接OSへjumpしない。slot7/1unit/Harddisk候補65534blocksの設計を3630資料・3631media/COW・3632slot/FW・3633control/boot検証に分けて進行中。元ZIPはR/O、作業copy/COWのguest writeを原本へ戻さない。
 
 

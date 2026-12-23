@@ -12,17 +12,28 @@ Maximum number of completed guest instructions to attempt (default 1000000).
 Reaching the bound does not prove successful boot.
 .PARAMETER Video
 Attach headless legacy video timing and floating bus. Does not open a window.
+.PARAMETER StorageImage
+Opt in to the virtual slot7 block device. Copy a 2IMG or one selected ZIP entry
+to a new private work directory, then mount the immutable copy with RAM COW.
+.PARAMETER Pram
+Read an existing 256-byte battery RAM image. The ROM validates its settings.
+.PARAMETER ExportStorage
+Export the resulting COW image to a new file in the media work directory.
+The original media and existing exports are never replaced.
+.PARAMETER CaptureFrame
+Save the final legacy framebuffer as a new private PNG. Requires -Video.
 #>
 
 #requires -Version 7.0
 [CmdletBinding()]
 param([string]$Sigma='', [string]$Rom='roms/ROM',
  [string]$McuRom='roms/341s0345.bin',
- [switch]$Video,
+ [string]$StorageImage='', [string]$Pram='', [switch]$ExportStorage,
+ [switch]$Video, [switch]$CaptureFrame,
  [Nullable[uint32]]$RtcSeconds=$null,
- [ValidateRange(1,10000000)][int]$MaxInstructions=1000000,
+ [ValidateRange(1,100000000)][int]$MaxInstructions=1000000,
  [ValidateRange(0,256)][int]$TraceEntries=32,
- [ValidateRange(1,120)][int]$TimeoutSeconds=30)
+ [ValidateRange(1,900)][int]$TimeoutSeconds=30)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'rtc-time.ps1')
 $rtcHostTime=$null
@@ -35,6 +46,38 @@ if($null -eq $RtcSeconds){
  $rtcTimeSource='fixed-seconds'
 }
 $root=Split-Path -Parent $PSScriptRoot
+if($ExportStorage -and -not $StorageImage){throw '-ExportStorage requires -StorageImage.'}
+if($CaptureFrame -and -not $Video){throw '-CaptureFrame requires -Video.'}
+. (Join-Path $PSScriptRoot 'storage-media.ps1')
+$storageCopy=$null;$exportReservation=$null;$storageSetup='';$storageFinish='';$storageReport=''
+if($StorageImage){
+ $source=if([IO.Path]::IsPathRooted($StorageImage)){$StorageImage}else{Join-Path $root $StorageImage}
+ $storageCopy=New-StorageMediaCopy -Source $source
+ if($storageCopy.Image -match '["\r\n]'){throw 'Storage path cannot contain quotes or newlines.'}
+ $storageSetup=@"
+S" $($storageCopy.Image.Replace('\','/'))" GS-MEDIA-MOUNT
+GS-MACHINE-STORAGE-POWER-ON
+"@
+ if($ExportStorage){
+  $exportReservation=New-StorageExportReservation -WorkDirectory $storageCopy.WorkDirectory
+  $storageFinish=@"
+S" $($exportReservation.Temporary.Replace('\','/'))" W/O BIN OPEN-FILE THROW RD-FILE !
+RD-FILE @ GS-MEDIA-EXPORT-TO RD-FILE @ CLOSE-FILE THROW IF -4731 THROW THEN
+"@
+ }
+ $storageReport='.'+'" ROM-STORAGE-STATE " GS-STORAGE-STATUS . GS-STORAGE-ERROR @ . GS-STORAGE-COMPLETIONS @ . GS-STORAGE-READS @ . GS-STORAGE-WRITES @ . GS-MEDIA-DIRTY @ . GS-SLOT-C800-OWNER @ . CR'
+}
+$pramSetup='';$pramPath=$null;$pramHash=$null
+if($Pram){
+ $pramPath=(Resolve-Path -LiteralPath $Pram).Path
+ if($pramPath -match '["\r\n]' -or (Get-Item -LiteralPath $pramPath).Length -ne 256){throw 'PRAM must be a 256-byte image with a safe path.'}
+ $pramHash=(Get-FileHash -LiteralPath $pramPath).Hash
+ $pramSetup=@"
+S" $($pramPath.Replace('\','/'))" R/O BIN OPEN-FILE THROW RD-FILE !
+GS-RTC-PRAM 256 RD-FILE @ READ-FILE THROW 256 <> IF -4732 THROW THEN
+RD-FILE @ CLOSE-FILE THROW
+"@
+}
 if(-not $Sigma){$Sigma=Join-Path $root 'build/sigma-release/bin/sigma.exe'}
 $exe=(Get-Command $Sigma -ErrorAction Stop).Source
 $romPath=if([IO.Path]::IsPathRooted($Rom)){$Rom}else{Join-Path $root $Rom}
@@ -55,8 +98,24 @@ if((Get-Item -LiteralPath $mcuPath).Length -ne 3072 -or
 }
 $work=Join-Path $root 'build/rom-diagnostic'
 [void][IO.Directory]::CreateDirectory($work)
+$framePath=$null;$frameRaw=$null;$frameFinish=''
+if($CaptureFrame){
+ $frameStem=Join-Path $work ('frame-'+[guid]::NewGuid().ToString('N'))
+ $frameRaw=$frameStem+'.raw';$framePath=$frameStem+'.png'
+ $frameStream=[IO.File]::Open($frameRaw,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+ $frameStream.Dispose()
+ $frameFinish=@"
+['] RD-FRAME-SYNC CATCH DUP ." ROM-FRAME-ERROR " . CR 0= IF
+ S" $($frameRaw.Replace('\','/'))" W/O BIN OPEN-FILE THROW RD-FILE !
+ GS-VIDEO-PICTURE GS-VIDEO-WIDTH GS-VIDEO-HEIGHT * RD-FILE @ WRITE-FILE THROW
+ RD-FILE @ CLOSE-FILE THROW
+ ." ROM-FRAME-PALETTE " 16 0 DO GS-VIDEO-PALETTE I CELLS + @ . LOOP CR
+THEN
+"@
+}
 $files=@(Get-ChildItem (Join-Path $root 'src') -Recurse -File -Filter '*.fs')
 $files+=Get-Item (Join-Path $root 'tests/rom/diagnostic.fs'),$PSCommandPath,(Join-Path $PSScriptRoot 'rtc-time.ps1')
+$files+=Get-Item (Join-Path $PSScriptRoot 'storage-media.ps1')
 function Get-Fingerprints {
  @($files | Sort-Object FullName | ForEach-Object {
   [ordered]@{file=[IO.Path]::GetRelativePath($root,$_.FullName);sha256=(Get-FileHash $_.FullName).Hash}
@@ -68,6 +127,7 @@ $forth=@"
 INCLUDE src/apple2gs.fs ALSO GS DEFINITIONS DECIMAL
 INCLUDE src/mcu.fs
 INCLUDE tests/rom/diagnostic.fs
+: RD-FRAME-SYNC GS-TICKS @ GS-VIDEO-TO ;
 VARIABLE RD-FILE
 S" $($romPath.Replace('\','/'))" R/O OPEN-FILE THROW RD-FILE !
 GS-ROM 131072 RD-FILE @ READ-FILE THROW 131072 <> IF -4511 THROW THEN
@@ -80,10 +140,15 @@ GS-MACHINE-DEVICES-RESET
 GS-MCU-MACHINE-POWER-ON GS-GLU-ATTACH GS-MCU-SCHEDULER-START
 ['] GS-MCU-HOST-GUARD RD-BEFORE-STEP-XT !
 $rtcInitialSeconds GS-MACHINE-RTC-POWER-ON
+$pramSetup
+$storageSetup
 $videoSetup
 ['] RD-CLASS GS-ACCESS-CLASS-XT ! ['] RD-TRACE GS-BUS-TRACE-XT !
 ['] CPU-POWER-ON CATCH DUP RD-ERROR ! IF 1 RD-REASON ! ELSE GS-MACHINE-IRQ-SYNC $MaxInstructions RD-RUN THEN
 GS-RTC-SYNC GS-IWM-SYNC
+$storageFinish
+$storageReport
+$frameFinish
 ." ROM-DOC-STATE " GS-DOC-CONTROL @ . GS-DOC-ADDRESS @ . GS-DOC-READ-BUFFER @ .
 GS-DOC-STATE @ . GS-DOC-IRQ @ . GS-DOC-ENABLED @ . GS-DOC-SLOT-NUMBER @ . GS-DOC-TIME @ . CR
 ." ROM-RTC-SECONDS " GS-RTC-SECONDS@ . CR
@@ -113,6 +178,7 @@ $program=Join-Path $work 'run.fs';[IO.File]::WriteAllText($program,$forth)
 $programHash=(Get-FileHash $program).Hash
 $info=[Diagnostics.ProcessStartInfo]::new()
 $info.FileName=$exe;$info.WorkingDirectory=$root;$info.UseShellExecute=$false;$info.CreateNoWindow=$true
+if($StorageImage){$info.ArgumentList.Add('-m128M')}
 $info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true;$info.ArgumentList.Add($program)
 $p=[Diagnostics.Process]::new();$p.StartInfo=$info
 try {
@@ -125,6 +191,9 @@ try {
  if(($before|ConvertTo-Json -Depth 4 -Compress)-ne($after|ConvertTo-Json -Depth 4 -Compress) -or
   $romHash-ne(Get-FileHash $romPath).Hash -or $mcuHash-ne(Get-FileHash $mcuPath).Hash -or $binaryHash-ne(Get-FileHash $exe).Hash -or
   $programHash-ne(Get-FileHash $program).Hash){throw 'Diagnostic inputs changed during execution.'}
+ if($pramPath -and $pramHash -ne (Get-FileHash -LiteralPath $pramPath).Hash){throw 'PRAM input changed during execution.'}
+ if($storageCopy -and ($storageCopy.SourceSha256 -ne (Get-FileHash -LiteralPath $storageCopy.Source).Hash -or
+  $storageCopy.ImageSha256 -ne (Get-FileHash -LiteralPath $storageCopy.Image).Hash)){throw 'Storage input changed during execution.'}
  if($p.ExitCode -ne 0 -or $stderr.Trim() -or -not $stdout.Contains('ROM-DIAGNOSTIC-END')){
   throw "ROM diagnostic harness failed: $stdout $stderr"
  }
@@ -187,13 +256,56 @@ try {
  $iwmValues=@(Get-StateNumbers 'ROM-IWM-STATE' 15)
  $iwmNames=@('control','phases','mode','status','data','handshake','active','rw','ticks','disableDue','devsel','diskControl','readBits','writtenBits','writePulses')
  $iwmState=[ordered]@{};for($i=0;$i-lt$iwmNames.Count;$i++){$iwmState[$iwmNames[$i]]=$iwmValues[$i]}
+ $storageState=$null;$storageExport=$null
+ if($storageCopy){
+  $storageValues=@(Get-StateNumbers 'ROM-STORAGE-STATE' 7)
+  $storageNames=@('status','error','completions','reads','writes','dirtyBlocks','c800Owner')
+  $storageState=[ordered]@{}
+  for($i=0;$i-lt$storageNames.Count;$i++){$storageState[$storageNames[$i]]=$storageValues[$i]}
+  if($exportReservation){$storageExport=Complete-StorageExport -Reservation $exportReservation -ExpectedLength $storageCopy.Length}
+ }
+ $storageCommands=@([regex]::Matches($stdout,'(?m)^ROM-STORAGE ([^\r\n]+)') | ForEach-Object {
+  $v=@($_.Groups[1].Value.Trim() -split '\s+' | ForEach-Object {[long]$_})
+  if($v.Count -ne 8){throw 'Unexpected storage command format.'}
+  [ordered]@{address=$v[0];command=$v[1];unit=$v[2];lba=$v[3];cycle=$v[4];tick=$v[5];pc=$v[6];s=$v[7]}
+ })
+ $bootValues=@(Get-StateNumbers 'ROM-BOOT-TRACE' 5)
+ $frameError=$null
+ if($CaptureFrame){
+  $frameError=[long]([regex]::Match($stdout,'(?m)^ROM-FRAME-ERROR (-?\d+)').Groups[1].Value)
+  if($frameError -eq 0){
+   $palette=@(Get-StateNumbers 'ROM-FRAME-PALETTE' 16)
+   $pixels=[IO.File]::ReadAllBytes($frameRaw)
+   if($pixels.Length-ne 560*192){throw 'Unexpected legacy framebuffer size.'}
+   Add-Type -AssemblyName System.Drawing
+   $bitmap=[Drawing.Bitmap]::new(560,384,[Drawing.Imaging.PixelFormat]::Format24bppRgb)
+   try {
+    $data=$bitmap.LockBits([Drawing.Rectangle]::new(0,0,560,384),[Drawing.Imaging.ImageLockMode]::WriteOnly,$bitmap.PixelFormat)
+    try {
+     $rgb=[byte[]]::new($data.Stride*384)
+     for($y=0;$y-lt192;$y++){for($x=0;$x-lt560;$x++){
+      $index=$pixels[$y*560+$x]
+      if($index-ge16){throw 'Invalid legacy palette index.'}
+      $color=$palette[$index]
+      for($repeat=0;$repeat-lt2;$repeat++){
+       $at=($y*2+$repeat)*$data.Stride+$x*3
+       $rgb[$at]=[byte]($color-band255);$rgb[$at+1]=[byte](($color-shr8)-band255);$rgb[$at+2]=[byte](($color-shr16)-band255)
+      }
+     }}
+     [Runtime.InteropServices.Marshal]::Copy($rgb,0,$data.Scan0,$rgb.Length)
+    } finally {$bitmap.UnlockBits($data)}
+    $frameStream=[IO.File]::Open($framePath,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+    try {$bitmap.Save($frameStream,[Drawing.Imaging.ImageFormat]::Png)} finally {$frameStream.Dispose()}
+   } finally {$bitmap.Dispose()}
+  }else{$framePath=$null}
+ }
  $report=[ordered]@{time=[DateTimeOffset]::Now.ToString('o');romSha256=$romHash;mcuRomSha256=$mcuHash;sigmaSha256=$binaryHash
   sourceHashes=$before;fingerprintsMatch=$true;programSha256=$programHash
   maxInstructions=$MaxInstructions;videoAttached=[bool]$Video;sccAttached=$true;rtcAttached=$true
   rtc=[ordered]@{initialSeconds=$rtcInitialSeconds;source=$rtcTimeSource
    hostLocalDateTime=$(if($rtcHostTime){$rtcHostTime.ToString('o')}else{$null})
    hostTimeZone=$(if($rtcHostTime){[TimeZoneInfo]::Local.Id}else{$null})
-   progression='virtual GS ticks only';epoch='1904-01-01 local calendar';pram='new blank 256-byte image'
+   progression='virtual GS ticks only';epoch='1904-01-01 local calendar';pram=$(if($pramPath){$pramPath}else{'new blank 256-byte image'});pramSha256=$pramHash
    finalSeconds=[uint32]$rtcFinalMatch.Groups[1].Value
    transferCount=[long]$rtcCountMatch.Groups[1].Value;lastTransfers=$rtcTransfers}
   mcu=[ordered]@{model='M50740 ROM01';state=$mcuState
@@ -205,6 +317,11 @@ try {
    transferCount=[long]$adbCountMatch.Groups[1].Value;lastTransfers=$adbTransfers}
   doc=[ordered]@{attached=$true;state=$docState;adcPolicy='unconnected input requires explicit ADC hook';pcmOutput='not attached';transferCount=[long]$docCountMatch.Groups[1].Value;lastTransfers=$docTransfers}
   iwm=[ordered]@{attached=$true;drives=0;sense=1;flux='no transitions';transferCount=[long]$iwmCountMatch.Groups[1].Value;lastTransfers=$iwmTransfers;state=$iwmState}
+  storage=[ordered]@{attached=[bool]$storageCopy;media=$storageCopy;state=$storageState;export=$storageExport
+   commandCount=[long]([regex]::Match($stdout,'(?m)^ROM-STORAGE-COUNT (\d+)').Groups[1].Value)
+   lastCommands=$storageCommands;policy='virtual slot7; immutable base; RAM COW; one tick command; no guest DMA'}
+  bootTrace=[ordered]@{slotSettingWrites=$bootValues[0];lastSlotSetting=$bootValues[1];first0801Tick=$bootValues[2];firmwareInstructions=$bootValues[3];firmwareMinS=$bootValues[4]}
+  frame=[ordered]@{requested=[bool]$CaptureFrame;error=$frameError;png=$framePath;raw=$frameRaw;model='legacy indexed RGB; vertical lines doubled; no native window'}
   unpopulatedRom=[ordered]@{policy='ROM01 F0..FD read bank byte / ignored write; FE/FF remain actual ROM';state=@(Get-StateNumbers 'ROM-EMPTY-ROM-STATE' 5)}
   unpopulatedRam=[ordered]@{policy='40..7F read bank byte / ignored write; no added RAM or card aliases';state=@(Get-StateNumbers 'ROM-UNPOP-STATE' 5)}
   diskControl=@(Get-StateNumbers 'ROM-DISK-STATE' 3)
