@@ -46,4 +46,4 @@ pwsh -NoProfile -File scripts/test-clock.ps1 -Sigma ./build/sigma-release/bin/si
 
 **2987 checks PASS**。全256PRAM番地の手製transaction、基本alias、WP、秒byte読書き、32bit wrap、有理数の秒境界、完了時点のdata、reset中の時刻保持、busy・方向・command例外、MMU＋videoのborder共有を検証した。Sigma SHA256は`46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82`。
 
-通常ROMへ接続する際の初期日時は、PC現在時刻から始めるか、固定時刻から始めるかをレモンと決める。時刻注入APIと論理通信はこの選択から独立して検証した。PRAMファイルの永続化は計画どおりP4の保存復元統合で扱い、この段階で媒体や既存設定ファイルへ書き込まない。
+2026-12-23、レモンが通常起動の選択1を承認。PCのローカル現在日時を起動時に一度注入し、その後は仮想時刻だけで進める。固定値注入も再現試験用に維持する。時刻注入APIと論理通信はこの選択から独立して検証した。PRAMファイルの永続化は計画どおりP4の保存復元統合で扱い、この段階で媒体や既存設定ファイルへ書き込まない。
