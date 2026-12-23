@@ -28,7 +28,7 @@ rendererを呼ばなくてもSCB IRQが進むよう、次SCB期限だけをGS-EV
 
 legacyの560×192 index出力は維持する。共通RGB面ではx40/y0へ配置し、SHRと同じraw top16の行番号を使う。mode切替後はlegacy cursorを現在tickの後へ進め、過去のSHR期間を新しいlegacy状態で描き直さない。最後のC029だけを見てframe全体を再変換する方式は採らない。
 
-この640×200面はactive表示の合成面。legacyの左右余白と下8行は表示上のgeometryで、物理border全区間の波形ではない。native windowのcrop/aspectと時刻付きborder表示、mouse/GUIの実操作はP3統合3113へ残す。
+この640×200面はactive表示の合成面。legacyの左右余白と下8行は表示上のgeometryで、物理border全区間の波形ではない。C034の固定16色・出力slotごとの色/mode captureと704×232可視cropを別moduleに実装した。[borderの契約と制限](BORDER_REFERENCE.md)を参照。native windowのcrop/aspectとmouse/GUIの実操作はP3統合3113で行う。
 
 C02Aは16bit NEWVIDEO accessの上位byteとして、固定MAMEの`do_io`に合わせread=floating/write=副作用なし。C029値やslotを高byteで更新しない。実loaderのnative16bit LDAがC029→C02Aを読む停止ログと、独立のCPU実行で確認する。
 
