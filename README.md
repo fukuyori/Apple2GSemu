@@ -13,6 +13,7 @@ Forth Sigmaで開発するApple IIgsエミュレータです。P2のMMU・shadow
 - [ROM初期実行の停止診断](docs/ROM_DIAGNOSTIC.md)
 - [RTCの時刻注入と通信モデル](docs/RTC.md)
 - [ADBのGLU・コマンド・入力モデル](docs/ADB.md)
+- [機体・VGCの割り込み状態](docs/INTERRUPTS.md)
 - [参照資料と確認範囲](docs/SOURCES.md)
 - [バージョン更新チェックリスト](docs/version-update-checklist.md)
 

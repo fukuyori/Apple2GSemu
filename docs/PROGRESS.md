@@ -6,7 +6,7 @@
 
 P0を完了し、P1のCPU・24bitバス・抽象時刻と互換時計を実装した。レモンの選択1（高速化先行）に対応した後、命令内の転送位置を改善し、独立400ケースで状態・総cycle・有効転送位置が一致した。改善後の算術中央値は3.528M logical cycles/s、3負荷すべての5試行で固定280万基準を維持した。詳細は [CPU_CYCLE_VALIDATION.md](CPU_CYCLE_VALIDATION.md)。命令途中ABORTは未実装で、P1全体は未完了。Monitor/BASIC・OS起動には至っておらず、エミュレータ本体は完成していない。
 
-続いて、レモンが途中ABORTを後続へ回しROM起動を先行する選択1を承認。P2のMMU・shadow・速度切替とIIe互換表示・走査・Sigma出力を実装した。C015の下位bitをIIe方式で扱っていた誤りを第2版p74に従い訂正し、MMU566検査と既存回帰が成功。走査結合の静止画主体負荷は算術中央値2.862M・最小2.831Mで固定280万を通過した。[VIDEO.md](VIDEO.md) に検証範囲を記録。12月18日はROM42命令後のC039 writeでSCC未接続停止。12月23日にSCC、続いてRTCを接続した。ADBのGLU・初期synch・switch入力も接続し、現在は109799命令を完了してE1:C046のboard IRQ readで停止する。Monitor/BASIC・OS起動には至っていない。
+続いて、レモンが途中ABORTを後続へ回しROM起動を先行する選択1を承認。P2のMMU・shadow・速度切替とIIe互換表示・走査・Sigma出力を実装した。C015の下位bitをIIe方式で扱っていた誤りを第2版p74に従い訂正し、MMU566検査と既存回帰が成功。走査結合の静止画主体負荷は算術中央値2.862M・最小2.831Mで固定280万を通過した。[VIDEO.md](VIDEO.md) に検証範囲を記録。12月18日はROM42命令後のC039 writeでSCC未接続停止。12月23日にSCC、続いてRTCを接続した。ADBのGLU・初期synch・switch入力も接続し、board/VGC IRQとSRQ許可も接続し、現在は109909命令を完了してADB command09のMCU RAM0051要求で停止する。Monitor/BASIC・OS起動には至っていない。
 
 | tque | 作業 | 状態 |
 | --- | --- | --- |
@@ -34,7 +34,8 @@ P0を完了し、P1のCPU・24bitバス・抽象時刻と互換時計を実装�
 | 3105 | [P] IIe互換表示とSigma表示接続 | 互換文字・LoRes/HGR系、走査、floating bus、native windowへの送信・描画待機を検証 |
 | 3183 | 走査・描画キャッシュの同値検証と結合性能の改善 | exact key/static処理省略を独立検証し、headless結合負荷で基準を通過 |
 | 3181 / 3182 | [P] SCC資料照合・制御・IRQ接続 | マニュアル複製を照合しreset/IPを訂正。SCC15765・機体36検査成功。ROM159命令後、RTC E1:C033で停止 |
-| 3106 / 3581 / 3582 / 3583 | ADB GLU・CPU command・switch | ADB7937、機体43、診断器48成功。初期synch通過。MCU依存/keyCode/mouse範囲は親taskに保持 |
+| 3106 / 3581 / 3582 / 3583 | ADB GLU・CPU command・switch | ADB8066、機体43、診断器48成功。初期synch・SRQ通過。RAM0051再現方法は3589で決定し、MCU依存/keyCode/mouse範囲を親taskに保持 |
+| 3585 / 3586 / 3587 | board/VGC IRQ・仮想event | 98検査成功。IEoffでのpending、VBL/16frame/1Hz、source保持、片側clearを再現 |
 | 3107 / 3565 / 3569 / 3570 | RTC資料・時刻注入・通信モデル | RTC2987、日時変換18、機体43、診断器39成功。3573の選択1で通常ROMへ接続し43376命令まで到達 |
 
 番号は作成時の値。作業を再開するときはタイトルと親子関係も確認する。
@@ -78,7 +79,7 @@ P0を完了し、P1のCPU・24bitバス・抽象時刻と互換時計を実装�
 ## 次に行うこと
 
 1. レモンが選択1を承認したため、初期構成で外部ABORTを発生させず、ROM起動を先行する。途中ABORTは未実装のままtque 3165で後続管理する。P1の全精度残課題を完了扱いにせず、P2へ進む。
-2. SCCの資料照合・接続を完了した。RTC（tque 3107）は選択1の初期日時注入で通常ROMへ接続した。ADB GLUも接続し、現在の停止点は [ROM_DIAGNOSTIC.md](ROM_DIAGNOSTIC.md) のE1:C046。3585/3586/3587でboard IRQとVBL/quarter/VGCの状態を実装・検証する。音源IRQ・主ループも後続の実装対象。
+2. SCCの資料照合・接続を完了した。RTC（tque 3107）は選択1の初期日時注入で通常ROMへ接続した。ADB GLUも接続し、board/VGC IRQも接続し、現在の停止点は [ROM_DIAGNOSTIC.md](ROM_DIAGNOSTIC.md) のADB MCU RAM0051要求。3589で対象firmwareを使うMCU実行モデル（推奨）か、解析・実機traceによるHLE仕様確立をレモンと決めてから再開する。音源IRQ・主ループも後続の実装対象。
 3. ROM・OS起動、描画・音声を含む統合性能は後続で実測する。
 
 SigmaのタスクAPI試作とCPUの上記試験は実行済み。ROM・OS起動、実画面操作、実聴、配布試験は未実施。

@@ -74,3 +74,10 @@ PCローカル日時の一度限りの注入を既定とし、RTCを通常ROM診
 ## ADB GLU・switch入力：2026-12-23
 
 ADB7937、機体43、診断器48検査成功。全mode/config保持、64full/IE条件、status→data ack、非I/O時イベントIRQ、keyboard通知/strobe/held分離、resetと外部SW保持、reserved/未知firmware strict、queueイベント取消し、SCC同時要求を検証。ROMは初期synch07と4parameterを通過し109799命令後のE1:C046 readで停止した。MCU依存commandと実操作の受入をこの結果へ含めない。APIは [ADB.md](ADB.md)。
+
+
+## board/VGC IRQ・SRQと状態要求診断：2026-12-23
+
+IRQ98、ADB8066、RTC2987、機体43、診断器48、日時変換18、SCC15765、MMU566、表示更新順181検査成功。IRQの時刻境界・full/IE・source保持・片側clear・event取消しを独立fixtureで照合し、SRQの全16address set/clearと他bit保持を検証した。
+
+固定秒での2回はCPU/RTC/ADB/IRQ記録が一致。通常PC日時でも109909命令後にADB command09→MCU RAM0051の生成規則不足で-4601停止した。303836 cycles、3207995 ticks。board pending08はIEoffでも立ち、global IRQは0。空RTC/ADB traceと固定0秒指定も正常終了した。実際のMCU状態を0で埋めず、3589でfirmware実行モデルまたはHLE仕様確立の進め方を決める。性能の再測定やOS起動の実操作は今回の機能試験へ含めない。

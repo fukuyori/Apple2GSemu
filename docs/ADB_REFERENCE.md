@@ -131,7 +131,7 @@ ROM起動用HLEでは、以下を**明示的な論理モデル方針**として�
 
 ## readMicroMem $0051での停止（2026-12-23追記）
 
-SRQ許可状態を追加した後、ROMは109909命令を完了し、command09、parameter51,00で停止した。要求対象は**MCU RAM $0051**であり、MCU ROM領域ではない。現行例外名`GS-ADB-MCU-ROM-REQUIRED`だけで「ROMファイルを読み込めば応答できる」と説明してはいけない。
+SRQ許可状態を追加した後、ROMは109909命令を完了し、command09、parameter51,00で停止した。要求対象は**MCU RAM $0051**であり、MCU ROM領域ではない。当初の例外名`GS-ADB-MCU-ROM-REQUIRED`だけで「ROMファイルを読み込めば応答できる」と説明してはいけない。現在は`GS-ADB-STATE-REQUIRED`を正式名とし、旧名はaliasで保持する。
 
 確認結果は次のとおり。
 

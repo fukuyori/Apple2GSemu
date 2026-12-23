@@ -52,6 +52,6 @@ pwsh -NoProfile -File scripts/test-clock.ps1 -Sigma ./build/sigma-release/bin/si
 
 `scripts/trace-rom.ps1`は既定でPCのローカル日時を一度取得する。UTCへの変換は行わず、1904-01-01からの暦上の秒差を整数で切り捨てて32bitへ丸め、`GS-MACHINE-RTC-POWER-ON`へ渡す。以後ホスト時刻をRTCへ再注入しない。経過は仮想tickだけで進める。
 
-再現試験は`-RtcSeconds <uint32>`で固定秒を指定できる。`Get-Help ./scripts/trace-rom.ps1 -Parameter RtcSeconds`で説明を確認できる。reportのrtc欄にsource、初期秒、取得日時とtimezone、終了時秒、転送総数と直近256転送を残す。固定秒指定時はhost取得日時をnullにする。
+再現試験は`-RtcSeconds <uint32>`で固定秒を指定できる。`Get-Help ./scripts/trace-rom.ps1 -Parameter RtcSeconds`で説明を確認できる。診断の既定命令上限は100万。reportのrtc欄にsource、初期秒、取得日時とtimezone、終了時秒、転送総数と直近256転送を残す。固定秒指定時はhost取得日時をnullにする。
 
 通常起動と固定秒の反復実行は、いずれもROM43376命令後のADB E1:C026 readまで到達した。固定秒2回はCPU状態とRTC記録が一致。`-RtcSeconds 0`も固定値として受理され、PC日時へ置き換わらないことを確認した。RTC転送は8704件、逆のbit5解釈を使わずcommand/address/data列が成立した。機体結合43、診断器39、日時変換18検査も成功した。

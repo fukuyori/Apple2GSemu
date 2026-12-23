@@ -46,4 +46,4 @@ pwsh -NoProfile -File scripts/test-interrupts.ps1 -Sigma ./build/sigma-release/b
 
 **98 checks PASS**。VBL前後、IE offのpending、再enable、C047両clear、quarter境界、1Hzの有理数境界、VGC片側clear、全gate組合せ、SCC同時要求保持、AN3、counter scan ack、catch up、時刻逆行、予約slot保護を独立に検証した。IRQ出力とpendingの違いを別々に照合した。
 
-ROMの最初のC046 read時点ではVBLを13frame分経過しており、IE0でもpending08が残る。ここを0で置換せず再現した。SREQ mask追加後は109909命令まで進み、次はADB command09によるMCU RAM $0051の状態要求で停止する。詳細は [ROM_DIAGNOSTIC.md](ROM_DIAGNOSTIC.md)。
+ROMの最初のC046 read時点ではVBLを13frame分経過しており、IE0でもpending08が残る。ここを0で置換せず再現した。SRQ mask追加後は109909命令まで進み、次はADB command09によるMCU RAM $0051の状態要求で停止する。詳細は [ROM_DIAGNOSTIC.md](ROM_DIAGNOSTIC.md)。

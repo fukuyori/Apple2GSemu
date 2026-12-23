@@ -3,7 +3,7 @@
 2026-12-18、2026-12-23追記。tque 3175／3182。Monitor/BASIC起動完了とは別の、上限付きheadless実行である。
 
 ```powershell
-pwsh -NoProfile -File scripts/trace-rom.ps1 -Rom roms/ROM -Video -MaxInstructions 100000 -TraceEntries 32
+pwsh -NoProfile -File scripts/trace-rom.ps1 -Rom roms/ROM -Video -MaxInstructions 1000000 -TraceEntries 32
 ```
 
 選定したROM01のサイズ・SHA256を検査し、読み取り専用でロードする。SCCは機体の明示接続APIで初期化し、IRQをsourceごとにOR集約する。RTCはPCローカル日時を起動時に一度注入して接続し、その後は仮想tickだけで進める。再現試験は`-RtcSeconds <uint32>`で固定秒を指定できる。`-Video` はlegacy走査・floating busを接続し、windowは作成しない。省略時はvideo未接続。ROM・生成コード・ログ・結果JSONはGit登録しない。元ROM、Sigma、src、診断fixtureとrunner、生成コードの実行前後の指紋を照合する。
@@ -57,3 +57,18 @@ ADB command/data latch、C027→C026 ack、仮想event受付・IRQを接続し�
 **109799命令完了**。失敗命令開始`FF:8552`、`E1:C046` readで`GS-UNMAPPED (-4502)`。303443 cycles、3205652 ticks、IRQ/NMI/ABORT=0。ADB転送17件、command07、parameter4/4、00/32/00/24、status0。この実行ではMCU memory/version要求に到達していない。
 
 reportはADBのcommand/parameter/要求address/full・IE/IRQと直近64転送も記録する。ADB7937、機体43、診断器48検査成功。診断器はADB転送選別とring周回を追加した。次のC046はboard IRQ pendingを経過時間から再現する実装対象であり、0固定で通さない。
+
+
+## board IRQ・SRQ接続後の現在の停止点（2026-12-23）
+
+C041/C046/C047、C023/C032とVBL/quarter/1Hzの仮想eventを接続した。C046 read時にIE0でもVBL pending08が残る状態を再現し、ADBの5x/7xでaddress別SRQ許可を保持する。
+
+**109909命令完了**。ADB command09、parameter51,00、受理2/2、要求addressは十進81＝**MCU RAM $0051**。その状態を生成する仕様が不足しているため`GS-ADB-STATE-REQUIRED (-4601)`で停止した。ROM領域のbyte読出しではない。
+
+303836 cycles、3207995 ticks、IRQ/NMI/ABORT=0。board IE0・pending08・IRQ0、VGC IE/pending/IRQ0、SRQ mask0。command受理は仮想eventで発生し、例外を受けたCPU命令開始はFF:83E1。`state.lastAddress`も次のopcode fetchのFF:83E1であり、これだけをADBの要求addressと読まない。要求対象はreport.adbのcommand/parameters/requestedAddress/requestedMemoryKindから判定する。
+
+固定秒の2回はCPU・RTC・ADB・IRQ記録が一致し、PCローカル日時の通常実行も同じ停止へ到達した。元ROM・Sigma・source・runner・生成codeの指紋は実行前後一致。RTC2987・ADB8066・IRQ98・機体43・診断器48・日時変換18・SCC15765・MMU566・表示更新順181検査成功。`-RtcSeconds 0 -MaxInstructions 1 -TraceEntries 0`はRTC/ADB転送0件でも正常に上限終了した。
+
+診断の既定上限を100万命令へ変更し、Get-HelpのMaxInstructions/RtcSeconds/Video説明も確認した。上限到達をboot成功と扱わない。
+
+RAM0051の用途・初期値・更新規則は今回の一次資料から確立できず、旧HLEの一括0を応答に採用しない。再開方法はtque3589でレモンと決める。詳細と選択肢は [ADB_REFERENCE.md](ADB_REFERENCE.md)。Monitor/BASIC・OS起動には至っていない。

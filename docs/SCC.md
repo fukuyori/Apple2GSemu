@@ -1,6 +1,6 @@
 # SCC制御・IRQの初期互換モデル
 
-2026-12-23、基本SCCの制御モデルをcore loaderへ登録し、明示的な機体接続を通じてROM診断へ接続した。Zilogマニュアル複製との照合でreset maskとACK時のIP保持を訂正した。ROMは159命令まで進み、次はRTCのE1:C033 writeで停止する。外部通信は初期対象に含めない。
+2026-12-23、基本SCCの制御モデルをcore loaderへ登録し、明示的な機体接続を通じてROM診断へ接続した。Zilogマニュアル複製との照合でreset maskとACK時のIP保持を訂正した。SCC接続時はROM159命令後にRTCのE1:C033 writeで停止した。その後RTC・ADB・board IRQも接続し、現在は109909命令後のADB MCU RAM0051要求が停止点である。外部通信は初期対象に含めない。
 
 `src/scc.fs` はROM起動に必要なZ8530基本registerのcontrol処理を担当する。外部serial、AppleTalk、RX/TX data転送は未対応で、data accessは `GS-SCC-UNSUPPORTED` (-4580)をthrowする。空byteや送信成功を返して起動を迂回しない。設定registerへ書けることは、設定した通信方式が動作することを意味しない。
 

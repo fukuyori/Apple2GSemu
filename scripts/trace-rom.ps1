@@ -1,10 +1,15 @@
 <#
 .SYNOPSIS
-Run bounded ROM01 diagnostics with SCC and RTC attached.
+Run bounded ROM01 diagnostics with SCC, RTC, ADB and board interrupts attached.
 .PARAMETER RtcSeconds
 Inject fixed unsigned seconds since local 1904-01-01 for reproducible tests.
 Omit to sample the PC's local calendar time once at startup. The guest RTC then
 advances only with virtual machine ticks.
+.PARAMETER MaxInstructions
+Maximum number of completed guest instructions to attempt (default 1000000).
+Reaching the bound does not prove successful boot.
+.PARAMETER Video
+Attach headless legacy video timing and floating bus. Does not open a window.
 #>
 
 #requires -Version 7.0
@@ -12,7 +17,7 @@ advances only with virtual machine ticks.
 param([string]$Sigma='', [string]$Rom='roms/ROM',
  [switch]$Video,
  [Nullable[uint32]]$RtcSeconds=$null,
- [ValidateRange(1,10000000)][int]$MaxInstructions=100000,
+ [ValidateRange(1,10000000)][int]$MaxInstructions=1000000,
  [ValidateRange(0,256)][int]$TraceEntries=32,
  [ValidateRange(1,120)][int]$TimeoutSeconds=30)
 $ErrorActionPreference='Stop'
@@ -67,6 +72,9 @@ GS-RTC-SYNC
 GS-ADB-REQUEST-ADDRESS @ . GS-ADB-STATUS @ . GS-ADB-IRQ @ . CR
 ." ROM-ADB-PARAMS " GS-ADB-PARAMS C@ . GS-ADB-PARAMS 1+ C@ .
 GS-ADB-PARAMS 2 + C@ . GS-ADB-PARAMS 3 + C@ . CR
+." ROM-ADB-SRQ " GS-ADB-SRQ-MASK @ . GS-ADB-SRQ-PENDING @ . CR
+." ROM-INT-STATE " GS-INT-ENABLE @ . GS-INT-PENDING @ . GS-INT-IRQ @ .
+GS-VGC-ENABLE @ . GS-VGC-PENDING @ . GS-VGC-IRQ @ . CR
 $TraceEntries RD-REPORT BYE
 "@
 # IF is compile-only in standard Forth: put the generated sequence in one word.
@@ -110,6 +118,11 @@ try {
  $adbParamsMatch=[regex]::Match($stdout,'(?m)^ROM-ADB-PARAMS ([^\r\n]+)')
  $adbParameters=@($adbParamsMatch.Groups[1].Value.Trim() -split '\s+' | ForEach-Object {[long]$_})
  if($adbParameters.Count -ne 4){throw 'Unexpected ADB parameter diagnostics.'}
+ $adbSrqMatch=[regex]::Match($stdout,'(?m)^ROM-ADB-SRQ (\d+) (\d+)')
+ if(-not $adbSrqMatch.Success){throw 'Missing ADB SRQ diagnostics.'}
+ $intMatch=[regex]::Match($stdout,'(?m)^ROM-INT-STATE ([^\r\n]+)')
+ $intValues=@($intMatch.Groups[1].Value.Trim() -split '\s+' | ForEach-Object {[long]$_})
+ if($intValues.Count -ne 6){throw 'Unexpected board interrupt diagnostics.'}
  $adbCountMatch=[regex]::Match($stdout,'(?m)^ROM-ADB-COUNT (\d+)')
  if(-not $adbCountMatch.Success){throw 'Missing ADB transfer count.'}
  $adbTransfers=@([regex]::Matches($stdout,'(?m)^ROM-ADB ([^\r\n]+)') | ForEach-Object {
@@ -128,7 +141,12 @@ try {
    transferCount=[long]$rtcCountMatch.Groups[1].Value;lastTransfers=$rtcTransfers}
   adb=[ordered]@{command=$adbValues[0];parametersReceived=$adbValues[1];parametersNeeded=$adbValues[2]
    parameters=$adbParameters;requestedAddress=$adbValues[3];status=$adbValues[4];irq=$adbValues[5]
+   srqMask=[long]$adbSrqMatch.Groups[1].Value;srqPending=[long]$adbSrqMatch.Groups[2].Value
+   requirement=$(if($state.error -eq -4601){'MCU state/firmware specification required'}else{$null})
+   requestedMemoryKind=$(if($adbValues[0] -eq 9 -and $adbValues[3] -lt 96){'MCU RAM'}else{$null})
    transferCount=[long]$adbCountMatch.Groups[1].Value;lastTransfers=$adbTransfers}
+  interrupts=[ordered]@{boardEnable=$intValues[0];boardPending=$intValues[1];boardIrq=$intValues[2]
+   vgcEnable=$intValues[3];vgcPending=$intValues[4];vgcIrq=$intValues[5]}
   sccPinPolicy='MAME IIgs compatibility: A CTS/DCD asserted, B unasserted; not measured cable levels';state=$state
   reasonLegend='0=instruction limit,1=guest/core exception,2=STP,3=WAI; none proves successful boot'
   log=(Join-Path $work 'stdout.log')}
