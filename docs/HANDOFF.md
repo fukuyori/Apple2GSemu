@@ -2,8 +2,12 @@
 
 担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
 
+- **最新停止**：3615/3616で既定logical4MiBを維持し40..7F未搭載RAMとROM01 F0..FD空ROMをbankbyte/ignoredwriteへ接続。RAM4525247、空ROM4523199、MMU566、shadow395149成功。固定秒2回全device/state一致、PC日時run同停止・空trace上限試験成功。現在642820命令、FF68DB→E1C0E0read -4502、2101978cycles/20809300ticks。実RAM/ROM増量・カードghostalias追加なし。以降の各停止点は段階別の履歴として読む。
+- 次はIWM。既定block機器先行のままfloppy未接続controllerのstate/timing/inputを先行する（drive種類/台数を追加する判断ではない）。3617資料、3618chip、3619独立検証を進行中。可聴PCM・実IWM媒体・OS起動を受入済みと扱わない。
+
+
 - **DOC接続**：3605資料ed94d20、3606engine/機体/独立試験a12fa0eをpushしremote一致確認。DOC270、機体59、診断器62、MCUdevice232/firmware3102、ADB8066、RTC2987、IRQ98、video-order181成功。固定秒2回でCPU/RTC/ADB/MCU/IRQ/DOC/LANGSEL一致。DOC engineは無音timerとIRQを進めるが可聴PCMは別P5。資料差・strict・初期policyは[DOC_REFERENCE.md](DOC_REFERENCE.md)、[DOC.md](DOC.md)。
-- DOC接続後、AN接続前のROMは267942命令、00:C058 read -4502。DOCアクセスは制御read/writeの2件だけでengine全体のROM実績とは扱わない。3612でAN0..2の状態・出力hookとfloating readを接続、独立138検査成功。現在300043命令でE1:C030 read -4502、3613でspeaker状態と時刻付き出力を接続。speaker1659/機体68成功。C030 edge1/code5を確認し、同じ16bit LDA後半のE1:C031 readで-4502。3614でC031 reset00/readlow6=0/上位2bit保持と全write通知を接続、独立2847成功。現在ROM436581命令、7F0000write -4502。C031保持0/write0、speakeredge93。固定秒2回の全device/state一致。3615で既定logical4MiBの未搭載40-7F応答を接続中。後半のC03C停止は過去の結果として読む。
+- DOC接続後、AN接続前のROMは267942命令、00:C058 read -4502。DOCアクセスは制御read/writeの2件だけでengine全体のROM実績とは扱わない。3612でAN0..2の状態・出力hookとfloating readを接続、独立138検査成功。現在300043命令でE1:C030 read -4502、3613でspeaker状態と時刻付き出力を接続。speaker1659/機体68成功。C030 edge1/code5を確認し、同じ16bit LDA後半のE1:C031 readで-4502。3614でC031 reset00/readlow6=0/上位2bit保持と全write通知を接続、独立2847成功。現在ROM436581命令、7F0000write -4502。C031保持0/write0、speakeredge93。固定秒2回の全device/state一致。3615/3616の接続後の最新結果は冒頭を参照。後半のC03C停止は過去の結果として読む。
 
 
 - **MCU実行接続後**：3592資料・3593CPU・3594機体/GLU・3596独立CPU・3597独立deviceを検証。資料commit7f6bfd8、CPU/試験efa8035、機体/試験6c5b5ac、診断接続64764dfをpushしremote一致確認。CPU2076235、device187、firmware3099、診断器52検査成功。coreは実MCUを自動ロードせず、診断runnerがsrc/mcu.fsを明示ロードする。

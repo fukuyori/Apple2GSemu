@@ -126,3 +126,12 @@ speaker1659・機体68検査成功。C030 readを状態toggleと時刻付き出�
 C031の原本どおりのreset00／読値low6=0、制御上位2bit保持と全write通知を接続した。disk-control2847、speaker1659、ANN138、DOC270、機体68、診断器62検査成功。固定秒3880865506の2回はCPU/RTC/ADB/MCU/IRQ/DOC/speaker/diskControl/ANN/LANGSEL記録が一致、入力指紋も前後一致。
 
 **436581命令完了**、1405268cycles、15964667ticks。命令開始FF:0309、停止時FF:030B、7F:0000 write -4502。選定fastRAM4MiBの範囲外をRAM検出処理がprobeしている。speaker edge93、state1、最後のlevelcode0／tick10739908。C031は0・write0。ドライブや媒体は追加していない。未搭載RAMの応答は3615で別に扱う。
+
+
+## 未搭載RAM／ROM bank接続後
+
+既定の論理高速4MiB・カード固有alias対象外という範囲を保ち、40..7FのRAM未搭載bankとROM01のF0..FD空ROM領域へ、bank byte read／ignored writeという明示モデルを接続した。MAMEの4MiB構成全体にあるghost aliasは追加しない。実RAM・ROMを増量していない。[RAM対応](UNPOPULATED_RAM_REFERENCE.md)、[ROM対応](UNPOPULATED_ROM_REFERENCE.md)に根拠と相違を記録。
+
+RAM4525247、空ROM4523199、MMU566、shadow395149検査成功。固定秒3880865506の2回で全state/device（speaker/disk/ANN/空bank含む）が一致、PC日時実行も同じ停止、1命令・空traceも正常上限終了。入力指紋前後一致。
+
+RAM接続だけでは642628命令でF8:0006 read停止。空ROMも接続した現在は**642820命令完了**、2101978cycles、20809300ticks、命令開始FF:68DB、停止時FF:68DE、E1:C0E0 read -4502。IRQ/NMI/ABORT=0。空RAM read128/write128、空ROM read2/write0。次はIWM本体であり、drive/mediaは追加していない。Monitor/BASIC・OS起動には至っていない。

@@ -91,6 +91,8 @@ GS-DOC-STATE @ . GS-DOC-IRQ @ . GS-DOC-ENABLED @ . GS-DOC-SLOT-NUMBER @ . GS-DOC
 GS-MCU-LAST-ADDRESS @ . GS-MCU-LAST-WRITING @ . GS-MCU-CYCLES @ . GS-MCU-TIME @ .
 GS-MCU-RAM 81 + C@ . GS-MCU-RAM51-WRITES @ . GS-MCU-RAM51-WRITE-PC @ .
 GS-MCU-RESET-LINE @ . GS-MCU-RESET-ASSERTIONS @ . GS-MCU-RESET-PENDING @ . CR
+." ROM-EMPTY-ROM-STATE " GS-EMPTY-ROM-READS @ . GS-EMPTY-ROM-WRITES @ . GS-EMPTY-ROM-LAST-ADDRESS @ . GS-EMPTY-ROM-LAST-WRITING @ . GS-EMPTY-ROM-LAST-TICK @ . CR
+." ROM-UNPOP-STATE " GS-UNPOP-READS @ . GS-UNPOP-WRITES @ . GS-UNPOP-LAST-ADDRESS @ . GS-UNPOP-LAST-WRITING @ . GS-UNPOP-LAST-TICK @ . CR
 ." ROM-DISK-STATE " GS-DISK-CONTROL @ . GS-DISK-CONTROL-WRITES @ . GS-DISK-CONTROL-LAST-TICK @ . CR
 ." ROM-SPEAKER-STATE " GS-SPEAKER-STATE @ . GS-SPEAKER-LEVEL @ . GS-SPEAKER-EDGES @ . GS-SPEAKER-LAST-TICK @ . CR
 ." ROM-ANN-STATE " GS-ANN-OUTPUTS C@ . GS-ANN-OUTPUTS 1+ C@ . GS-ANN-OUTPUTS 2 + C@ . CR
@@ -188,6 +190,8 @@ try {
   adb=[ordered]@{backend='M50740 firmware via GLU';status=[long]$gluMatch.Groups[1].Value;irq=[long]$gluMatch.Groups[2].Value
    transferCount=[long]$adbCountMatch.Groups[1].Value;lastTransfers=$adbTransfers}
   doc=[ordered]@{attached=$true;state=$docState;adcPolicy='unconnected input requires explicit ADC hook';pcmOutput='not attached';transferCount=[long]$docCountMatch.Groups[1].Value;lastTransfers=$docTransfers}
+  unpopulatedRom=[ordered]@{policy='ROM01 F0..FD read bank byte / ignored write; FE/FF remain actual ROM';state=@(Get-StateNumbers 'ROM-EMPTY-ROM-STATE' 5)}
+  unpopulatedRam=[ordered]@{policy='40..7F read bank byte / ignored write; no added RAM or card aliases';state=@(Get-StateNumbers 'ROM-UNPOP-STATE' 5)}
   diskControl=@(Get-StateNumbers 'ROM-DISK-STATE' 3)
   speaker=@(Get-StateNumbers 'ROM-SPEAKER-STATE' 4)
   annunciator=@(Get-StateNumbers 'ROM-ANN-STATE' 3)

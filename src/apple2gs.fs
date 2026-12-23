@@ -9,6 +9,8 @@ INCLUDE src/cpu/address.fs
 INCLUDE src/cpu/cpu.fs
 INCLUDE src/mmu.fs
 INCLUDE src/mmu-shadow.fs
+INCLUDE src/unpopulated-ram.fs
+INCLUDE src/unpopulated-rom.fs
 INCLUDE src/scc.fs
 INCLUDE src/clock.fs
 INCLUDE src/adb.fs
