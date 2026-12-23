@@ -2,8 +2,14 @@
 
 担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
 
+- **最新：ROMの起動媒体待ち表示**。無drive IWMと長cycle込みQ3clockを接続。資料46ce715、実装/試験0f108d4をpushしremote一致確認。IWM375/Q3clock20873/機体82/診断器72成功。固定秒3M命令を2回実行し全device/state一致、reason0/error0上限。9106385cycles/82413792ticks、最終FFA5A5→FFA5A8/C019read。private framebufferで`Check startup device!`を目視。nativewindow/可聴PCM/GSOS起動を確認したという意味ではない。
+- **次はレモンの方式選択（3627）**。block先行は承認済みだが、独自SmartPort互換virtualblock＋guestdriverか、提供C02ROMを使うCFFA2.0実card互換かは方式未決定。前者推奨は既存scope、後者はcard一種類をscope追加。[BLOCK_DEVICE_OPTIONS.md](BLOCK_DEVICE_OPTIONS.md)に比較・両CFFA ROM指紋・Harddisk候補再照合を記録。回答前にstorage実装へ入らない。元ROM/媒体へ書かず作業copy/overlayを使う。
+- IWM TESTbit5は追加Rev19が認める保持・mode再設定/statusだけ対応。TEST/8MHz engineとMZreset/reservedはstrict。原本と固定MAMEのasync初load・timer/Q3差、no-flux readのlazy更新を[IWM.md](IWM.md)へ明記。floppy媒体/実drive/flux入力は既存3115/3116に保持し、controller通過を媒体read/write成功と扱わない。
+- 以下の642820命令等はIWM接続前の段階別履歴。最終Git/tqueとこの冒頭を優先する。
+
+
 - **最新停止**：3615/3616で既定logical4MiBを維持し40..7F未搭載RAMとROM01 F0..FD空ROMをbankbyte/ignoredwriteへ接続。RAM4525247、空ROM4523199、MMU566、shadow395149成功。固定秒2回全device/state一致、PC日時run同停止・空trace上限試験成功。現在642820命令、FF68DB→E1C0E0read -4502、2101978cycles/20809300ticks。実RAM/ROM増量・カードghostalias追加なし。以降の各停止点は段階別の履歴として読む。
-- 次はIWM。既定block機器先行のままfloppy未接続controllerのstate/timing/inputを先行する（drive種類/台数を追加する判断ではない）。3617資料、3618chip、3619独立検証を進行中。可聴PCM・実IWM媒体・OS起動を受入済みと扱わない。
+- 次はIWM。既定block機器先行のままfloppy未接続controllerのstate/timing/inputを先行する（drive種類/台数を追加する判断ではない）。3617資料、3618chip、3619独立検証は完了。最新結果は冒頭を参照。可聴PCM・実IWM媒体・OS起動を受入済みと扱わない。
 
 
 - **DOC接続**：3605資料ed94d20、3606engine/機体/独立試験a12fa0eをpushしremote一致確認。DOC270、機体59、診断器62、MCUdevice232/firmware3102、ADB8066、RTC2987、IRQ98、video-order181成功。固定秒2回でCPU/RTC/ADB/MCU/IRQ/DOC/LANGSEL一致。DOC engineは無音timerとIRQを進めるが可聴PCMは別P5。資料差・strict・初期policyは[DOC_REFERENCE.md](DOC_REFERENCE.md)、[DOC.md](DOC.md)。

@@ -95,3 +95,8 @@ C033/C034、Apple Firmware Reference Beta E-7、Macintoshの基本RTC command表
 ## DOC／Sound GLU追加照合（2026-12-23）
 
 第2版原本画像とES5503 ERSを照合し、古いFirmware BetaとのC03C bit5/6差、ERSと固定MAMEのphase/IRQ相違、DOCGRADE根拠の限界を[DOC_REFERENCE.md](DOC_REFERENCE.md)へ記録した。独立engine試験とROMの制御アクセス実績は[DOC.md](DOC.md)で区別する。
+
+
+## IWMと起動用block方式（2026-12-23）
+
+第2版とTN30、IWM Rev19を原本で照合した。通常modeとTEST例外、Q3・timer・初load位相の差は[IWM_REFERENCE.md](IWM_REFERENCE.md)、[IWM_TEST_MODE.md](IWM_TEST_MODE.md)。CFFA firmwareとHarddisk候補のidentityは[BLOCK_DEVICE_OPTIONS.md](BLOCK_DEVICE_OPTIONS.md)。方式は利用者判断前で、CFFA実cardやvirtualblockを実装済みとは扱わない。

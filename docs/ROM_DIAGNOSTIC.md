@@ -135,3 +135,20 @@ C031の原本どおりのreset00／読値low6=0、制御上位2bit保持と全wr
 RAM4525247、空ROM4523199、MMU566、shadow395149検査成功。固定秒3880865506の2回で全state/device（speaker/disk/ANN/空bank含む）が一致、PC日時実行も同じ停止、1命令・空traceも正常上限終了。入力指紋前後一致。
 
 RAM接続だけでは642628命令でF8:0006 read停止。空ROMも接続した現在は**642820命令完了**、2101978cycles、20809300ticks、命令開始FF:68DB、停止時FF:68DE、E1:C0E0 read -4502。IRQ/NMI/ABORT=0。空RAM read128/write128、空ROM read2/write0。次はIWM本体であり、drive/mediaは追加していない。Monitor/BASIC・OS起動には至っていない。
+
+
+## 未接続IWM接続後：起動媒体待ちの表示
+
+IWM375、Q3clock20873、機体82、診断器72検査成功。DOC270、speaker1659、diskcontrol2849、ANN138、空RAM4525247、空ROM4523199、MCUdevice232/firmware3102、ADB8066、RTC2987、IRQ98、MMU566、表示更新順181の回帰が成功した。
+
+mode2B writeで一度strict停止した後、追加Rev19原本が認めるTEST保持・mode再設定/status経路だけを支持した。TEST中の実engineを通常modeへ置換していない。詳細は[IWM_TEST_MODE.md](IWM_TEST_MODE.md)。
+
+`-Video -RtcSeconds 3880865506 -MaxInstructions 3000000 -TimeoutSeconds 90 -TraceEntries 0`の2回はCPUと全device/state/ringが一致し、入力指紋も前後一致した。reason0/error0、**3000000命令上限**、9106385cycles、82413792ticks。最終命令開始FF:A5A5、PC FF:A5A8、VBLのC019read。上限到達をboot完了と呼ばない。100万命令試験も例外なしで上限に到達した。
+
+IWM転送299403件、write224bits/pulse82。reportはIWMを最後にSYNCし、stateはcontrol0/phase1/mode0/status0/data0/handshake3F/active0/rw0、no-drive/sense1/no-fluxを明記する。read shiftは内部更新をlazyに行い、転送やSYNC時に追いつく。同期writeのQ3 clockは長cycleを含む。
+
+peripheral ringをbank00/01/E0/E1の実I/O dispatchだけに限定した。同じC0xx offsetを持つfastRAMや空bankをDOC/RTC/ADB/IWM転送と誤記録しない。全bus ringには通常どおり残す。
+
+同じ300万命令プログラムのprivate追加probeで、現在tickまでheadless framebufferを更新してrawを書き出し、既存paletteで描画した。画面に`Check startup device!`を目視した。画像は`tmp/rom-3m-frame.png`、probeは`tmp/rom-screen-probe.fs`でGit対象外。native window・キー操作・可聴PCMを受入した結果ではなく、媒体未接続のROM表示を確認したもの。GS/OSは起動していない。
+
+次のblock機器は[BLOCK_DEVICE_OPTIONS.md](BLOCK_DEVICE_OPTIONS.md)で方式を比較し、tque3627でレモンに確認する。systemROMを改変してOSへ直接jumpする実装はこの選択に含めない。
