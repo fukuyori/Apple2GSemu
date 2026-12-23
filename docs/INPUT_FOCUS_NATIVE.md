@@ -1,5 +1,17 @@
 # Native focus境界の受入
 
+## 18:34の実押下比較と最小化試験の準備
+
+`-Run -HeldOnly -PhysicalMouse -TimeoutSeconds 120`は成功した。PID59144/HWND14814920、実mouseのleftbutton=1、native GUI/Alt held=true、REG2=$FCFF、host FIFO1、keyboard queue2/events2/resync1を確認しINPUT-HELD-NATIVE-PASSで終了。実foreground=Sigma/capture=true、全入力指紋一致、sink生成なし。専用child/window終了、証跡は`build/input-focus-native-1834/`。擬似mouse保持が失敗する一方、実際の押下はhostまで保持できると比較できた。focus喪失/復帰の受入全体の完了には数えない。
+
+次の3731は`-Run -HeldOnly -PhysicalMouse -MinimizeAfterHold -TimeoutSeconds 120`。実保持の後、所有Sigmaだけへ[ShowWindowAsync](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-showwindowasync)で[SW_MINIMIZE=6](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-showwindow)を要求する。IsIconicを最大2秒で照合し、native focus=falseへの収束を待ち、window存在を保ったままkeyboard/pointerのreleaseを検査する。待機中に置いた短A tapはfocus境界で破棄されることも検査する。sink、他appへの操作、fakefocus、pointer注入は使わない。OSが次の前面windowを選ぶことは通常の最小化の結果で、試験側から切替先を指定しない。
+
+最小化前後には[GetAsyncKeyState](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getasynckeystate)の最上位bitをread-onlyで記録する。これはphysical左buttonの補助観測で、zeroを確実な解放証明とはしない。focusとcapture喪失が同じ区間なら、button解放の個別message原因を断定しない。最小化後のreleaseまでで終了するmodeで、復帰/rebaseの受入とは別。通常/最小化分岐の定義compileと入力指紋一致は成功、画面実行は操作説明とレモンの開始指示後。
+
+準備中に既存fixtureのRELEASE-ALL packet期待順が逆だと判明した。GUI/Alt pressは37/3Aだが、全解放はphysical usage順でBA/B7。公開APIを使うheadless probeでBA/B7を確認してfixture期待値だけを補正した。production sourceは変更していない。
+
+操作案内は「Sigma中央を左buttonで押したまま待つ。自動最小化で窓が消えたら離す。5秒で消えなければ離してよい。全体最大2分。停止と伝えれば中断」。最小化後に試験が終わり、mainが結果を報告する。
+
 ## 18:31の限定採取結果
 
 レモンの開始指示後に`-Run -HeldOnly -TimeoutSeconds 120`を実行した。PID49172/HWND14683848、GUI/Altのnative held=true、REG2=64767($FCFF)、keyboard queue2/events2/resync1を確認した。一方host/raw MOUSEのbuttonはsample0〜400の全11記録で0、pointer FIFOは2から14へ増加した。待機中の実foregroundはSigma、nativeFocus=true、nativeCapture=falseで推移した。keyboard保持は成立しており、mouse保持の不成立で-4822へ停止したと分離できた。全入力指紋一致、own child/window終了。証跡は`build/input-focus-native-1831/`。
