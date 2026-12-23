@@ -8,6 +8,8 @@
 
 入力はその後3699/3702で実MCU経由のFile menu開閉、Command/Option/Caps、a/Shift-Aまで検証した。host FIFO/再試行、標準US key状態、共通wireを実装。nativeキー受入はforeground focusの方法を3706で確認してから続ける。ファイル作成や保存の受入は3119に保持する。
 
+3706は17:07の再試験で98検査に成功した。専用native windowの実focus、22件のmessage由来key edge、modifier/Caps/文字のpure状態反映とcleanupを確認し、全入力指紋は一致した。GUI全体のresize/fit/mouse統合は3666で続ける。
+
 SHR/時刻付きborder、MSLOT修正、高速guest転送、純粋host入力状態、MCU local ADB期限hookまで実装・検証済み。native RGBの2回提出・paint・closeも確認した。最新のGit/tqueと[引き継ぎ](HANDOFF.md)、[診断記録](ROM_DIAGNOSTIC.md)を優先する。
 
 ### 以下はP1・P2初期段階の履歴

@@ -1,8 +1,16 @@
 # native keyboard取込みの受入
 
-2026-12-23、3701。専用SigmaプロセスのWin32 window messageを入力し、Sigma physical tracker→KEY-EVENT→`input-keyboard.fs`→純粋ADB keyboard stateまで通す試験を準備した。人が物理キーを押した受入、MCU/wire/guestへ接続した受入、OS全体のshortcut受入とは分ける。
+2026-12-23、3701。専用SigmaプロセスのWin32 window messageを入力し、Sigma physical tracker→KEY-EVENT→`input-keyboard.fs`→純粋ADB keyboard stateまで通す試験を行った。人が物理キーを押した受入、MCU/wire/guestへ接続した受入、OS全体のshortcut受入とは分ける。
 
 ## 現在の結果
+
+### 17:07の受入成功（3706）
+
+レモンの「テストを開始して」により、承認済みPowerShell＋手動focus方式で再実行した。実foregroundが専用windowと一致し、Forth側でもWINDOW-OPEN?/WINDOW-FOCUSED?/SCAN-INPUT?が全trueとなった。22件のnative edgeを取り込み、98検査すべてに成功した。Aのpress/release、左右Ctrl/GUI/Altの集約と片側release、左右Shiftの短いedge、Capsのrepeat重複排除・host release後のlatch保持・次pressでの解除を確認した。
+
+source/fixture/runner/既存Sigmaの入力指紋は前後一致した。終了コード0、WINDOW-CLOSE後に専用子processの終了を照合した。結果は`build/input-keyboard-native/result.json`、stdout/stderrも同directoryへ保存する。`failure.json`は以前の失敗記録であり、今回の成功結果と区別する。人の物理キー押下やOS全体のshortcutを試験した結果ではない。
+
+以下は成功前の経緯。3706の方法選択やwindow表示の質問を繰り返す必要はない。
 
 ### 16:36の再試験（3706）
 
@@ -32,7 +40,7 @@ Owned Sigma window could not receive normal foreground focus.
 
 Windows windowProcはWM_KEYDOWN/UP（0100/0101）とWM_SYSKEYDOWN/UP（0104/0105）の両方を文字処理より先に処理し、lParamのscan codeとextended bit24を `windowsScan` へ渡してphysical trackerを更新する。trackerは重複press/releaseを捨て、KEY-EVENTへedgeを保持する。KEY-RESYNCはbitmap取得とnative queueのclear/ackを同時に行う。
 
-この経路はPostMessageで通せるが、OSのGetKeyState自体を変えるものではない。特にShiftは16msのtimerでGetKeyState由来のrelease照合があるため、PostMessageだけで長いheldを保証できない。Shiftの予定試験は左右それぞれの短いdown/up burstに限定する。Ctrl/GUI/Altは左右heldを段階的に確認する予定である。
+この経路はPostMessageで通せるが、OSのGetKeyState自体を変えるものではない。特にShiftは16msのtimerでGetKeyState由来のrelease照合があるため、PostMessageだけで長いheldを保証できない。今回のShift試験は左右それぞれの短いdown/up burstに限定した。Ctrl/GUI/Altは左右heldを段階的に確認した。
 
 | key | VK / make scan / extended |
 | --- | --- |
@@ -61,10 +69,10 @@ pwsh -NoProfile -File scripts/test-input-keyboard-native.ps1
 - 通常終了はWINDOW-CLOSE。エラー/timeout時は作成した子プロセスだけをkillし、他のSigmaやappを終了しない。
 - 同時実行をmutexで防ぎ、結果とIPCは `build/input-keyboard-native/` に保存する。
 
-予定する固定期待値はAのpress/release、左右Ctrl/GUI/Altの集約と片側release時のReg2維持、左右Shift edge、Caps press/repeat/release後のlatch保持と次pressによる解除。キー送信開始用のstage A readyは初回snapshotの後に出し、native event counterまで待ってからpacketとReg2を照合する。試験成功のためにSRC、ROM、GLU、keyboard stateを直接書き換えることはしない。
+今回の固定期待値はAのpress/release、左右Ctrl/GUI/Altの集約と片側release時のReg2維持、左右Shift edge、Caps press/repeat/release後のlatch保持と次pressによる解除。キー送信開始用のstage A readyは初回snapshotの後に出し、native event counterまで待ってからpacketとReg2を照合する。試験成功のためにSRC、ROM、GLU、keyboard stateを直接書き換えることはしない。
 
-## 再開条件
+## 再試験時の条件
 
-mainはfocusの手動受入とComputerUse専用の受入を分けて再開する。現runnerでは、自動前面化が拒否された場合、利用者が専用windowを一度選択して60秒以内に実focusを与える方法がある。ComputerUseを使う場合は、現PowerShellのmessage送信と同じturnに混在させず、focusと入力操作を同スキルだけで行う別の待受fixtureを先に用意する。
+再試験する場合も、focusの手動受入とComputerUse専用の受入を分ける。現runnerでは、自動前面化が拒否された場合、利用者が専用windowを一度選択して60秒以内に実focusを与える方法がある。ComputerUseを使う場合は、現PowerShellのmessage送信と同じturnに混在させず、focusと入力操作を同スキルだけで行う別の待受fixtureを先に用意する。
 
-現時点の固定Sigma SHA256は `46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82`。native message取込みの成功ログ、全入力hash一致、終了後cleanupを揃えた時点でnative keyboard受入の結果を更新する。
+固定Sigma SHA256は `46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82`。今回の成功ログ、全入力hash一致、終了後cleanupを揃え、3701/3706のnative message受入を完了した。

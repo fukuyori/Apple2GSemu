@@ -2,6 +2,8 @@
 
 担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
 
+- **17:07 nativeキー受入完了（3701/3706）**：専用windowの実foregroundとWINDOW-FOCUSED?を確認し、22件のnative edge、98検査すべて成功。左右Ctrl/GUI/Altの集約、Shift edge、Caps保持/解除、Aのpress/releaseを照合。全入力指紋一致、既存Sigma46F3…、正常close後に専用子process終了を確認。result.json/stdout/stderrはprivate buildへ保存。人の物理キー押下やOS全体のshortcutとは別のmessage経路の受入である。下の3706確認待ち・focus失敗は過去の記録なので、方法選択や表示質問を繰り返さない。GUI全体のresize/fit/mouse受入は3666に保持する。
+
 - **16:36 native再試験（3706）**：レモンがPowerShell＋手動1clickを承認済み。改訂runnerで専用windowを検出したが60秒以内にforeground一致せず、key送信前に停止し専用子を終了。failure/stdout/stderrをprivate buildへ保存。実行desktop/input desktopは同じDefault、対話mode=true、foreground存在をread-onlyで照合。次は「小さなSigma windowが見えたか」の返答から表示位置/focusを切り分ける。手動方式の承認は引継ぎ、再度方法選択を求めない。Sigmaの再build、ComputerUse、他app操作は行っていない。
 
 - **最新：File menuとkeyboardの実OS配送を検証**。3699は修正版mouse+host FIFOでFile dropdownを開き、releaseで閉じる段階PNGを確認。34M+1命令error0。3702は両device自然boot後、GUI→Command、Alt→OptionをMCU生成C025 A0/E0/20で照合、Caps保持/解除24/20、a/AのASCII61/41とstrobe解除を確認。37M+1命令error0、最終keyboard TX10/queue0。原本・全入力指紋を保持し、exportは従来と同じE9A99758…。詳細はROM_DIAGNOSTIC.md。
