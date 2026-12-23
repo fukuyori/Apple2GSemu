@@ -4,6 +4,8 @@
 
 ## 現在の状態
 
+18:31の限定採取でGUI/Alt保持は正しく、host/raw mouse buttonだけ0で保持待機が止まることを分離した。全指紋一致・専用child終了。次は中央で左buttonを実際に押したままにする比較modeを使う。headless compileは成功し、native比較は操作説明とレモンの開始指示後に実行する。
+
 18:19の3714は初回click解放と空入力検査を通過し、GUI/Alt+left保持待機で停止した。全指紋一致・専用child終了、別窓切替には到達していない。保持値を個別に記録する診断を追加し、headlessの期待REG2/stack/compileを検証した。原因確定は新しい診断によるnative採取で行う。画面試験は目的・操作・所要時間を先に説明し、レモンの開始指示後に再開する。
 
 3666のGUI受入を3713(mouse倍率/座標)、3714(focus解放)、3715(nativeから実OS)へ分割した。geometryのfit単独変更はe3fd71dで補正し38/1188検査成功。mouse/focusの実window試験は実foregroundを取得できず、入力前で停止・専用processを終了した。統合fixtureは定義コンパイルと合成runner構文・指紋比較が成功。次は表示直後のクリック時刻を合わせ、3713→3714→3715を直列実行する。GUI受入全体は継続中。

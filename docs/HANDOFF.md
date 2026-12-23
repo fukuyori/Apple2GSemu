@@ -2,6 +2,8 @@
 
 担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
 
+- **18:31の限定採取で保持の不成立を分離（3714）**：GUI/Alt held=true/REG2 FCFF、mouseのhost/raw buttonは全11sampleで0。keyboard保持は正常で、mouse保持待ちのtimeoutだった。実foregroundはSigmaを観測、全入力指紋一致、子process終了、証跡build/input-focus-native-1831。通常messageによる上書きは可能性に留め、受信WM列がないため解除原因を断定しない。次の比較用に`-Run -HeldOnly -PhysicalMouse`を用意、headless compile成功。利用者が中央を左押ししたまま待ち、閉じたら離す（5秒で閉じなければ離してよい）。pointer合成/窓切替は無く、keyboardだけ合成。レモンに操作変更を説明し、開始指示後に120秒上限で実行する。詳細INPUT_FOCUS_NATIVE.md。
+
 - **18:19のfocus試験と次の診断**：概要説明とレモンの開始指示後に3714を実行。初回clickの解放・stage Aは通過し、stage HのGUI/Alt+left保持条件が揃わず-4822で停止。別窓への切替Lには進んでいない。全入力指紋一致、own child終了。既存ログではどの保持値が違ったかを分離できないため、次回用にHELD-STATEと待機中foreground/capture記録を追加し、headless compile・期待REG2・診断stackを検証した。native再試験はまだ開始しない。レモンへ目的、窓の変化、操作、所要時間、終了/中断方法を先に説明し、開始指示を受ける。初回はSigmaだけを表示し、sinkは保持検査後に生成する。INPUT_FOCUS_NATIVE.mdを参照。
 - **18:11/18:12のmouse試験（3713/3726）**：実foreground取得後、等倍の指定座標とMOUSE値が異なり停止。座標計算/lParamは整合し、別messageによる上書きは仮説に留める。次回用に実cursor位置と変化ログを追加、compile成功。背景窓への入力を避けるため各送信前に実foregroundを照合する。3715実OS統合は3713/3714の受入後に開始する。
 

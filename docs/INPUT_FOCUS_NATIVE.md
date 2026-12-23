@@ -1,5 +1,15 @@
 # Native focus境界の受入
 
+## 18:31の限定採取結果
+
+レモンの開始指示後に`-Run -HeldOnly -TimeoutSeconds 120`を実行した。PID49172/HWND14683848、GUI/Altのnative held=true、REG2=64767($FCFF)、keyboard queue2/events2/resync1を確認した。一方host/raw MOUSEのbuttonはsample0〜400の全11記録で0、pointer FIFOは2から14へ増加した。待機中の実foregroundはSigma、nativeFocus=true、nativeCapture=falseで推移した。keyboard保持は成立しており、mouse保持の不成立で-4822へ停止したと分離できた。全入力指紋一致、own child/window終了。証跡は`build/input-focus-native-1831/`。
+
+参照sourceではmouse messageのwParamからbutton状態を更新し、button無しならcaptureを解放する。[MicrosoftのWM_MOUSEMOVE仕様](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-mousemove)もwParamでbutton状態を通知する。[Mouse movementの説明](https://learn.microsoft.com/en-us/windows/win32/learnwin32/mouse-movement)には物理的な移動が無い場合のmessage生成も記載される。擬似downと通常mouse messageが混在して保持を外す可能性はあるが、今回の受信WM列は採っていないため解除原因そのものは断定しない。固定binaryと現Sigma sourceの完全な対応も断定しない。
+
+次の比較用に`-Run -HeldOnly -PhysicalMouse -TimeoutSeconds 120`を追加した。このmodeではpointerのPostMessageを一切送らず、人がwindow中央で左buttonを押したままにしてHを採る。keyboardだけ従来と同じ擬似edgeを送る。初期click解放待ちと合成移動stage Aを省き、FN-INITの通常pollで初期FIFOを読み捨てた後に同じ保持条件を検査する。sink生成/窓切替は行わず、成功時も失敗時も閉じる。純粋なfocus喪失受入には数えない。通常modeとphysical branchのheadless compile、入力指紋一致を確認した。native比較の開始はレモンの指示後。
+
+操作案内は「Sigmaの中央を左buttonで押したまま待ち、閉じたら離す。5秒で閉じなければbuttonを離してよい。全体上限2分。停止と伝えれば中断」。自動的なpointer移動や他windowへの入力は行わない。
+
 ## 18:19の試験結果と再開手順
 
 原因切り分けの次回採取には`-Run -HeldOnly`を使う。初期click→解放待ち→stage A→保持Hだけを実行し、成功時もその場で閉じる。sinkを生成せず窓を切り替えない。成功markerはINPUT-HELD-NATIVE-PASSであり、focus喪失/復帰の受入とは別。失敗時もHの個別状態を採取する。click後約5秒の見込み（実測前）、初期click待機は最大60秒、全体上限を120秒で実行する。
