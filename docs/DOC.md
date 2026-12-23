@@ -1,0 +1,42 @@
+# DOCとSound GLUの接続
+
+2026-12-23、tque3604〜3607。資料の版、原本と参照実装の相違、採用理由は[DOC_REFERENCE.md](DOC_REFERENCE.md)。
+
+## 接続と時間
+
+core loaderは`src/doc.fs`を読み込むが、自動接続しない。MMU reset後の`GS-MACHINE-DEVICES-RESET`がDOCをpower-onし、Sound GLUをdevice chainへ登録する。DOC IRQはsource16で機体のIRQへOR集約する。DOCのackでADB・SCC等の要求を解除しない。
+
+独立利用では、`GS-DOC-POWER-ON`、`GS-DOC-IRQ-XT`へのcallback登録、`GS-DOC-ATTACH`の順に呼ぶ。callbackは`( asserted -- )`。`GS-DOC-SYNC`は現在のGS tickまで、`GS-DOC-RUN-TO`は指定した絶対tickまで進める。event callback内でhostのtickを再帰実行しない。
+
+専用RAM64KiB、各oscillatorのregister・accumulator・sample・pending、走査位置とrefresh、GLUのread buffer・転送状態を分けて保持する。slotは16 GS ticks、有効oscillator数のあとrefresh2slot。volume0でも時計とIRQは進む。最初のE1 writeまでscanを停止するのは固定参照との互換方針。
+
+## 初期状態と外部入力
+
+power-on時のRAM、register、accumulatorは決定的モデルとして0にする。原本が保証する実機電源投入値とは扱わない。`GS-DOC-RESET`はRAM/registerを保持し、GLU転送・pending・走査をresetする。`GS-MACHINE-DEVICES-RESET`はcold初期化用であり、MCUのhost reset全体の代用にはしない。
+
+ADCは`GS-DOC-ADC-XT ( -- byte )`で入力する。機体側は値を注入せず、E2 readでhookがなければ-4640で停止する。固定参照の80は実機未接続入力の保証ではないため、要求が現れた際に入力方針を決める。
+
+## 対応範囲
+
+C03C〜Fのcontrol、pointer、data latch、RAMとDOC register access、auto increment、RAM readの遅延を実装する。C03Cはbit6 RAM、bit5 auto increment。volume/reservedの読値とpointer wrapは資料対応表に記した互換方針を使う。
+
+engineはfrequency、table alignment/size/resolution、sample-before-add、zero/end、free-run・one-shot・sync/AM・swap、無音timer、IRQ提示とackを扱う。原本ERSの全記述と一致するという意味ではなく、E1 encoding・sample順序・IE/control write・同slot IRQ ackは固定MAME互換契約を選んだ。
+
+busyは常時0ではなく、request、capture、転送、解除のphaseを持つ。busy中の重複data accessは-4641、隣接slotのDOC register競合は-4640で停止する。固定参照のbusy中drop・queue・置換、同register再使用やAND競合の全挙動を再現したとは扱わない。
+
+可聴PCM出力、analog mixer・volume曲線・filter、最高有効oscillatorの出力重み、長時間register decayは後続P5の対象。現在のROM診断はheadlessで、音が出たという検証にはしない。P5の既存tque3120〜3124へ進捗と残範囲を記録する。
+
+## 検証と診断
+
+```powershell
+pwsh -NoProfile -File scripts/test-doc.ps1
+pwsh -NoProfile -File scripts/test-machine.ps1 -Sigma build/sigma-release/bin/sigma.exe
+pwsh -NoProfile -File scripts/test-rom-diagnostic.ps1 -Sigma build/sigma-release/bin/sigma.exe
+pwsh -NoProfile -File scripts/trace-rom.ps1 -Video -RtcSeconds 3880865506
+```
+
+独立試験は異なる波形値でsample順序を区別し、oscillator数・slot周期・IRQ提示/解除の境界、遅延read、RAM wrap、mode、strict境界を観測値で照合する。機体試験は実DOC eventからIRQを発生させ、ack後にも別sourceが残ることを確認する。
+
+ROM診断はDOC専用転送ring256件、総数、control/pointer/read buffer/access state/IRQ/oscillator数/slotと最終処理tickを記録する。失敗転送は成功ringへ含めない。DOCがidleでscanを開始していなければ、最終処理tickはhost停止tickより前になる。
+
+最新結果は[ROM_DIAGNOSTIC.md](ROM_DIAGNOSTIC.md)。ROMが制御レジスターだけを通過した結果と、独立engine試験は分けて読む。

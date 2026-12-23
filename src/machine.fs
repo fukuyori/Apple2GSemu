@@ -4,6 +4,7 @@
 2 CONSTANT GS-IRQ-ADB
 4 CONSTANT GS-IRQ-BOARD
 8 CONSTANT GS-IRQ-VGC
+16 CONSTANT GS-IRQ-DOC
 VARIABLE GS-MACHINE-IRQ-SOURCES
 : GS-MACHINE-IRQ-SYNC ( -- ) GS-MACHINE-IRQ-SOURCES @ 0<> GS-IRQ ! ;
 : GS-MACHINE-IRQ! { asserted source -- }
@@ -14,6 +15,7 @@ VARIABLE GS-MACHINE-IRQ-SOURCES
 : GS-MACHINE-ADB-IRQ ( asserted -- ) GS-IRQ-ADB GS-MACHINE-IRQ! ;
 : GS-MACHINE-BOARD-IRQ ( asserted -- ) GS-IRQ-BOARD GS-MACHINE-IRQ! ;
 : GS-MACHINE-VGC-IRQ ( asserted -- ) GS-IRQ-VGC GS-MACHINE-IRQ! ;
+: GS-MACHINE-DOC-IRQ ( asserted -- ) GS-IRQ-DOC GS-MACHINE-IRQ! ;
 : GS-MACHINE-ATTACH ( -- )
  \ Call after MMU reset, once per chain construction; never reattach a lower
  \ device after another device has wrapped it. Repeating while topmost is safe.
@@ -32,7 +34,9 @@ VARIABLE GS-MACHINE-IRQ-SOURCES
  ['] GS-MACHINE-BOARD-IRQ GS-INT-IRQ-XT !
  ['] GS-MACHINE-VGC-IRQ GS-VGC-IRQ-XT ! GS-INT-ATTACH
  ['] GS-VIDEO-INVALIDATE GS-LANGSEL-CHANGED-XT !
- GS-LANGSEL-RESET GS-LANGSEL-ATTACH ;
+ GS-LANGSEL-RESET GS-LANGSEL-ATTACH
+ 0 GS-DOC-IRQ-XT ! GS-DOC-POWER-ON
+ ['] GS-MACHINE-DOC-IRQ GS-DOC-IRQ-XT ! GS-DOC-ATTACH ;
 \ CPU-POWER-ON clears its IRQ input: call GS-MACHINE-IRQ-SYNC afterwards.
 : GS-MACHINE-RTC-POWER-ON ( seconds -- )
  \ Call after SCC wiring and before video attaches its shared C034 observer.
