@@ -1,6 +1,8 @@
 # OS用block機器の方式比較
 
-2026-12-23。ROM01は無drive IWMを実行して「Check startup device!」画面まで到達した。ここからOS媒体を接続する方式を比較する。実装はこの文書に含めない。
+2026-12-23。**レモンが「推奨で」と回答し、案1（独自SmartPort互換virtualblock＋guestfirmware）を採用した。** 実装は3630〜3633で進める。以下の比較は判断時点の記録。
+
+ROM01は無drive IWMを実行して「Check startup device!」画面まで到達した。ここからOS媒体を接続する方式を比較する。実装はこの文書に含めない。
 
 ## 既決定と今回の判断
 

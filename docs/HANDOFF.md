@@ -2,8 +2,11 @@
 
 担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
 
+- **方式決定**：レモンが「推奨で」と回答し3627案1を承認。独自SmartPort互換virtualblock＋guestfirmwareで進める。CFFA実cardは今回採用しない。systemROMの実slot検出/bootを実行し、直接OSへjumpしない。slot7/1unit/Harddisk候補65534blocksの設計を3630資料・3631media/COW・3632slot/FW・3633control/boot検証に分けて進行中。元ZIPはR/O、作業copy/COWのguest writeを原本へ戻さない。
+
+
 - **最新：ROMの起動媒体待ち表示**。無drive IWMと長cycle込みQ3clockを接続。資料46ce715、実装/試験0f108d4をpushしremote一致確認。IWM375/Q3clock20873/機体82/診断器72成功。固定秒3M命令を2回実行し全device/state一致、reason0/error0上限。9106385cycles/82413792ticks、最終FFA5A5→FFA5A8/C019read。private framebufferで`Check startup device!`を目視。nativewindow/可聴PCM/GSOS起動を確認したという意味ではない。
-- **次はレモンの方式選択（3627）**。block先行は承認済みだが、独自SmartPort互換virtualblock＋guestdriverか、提供C02ROMを使うCFFA2.0実card互換かは方式未決定。前者推奨は既存scope、後者はcard一種類をscope追加。[BLOCK_DEVICE_OPTIONS.md](BLOCK_DEVICE_OPTIONS.md)に比較・両CFFA ROM指紋・Harddisk候補再照合を記録。回答前にstorage実装へ入らない。元ROM/媒体へ書かず作業copy/overlayを使う。
+- **3627比較時点の記録（方式は上記のとおり決定済み）**。block先行は承認済みだが、独自SmartPort互換virtualblock＋guestdriverか、提供C02ROMを使うCFFA2.0実card互換かは方式未決定。前者推奨は既存scope、後者はcard一種類をscope追加。[BLOCK_DEVICE_OPTIONS.md](BLOCK_DEVICE_OPTIONS.md)に比較・両CFFA ROM指紋・Harddisk候補再照合を記録。案1の実装を進める。元ROM/媒体へ書かず作業copy/overlayを使う。
 - IWM TESTbit5は追加Rev19が認める保持・mode再設定/statusだけ対応。TEST/8MHz engineとMZreset/reservedはstrict。原本と固定MAMEのasync初load・timer/Q3差、no-flux readのlazy更新を[IWM.md](IWM.md)へ明記。floppy媒体/実drive/flux入力は既存3115/3116に保持し、controller通過を媒体read/write成功と扱わない。
 - 以下の642820命令等はIWM接続前の段階別履歴。最終Git/tqueとこの冒頭を優先する。
 
