@@ -1,6 +1,7 @@
 \ Explicit device wiring. Loading the core never attaches devices.
 \ Source bits are host wiring identifiers, not an Apple hardware register.
 1 CONSTANT GS-IRQ-SCC
+2 CONSTANT GS-IRQ-ADB
 VARIABLE GS-MACHINE-IRQ-SOURCES
 : GS-MACHINE-IRQ-SYNC ( -- ) GS-MACHINE-IRQ-SOURCES @ 0<> GS-IRQ ! ;
 : GS-MACHINE-IRQ! { asserted source -- }
@@ -8,6 +9,7 @@ VARIABLE GS-MACHINE-IRQ-SOURCES
  ELSE GS-MACHINE-IRQ-SOURCES @ source INVERT AND THEN
  GS-MACHINE-IRQ-SOURCES ! GS-MACHINE-IRQ-SYNC ;
 : GS-MACHINE-SCC-IRQ ( asserted -- ) GS-IRQ-SCC GS-MACHINE-IRQ! ;
+: GS-MACHINE-ADB-IRQ ( asserted -- ) GS-IRQ-ADB GS-MACHINE-IRQ! ;
 : GS-MACHINE-ATTACH ( -- )
  \ Call after MMU reset, once per chain construction; never reattach a lower
  \ device after another device has wrapped it. Repeating while topmost is safe.
@@ -18,7 +20,10 @@ VARIABLE GS-MACHINE-IRQ-SOURCES
  \ Pinned MAME IIgs compatibility policy: A CTS/DCD asserted; B unasserted.
  \ This is not a claim about measured disconnected physical cable levels.
  0 GS-MACHINE-IRQ-SOURCES ! 0 GS-SCC-IRQ-XT ! GS-SCC-POWER-ON
- 40 1 GS-SCC-INITIAL-PINS 0 0 GS-SCC-INITIAL-PINS GS-MACHINE-ATTACH ;
+ 40 1 GS-SCC-INITIAL-PINS 0 0 GS-SCC-INITIAL-PINS GS-MACHINE-ATTACH
+ 0 GS-ADB-IRQ-XT ! GS-ADB-POWER-ON
+ ['] GS-MACHINE-ADB-IRQ GS-ADB-IRQ-XT ! GS-ADB-ATTACH
+ GS-ADB-IRQ @ GS-MACHINE-ADB-IRQ ;
 \ CPU-POWER-ON clears its IRQ input: call GS-MACHINE-IRQ-SYNC afterwards.
 : GS-MACHINE-RTC-POWER-ON ( seconds -- )
  \ Call after SCC wiring and before video attaches its shared C034 observer.
