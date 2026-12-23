@@ -2,6 +2,10 @@
 
 担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
 
+- **最新：SHR・border・高速block転送**。SHR320/640、palette/fill、SCB割込み、legacy切替と共通RGB、時刻付きborderを接続し、実ROMから`Welcome to IIgs / System 6.0.1`を表示した。SHR作者1192/独立34814/接続48、border34204/接続22、RTC2987成功。実OSのMSLOT=C5残留でC800 ownerを失う不具合は公開入口でC7を設定する修正9ad5590により解消し、独立IRQ8585と実ROM30M命令error0で検証した。
+- **最新転送FW**は09d8515、拡張ROM2036byte。通常READ58247→6531命令、WRITE49503→6492命令、全stack位置とwrap fallbackを作者869668/独立421276/IRQ8585で検査。実起動は8106351命令、READ552/command591、COW0で00:C0B0read strict停止。OSデスクトップにはまだ到達しておらず、空きslot I/Oの3663を対応中。以前のREAD39/SHR停止は過去の到達点。
+- 診断器はCFFF/MSLOT ringと不正な外部C800 fetch guardを追加し、RGB+border crop704×232を縦2倍のPNG704×464へ保存する。診断器95検査と私有PNGで確認。RGB host adapterのデータ試験1306662も成功したが、実window提出・paint・入力の受入は3113で続ける。資料の入力axis差と実MCU probeは[INPUT_REFERENCE.md](INPUT_REFERENCE.md)、表示契約は[VIDEO_RGB_HOST.md](VIDEO_RGB_HOST.md)。固定Sigmaを使用し、再ビルドしていない。
+
 - **最新：仮想blockからloaderのSHR切替まで**。guestFW4fb07ae、inline16bitwrap修正/独立試験d1e5aacをpushしremote一致。作者70436/slot6175/独立417996成功、FW2045byte、stack最大READ35/WRITE33byte。正規BRAM ToolとROM01既定の訂正110f3f5、keyboard read mirror0de67f0もpush済み。実媒体copy＋正規Tool保存PRAMの最終診断は3052991命令、9899884cycles/110652792ticks、block0→0801(tick23948037)、READ39/STATUS1、COW0。0074A4→E007F7writeの表示同期でSHR strict -4520。captureも同errorを明示しPNG取得扱いにしていない。OS画面/driver列挙はSHR停止のため3110/3111後に3119で行う。媒体なし3Mは9106385cycles/82413792ticksを維持、PNGでCheck startup device!を目視。次は3647でP3 SHRの資料/設計を整理中。
 
 - **媒体/controller段階の記録**：方式資料e0743c0、媒体/COW 395f32bとloader4c13ad8、slot/mailbox 86727cbをpushしremote一致確認。実workcopyを含むmedia21676、固定32MiB heapのallocation失敗1049、copy/export helper16、mailbox作者1602/独立19676、slot2335、MMU566/機体82成功。元ZIP/2mgは変更せず、version0 headerも保持。媒体交換中のpending writeは世代差を検出して2F、queuefullはstate不変。FWをまだ含まないindex構成でも1602/2335成功。後続FW/BRAM/boot結果は最新項を参照。

@@ -21,7 +21,8 @@ Read an existing 256-byte battery RAM image. The ROM validates its settings.
 Export the resulting COW image to a new file in the media work directory.
 The original media and existing exports are never replaced.
 .PARAMETER CaptureFrame
-Save the final legacy framebuffer as a new private PNG. Requires -Video.
+Save the timed mixed legacy/SHR RGB framebuffer as a new private PNG.
+Requires -Video. Does not open a native window.
 #>
 
 #requires -Version 7.0
@@ -57,6 +58,7 @@ if($StorageImage){
  $storageSetup=@"
 S" $($storageCopy.Image.Replace('\','/'))" GS-MEDIA-MOUNT
 GS-MACHINE-STORAGE-POWER-ON
+TRUE RD-ASSERT-SLOT !
 "@
  if($ExportStorage){
   $exportReservation=New-StorageExportReservation -WorkDirectory $storageCopy.WorkDirectory
@@ -107,9 +109,9 @@ if($CaptureFrame){
  $frameFinish=@"
 ['] RD-FRAME-SYNC CATCH DUP ." ROM-FRAME-ERROR " . CR 0= IF
  S" $($frameRaw.Replace('\','/'))" W/O BIN OPEN-FILE THROW RD-FILE !
- GS-VIDEO-PICTURE GS-VIDEO-WIDTH GS-VIDEO-HEIGHT * RD-FILE @ WRITE-FILE THROW
+ GS-BORDER-VIEW GS-BORDER-WIDTH GS-BORDER-HEIGHT * 4 * RD-FILE @ WRITE-FILE THROW
  RD-FILE @ CLOSE-FILE THROW
- ." ROM-FRAME-PALETTE " 16 0 DO GS-VIDEO-PALETTE I CELLS + @ . LOOP CR
+ ." ROM-FRAME-SIZE " GS-BORDER-WIDTH . GS-BORDER-HEIGHT . 4 . CR
 THEN
 "@
 }
@@ -127,7 +129,7 @@ $forth=@"
 INCLUDE src/apple2gs.fs ALSO GS DEFINITIONS DECIMAL
 INCLUDE src/mcu.fs
 INCLUDE tests/rom/diagnostic.fs
-: RD-FRAME-SYNC GS-TICKS @ GS-VIDEO-TO ;
+: RD-FRAME-SYNC GS-TICKS @ GS-VIDEO-TO GS-BORDER-COMPOSE ;
 VARIABLE RD-FILE
 S" $($romPath.Replace('\','/'))" R/O OPEN-FILE THROW RD-FILE !
 GS-ROM 131072 RD-FILE @ READ-FILE THROW 131072 <> IF -4511 THROW THEN
@@ -149,6 +151,10 @@ GS-RTC-SYNC GS-IWM-SYNC
 $storageFinish
 $storageReport
 $frameFinish
+." ROM-VIDEO-STATE " GS-MMU-NEWVIDEO @ . GS-SHR-ENABLED @ . GS-SHR-LAST-TICK @ .
+GS-SHR-SCB-FETCHES @ . GS-SHR-PIXEL-GROUPS @ . GS-SHR-SCB @ . GS-SHR-LAST-BYTE @ . GS-SHR-NEXT-TICK @ . CR
+." ROM-MMU-STATE " GS-MMU-STATE @ . GS-MMU-SHADOW @ . GS-MMU-SLOT @ . GS-MMU-INTC8 @ .
+GS-MMU-NEWVIDEO @ . GS-MMU-LCWRITE @ . GS-MMU-80STORE @ . GS-SLOT-C800-OWNER @ . CR
 ." ROM-DOC-STATE " GS-DOC-CONTROL @ . GS-DOC-ADDRESS @ . GS-DOC-READ-BUFFER @ .
 GS-DOC-STATE @ . GS-DOC-IRQ @ . GS-DOC-ENABLED @ . GS-DOC-SLOT-NUMBER @ . GS-DOC-TIME @ . CR
 ." ROM-RTC-SECONDS " GS-RTC-SECONDS@ . CR
@@ -270,28 +276,31 @@ try {
   [ordered]@{address=$v[0];command=$v[1];unit=$v[2];lba=$v[3];cycle=$v[4];tick=$v[5];pc=$v[6];s=$v[7]}
  })
  $bootValues=@(Get-StateNumbers 'ROM-BOOT-TRACE' 5)
+ $slotAccesses=@([regex]::Matches($stdout,'(?m)^ROM-SLOT ([^\r\n]+)') | ForEach-Object {
+  $v=@($_.Groups[1].Value.Trim() -split '\s+' | ForEach-Object {[long]$_})
+  if($v.Count-ne15){throw 'Unexpected slot trace format.'}
+  [ordered]@{address=$v[0];byte=$v[1];writing=$v[2];pc=$v[3];s=$v[4];p=$v[5];e=$v[6];dp=$v[7];dbr=$v[8]
+   mmu=$v[9];shadow=$v[10];ownerAfter=$v[11];intc8=$v[12];mslot=$v[13];tick=$v[14]}
+ })
  $frameError=$null
  if($CaptureFrame){
   $frameError=[long]([regex]::Match($stdout,'(?m)^ROM-FRAME-ERROR (-?\d+)').Groups[1].Value)
   if($frameError -eq 0){
-   $palette=@(Get-StateNumbers 'ROM-FRAME-PALETTE' 16)
+   $frameSize=@(Get-StateNumbers 'ROM-FRAME-SIZE' 3)
+   $frameWidth=[int]$frameSize[0];$frameHeight=[int]$frameSize[1]
+   if($frameWidth-ne704 -or $frameHeight-ne232 -or $frameSize[2]-ne4){throw 'Unexpected RGB framebuffer format.'}
    $pixels=[IO.File]::ReadAllBytes($frameRaw)
-   if($pixels.Length-ne 560*192){throw 'Unexpected legacy framebuffer size.'}
+   if($pixels.Length-ne $frameWidth*$frameHeight*4){throw 'Unexpected RGB framebuffer size.'}
    Add-Type -AssemblyName System.Drawing
-   $bitmap=[Drawing.Bitmap]::new(560,384,[Drawing.Imaging.PixelFormat]::Format24bppRgb)
+   $bitmap=[Drawing.Bitmap]::new($frameWidth,$frameHeight*2,[Drawing.Imaging.PixelFormat]::Format32bppRgb)
    try {
-    $data=$bitmap.LockBits([Drawing.Rectangle]::new(0,0,560,384),[Drawing.Imaging.ImageLockMode]::WriteOnly,$bitmap.PixelFormat)
+    $data=$bitmap.LockBits([Drawing.Rectangle]::new(0,0,$frameWidth,$frameHeight*2),[Drawing.Imaging.ImageLockMode]::WriteOnly,$bitmap.PixelFormat)
     try {
-     $rgb=[byte[]]::new($data.Stride*384)
-     for($y=0;$y-lt192;$y++){for($x=0;$x-lt560;$x++){
-      $index=$pixels[$y*560+$x]
-      if($index-ge16){throw 'Invalid legacy palette index.'}
-      $color=$palette[$index]
-      for($repeat=0;$repeat-lt2;$repeat++){
-       $at=($y*2+$repeat)*$data.Stride+$x*3
-       $rgb[$at]=[byte]($color-band255);$rgb[$at+1]=[byte](($color-shr8)-band255);$rgb[$at+2]=[byte](($color-shr16)-band255)
-      }
-     }}
+     $rgb=[byte[]]::new($data.Stride*$frameHeight*2)
+     for($y=0;$y-lt$frameHeight;$y++){
+      [Buffer]::BlockCopy($pixels,$y*$frameWidth*4,$rgb,$y*2*$data.Stride,$frameWidth*4)
+      [Buffer]::BlockCopy($pixels,$y*$frameWidth*4,$rgb,($y*2+1)*$data.Stride,$frameWidth*4)
+     }
      [Runtime.InteropServices.Marshal]::Copy($rgb,0,$data.Scan0,$rgb.Length)
     } finally {$bitmap.UnlockBits($data)}
     $frameStream=[IO.File]::Open($framePath,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
@@ -319,9 +328,12 @@ try {
   iwm=[ordered]@{attached=$true;drives=0;sense=1;flux='no transitions';transferCount=[long]$iwmCountMatch.Groups[1].Value;lastTransfers=$iwmTransfers;state=$iwmState}
   storage=[ordered]@{attached=[bool]$storageCopy;media=$storageCopy;state=$storageState;export=$storageExport
    commandCount=[long]([regex]::Match($stdout,'(?m)^ROM-STORAGE-COUNT (\d+)').Groups[1].Value)
-   lastCommands=$storageCommands;policy='virtual slot7; immutable base; RAM COW; one tick command; no guest DMA'}
+   lastCommands=$storageCommands;lastSlotAccesses=$slotAccesses;slotFetchGuard=[bool]$storageCopy
+   policy='virtual slot7; immutable base; RAM COW; one tick command; no guest DMA'}
+  mmuState=@(Get-StateNumbers 'ROM-MMU-STATE' 8)
   bootTrace=[ordered]@{slotSettingWrites=$bootValues[0];lastSlotSetting=$bootValues[1];first0801Tick=$bootValues[2];firmwareInstructions=$bootValues[3];firmwareMinS=$bootValues[4]}
-  frame=[ordered]@{requested=[bool]$CaptureFrame;error=$frameError;png=$framePath;raw=$frameRaw;model='legacy indexed RGB; vertical lines doubled; no native window'}
+  video=[ordered]@{attached=[bool]$Video;state=@(Get-StateNumbers 'ROM-VIDEO-STATE' 8);surface='640x200 RGB32; legacy centered horizontally, common scanline origin'}
+  frame=[ordered]@{requested=[bool]$CaptureFrame;error=$frameError;png=$framePath;raw=$frameRaw;model='visible crop704x232 with sampled border and timed active RGB32; vertical lines doubled; no native window'}
   unpopulatedRom=[ordered]@{policy='ROM01 F0..FD read bank byte / ignored write; FE/FF remain actual ROM';state=@(Get-StateNumbers 'ROM-EMPTY-ROM-STATE' 5)}
   unpopulatedRam=[ordered]@{policy='40..7F read bank byte / ignored write; no added RAM or card aliases';state=@(Get-StateNumbers 'ROM-UNPOP-STATE' 5)}
   diskControl=@(Get-StateNumbers 'ROM-DISK-STATE' 3)

@@ -20,7 +20,9 @@ pwsh -NoProfile -File scripts/trace-rom.ps1 -Rom roms/ROM -Video -MaxInstruction
 
 reportの`storage.state`はstatus/error/completions/reads/writes/dirtyBlocks/c800Ownerを記録する。`bootTrace`はROMのC02D write回数/最後の値、block読込み後の最初の0801到達tick、外部slot firmware実行命令数/最小Sを記録する。`storage.lastCommands`と`stdout.log`の`ROM-STORAGE`には直近64commandのport/command/unit/LBA/cycle/tick/PC/Sを残す。0801到達はboot sectorへの制御移譲を示し、OS起動完了の証拠とは分ける。
 
-`-CaptureFrame -Video`は最後のlegacy framebufferを新規PNGへ保存する。既存paletteのRGBへ変換し、縦方向を2倍にした560×384。native windowは開かない。SHR等の対応範囲外modeでは`frame.error`を記録し、画像を取得できた扱いにしない。長い診断の上限は最大100M命令/900秒、既定は従来どおり1M命令/30秒である。
+`-CaptureFrame -Video`は時刻付きのSHR/legacy active RGBとC034 borderを704×232可視cropへ合成し、新規PNGへ保存する。縦方向を2倍にした704×464で、native windowは開かない。描画の対応範囲外では`frame.error`を記録し、画像を取得できた扱いにしない。可視cropは選択した表示モデルで、analog出力や同期信号全域の再現とは区別する。長い診断の上限は最大100M命令/900秒、既定は従来どおり1M命令/30秒である。
+
+storage接続時は、外部C800命令のfetch前にslot ownerを検査し、選択が外れていたら-4750で止める。不正なfloating opcodeを実行し続けた後の停止と区別する。CFFF直近64accessのPC/S/P/E/DP/DBR/MMU/shadow/owner/INTC8/MSLOT/tickも保存し、IRQ復帰時の選択を追跡できる。内部ROM選択やRAMとしてのC800実行はこのguardの対象にしない。
 
 stateには失敗命令の開始PC、停止時PCとregister、IRQ/NMI/ABORT、cycle/tick、最後に試みたbus addressと方向を記録する。直近最大256件の成功転送にはaddress、byte、read/write、cycle/tick、その時点のPBR/PC、最後にdecodeしたopcodeを残す。失敗転送は成功列へ追加しない。例外時の途中状態やI/O副作用は巻き戻さない。
 
@@ -163,4 +165,12 @@ peripheral ringをbank00/01/E0/E1の実I/O dispatchだけに限定した。同�
 
 同じ300万命令プログラムのprivate追加probeで、現在tickまでheadless framebufferを更新してrawを書き出し、既存paletteで描画した。画面に`Check startup device!`を目視した。画像は`tmp/rom-3m-frame.png`、probeは`tmp/rom-screen-probe.fs`でGit対象外。native window・キー操作・可聴PCMを受入した結果ではなく、媒体未接続のROM表示を確認したもの。GS/OSは起動していない。
 
-次のblock機器は[BLOCK_DEVICE_OPTIONS.md](BLOCK_DEVICE_OPTIONS.md)で方式を比較し、tque3627でレモンに確認する。systemROMを改変してOSへ直接jumpする実装はこの選択に含めない。
+この後、tque3627でレモンが独自SmartPort互換block機器を選択した。systemROMを改変せず、実slot検出とboot sectorを通して起動する。
+
+## SHR・MSLOT修正・高速転送後
+
+共通RGBとborder timelineを使い、実ROM起動で`Welcome to IIgs / System 6.0.1`を表示した。captureはcrop704×232のRGB32を縦2倍にしたPNG704×464で、native windowを開かない。診断器95検査によりCFFF/MSLOT ringと外部C800 fetch guardも検査した。
+
+MSLOT修正後の従来転送FWは30000000命令上限、reason0/error0、READ456/command495だった。高速転送後は8106351命令でREAD552/command591、reason1/error-4502、04:239Dの命令から00:C0B0readで停止した。30966256cycles/294172432ticks、write0/COW0、入力指紋は前後一致。PNGにはWelcome表示と進捗barがあり、OSデスクトップへの到達はまだない。異なる命令上限同士を速度比較とはせず、転送性能は[STORAGE.md](STORAGE.md)の同条件測定を参照する。
+
+次は3663の空きスロットI/O接続。原本媒体はR/O、診断ごとに新しい作業copyとRAM COWを使用する。出力画像・ROM・媒体・私有ログはGitへ登録しない。
