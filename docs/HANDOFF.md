@@ -2,6 +2,10 @@
 
 担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
 
+- **最新：File menuとkeyboardの実OS配送を検証**。3699は修正版mouse+host FIFOでFile dropdownを開き、releaseで閉じる段階PNGを確認。34M+1命令error0。3702は両device自然boot後、GUI→Command、Alt→OptionをMCU生成C025 A0/E0/20で照合、Caps保持/解除24/20、a/AのASCII61/41とstrobe解除を確認。37M+1命令error0、最終keyboard TX10/queue0。原本・全入力指紋を保持し、exportは従来と同じE9A99758…。詳細はROM_DIAGNOSTIC.md。
+- host入力、mouse配送、keyboard状態と共通wireはcommit/push済み。主な検証はmouse73/10837、keyboard3131/1601、共通64/6525、host mouse1188/配送47、host key2597。native RGB提出/paint/close14も成功。native key受入は3701の初回でpaint後のforeground不一致となり、key送信前停止・専用子を終了。3705のprepared harnessはPS/C#/Forth定義compile成功だがnative入力成功とは扱わない。
+- **次のレモン確認は3706**：推奨は既存PowerShell試験を起動して専用windowを一度クリックしてもらう手動focus方式。取得後はownPID/classへの固定messageで続行する。ComputerUseを使う場合は別の専用fixtureへ分け、PowerShell UI操作と同一turnに混在させない。今回はスキル文書だけを読み、sky/CUA操作は呼んでいない。現在、試験windowとSigma子processは終了している。
+
 - **mouseが実MCU経由でOSへ到達（3688）**。自然bootでListen3×8/address3/SRQoff、desktop後の非対称移動/press/releaseでTX1/2/3・queue0、GLU X/Y=91/89→80/00→80/80、mouse-full clear/位置0を確認した。段階PNGでカーソルの右下移動を確認。33M+1命令error0。通常波形の旧固定snapshotでの結果であり、境界修正版+host FIFOを使うFile menu検証3699を実行中。修正版単体は73/10837PASS、host配送47PASS。keyboard状態は3694、共通wire3696/独立3697、物理key取込み3698を進行中。
 
 - **最新：System 6.0.1デスクトップ表示に到達（3671）**。3663後の固定core snapshotを30M命令まで実ROM実行し、reason0/error0、READ1904/WRITE3/COW2。PNGでメニューバー・HARD DISK・Trashを確認した。115584049cycles/1088136970ticks、PC FE:00DC。原本ZIP/baseを保持し、export hashは20M時と同じE9A99758…。GUI操作とファイル操作は3119で続行する。入力はGUI→Command/Alt→Option承認済み、純粋状態とpoller/MCU時刻hookは完成、仮想mouseのwire実装と独立試験3684/3685を進めている。

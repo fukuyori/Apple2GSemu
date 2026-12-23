@@ -198,3 +198,27 @@ PNG704×464はWelcome/System6.0.1と進捗bar、下部の起動iconを表示し�
 各送信完了数は1/2/3、queueは全て0へ戻った。実MCUが書いたGLUのX/Y byteは91/89、80/00、80/80となり、各checkpointのmouse-fullはclear/read位置0だった。checkpoint画像でもカーソルが右下へ移動した。ROMやGLUへ値を直接注入せず、実firmwareがwireを受信してOSがC024を読む経路である。
 
 この診断は境界修正前SHA41FC857A…の固定snapshotを使用した通常100us波形の結果である。上限修正版43BD813C…は作者73/独立10837で別に検査済み。3699で修正版とhost FIFO/世代障壁を含めてFile menu操作を再診断する。native mouse操作そのものとファイル操作の受入は区別する。
+
+## host FIFO経由のFile menu操作（3699）
+
+commit f2c72ceの固定sourceで、host座標sample→FIFO→device配送→実MCU→OSを通した。30M命令後にbaselineを作り、(17,9)、続いて(13,-18)を送りFileへ移動、press/releaseを送った。段階PNGはpress時のFile dropdownと、release後に閉じた状態を示した。device TXは1/2/3/4、各queue0。GLU X/Yは91/89→8D/EE→80/00→80/80だった。
+
+34000001命令、reason0/error0、131925594cycles/1181879219ticks。READ1904/WRITE3/COW2。全入力指紋が前後一致し、元ZIP/baseを保持、exportはE9A9975864DFDA4BFB746F4CD44E2829EDE22C77331E709953BEF720B15C3AA6。ここではmenu開閉を検証し、項目の選択やファイル作成を実行したとは記録しない。
+
+## keyboardの自然初期化と修飾・文字入力（3702）
+
+commit de70b4fの固定sourceから、共通ADB busへmouse/keyboardを接続して起動した。keyboardはaddress2/SRQenabled、desktopまでに2packetを正常送信した。30M以降にUSB HIDのGUI/Alt、Caps、A/Shift-Aをdeviceへ送り、実firmware生成のGLU modifierとASCIIを観測した。ROMやGLUへの値の直接注入は行わない。
+
+| checkpoint | 入力後の状態 | MCU生成C025 | ASCII |
+| --- | --- | --- | --- |
+| 31M | 左GUI down | A0 | 00 |
+| 32M | 右GUI down、左GUI up、左Alt down | E0 | 00 |
+| 33M | 右GUI/左Alt up | 20 | 00 |
+| 34M | Caps press/release、latch on | 24 | 00 |
+| 35M | Caps再press/release、latch off | 20 | 00 |
+| 36M | A press/release | 20 | 61（a） |
+| 37M | Shift/A press、A/Shift release | 20 | 41（A） |
+
+C025は全byteを示す。Command80/Option40/Caps04の判定が入力状態と一致した。左右GUIの入替でもCommandを維持し、Capsはhost release後も保持された。全checkpointでdevice queueは0、最終keyboard TX10、ASCIIのstrobeも0へ解除された。固定snapshotはnative windowを開かず、HIDのdevice入力を使用した結果である。
+
+37000001命令、reason0/error0、144286637cycles/1254007506ticks。READ1904/WRITE3/COW2、全入力指紋は前後一致、元ZIP/baseを保持し、exportも上記と同じhashだった。最終PNGでdesktopを維持した。native message入力の最終受入はforeground focusが必要な3706に分ける。

@@ -6,6 +6,8 @@
 
 最新：実ROM01＋実ADB MCU＋独自slot7 block機器からSystem 6.0.1のデスクトップ表示に到達した（3671）。30M命令上限でreason0/error0、READ1904/WRITE3、COW2blocks。PNGでメニュー・HARD DISK・Trashを確認し、元ZIP/baseの指紋を保持した。GUIの入力操作・ファイル操作は3112/3113/3119で続ける。左右Windows/GUI→Command、左右Alt→Optionは3664でレモンが承認した。
 
+入力はその後3699/3702で実MCU経由のFile menu開閉、Command/Option/Caps、a/Shift-Aまで検証した。host FIFO/再試行、標準US key状態、共通wireを実装。nativeキー受入はforeground focusの方法を3706で確認してから続ける。ファイル作成や保存の受入は3119に保持する。
+
 SHR/時刻付きborder、MSLOT修正、高速guest転送、純粋host入力状態、MCU local ADB期限hookまで実装・検証済み。native RGBの2回提出・paint・closeも確認した。最新のGit/tqueと[引き継ぎ](HANDOFF.md)、[診断記録](ROM_DIAGNOSTIC.md)を優先する。
 
 ### 以下はP1・P2初期段階の履歴
