@@ -2,6 +2,8 @@
 
 担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
 
+- **mouseが実MCU経由でOSへ到達（3688）**。自然bootでListen3×8/address3/SRQoff、desktop後の非対称移動/press/releaseでTX1/2/3・queue0、GLU X/Y=91/89→80/00→80/80、mouse-full clear/位置0を確認した。段階PNGでカーソルの右下移動を確認。33M+1命令error0。通常波形の旧固定snapshotでの結果であり、境界修正版+host FIFOを使うFile menu検証3699を実行中。修正版単体は73/10837PASS、host配送47PASS。keyboard状態は3694、共通wire3696/独立3697、物理key取込み3698を進行中。
+
 - **最新：System 6.0.1デスクトップ表示に到達（3671）**。3663後の固定core snapshotを30M命令まで実ROM実行し、reason0/error0、READ1904/WRITE3/COW2。PNGでメニューバー・HARD DISK・Trashを確認した。115584049cycles/1088136970ticks、PC FE:00DC。原本ZIP/baseを保持し、export hashは20M時と同じE9A99758…。GUI操作とファイル操作は3119で続行する。入力はGUI→Command/Alt→Option承認済み、純粋状態とpoller/MCU時刻hookは完成、仮想mouseのwire実装と独立試験3684/3685を進めている。
 
 - **15:02 入力割当決定**：レモンが3664の選択1を承認し、左右Windows/GUI→Command、左右Alt→Optionで確定。3665を3668接続設計、3669純粋host状態、3670独立試験へ分割し、実MCUと二重応答しないtransportを設計中。入力のnative受入は3666へ保持する。

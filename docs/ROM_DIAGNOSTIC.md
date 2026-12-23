@@ -190,3 +190,11 @@ PNG704×464はWelcome/System6.0.1と進捗bar、下部の起動iconを表示し�
 30000000命令、reason0/error0、115584049cycles/1088136970ticks、PC FE:00DC。READ1904/WRITE3/command1951、COW2blocks。PNG704×464でFinderのメニューバー、HARD DISK、Trashを確認した。デスクトップの**表示**へ到達した結果であり、マウスでのmenu選択やファイル操作の受入は3119で続ける。
 
 元ZIP/baseは従来のD6CCE08A…/0987514D…を維持し、新exportのSHA256はE9A9975864DFDA4BFB746F4CD44E2829EDE22C77331E709953BEF720B15C3AA6で20M時点と一致した。元媒体へ書き戻していない。私有snapshot・画像・ログ・媒体はGit対象外。
+
+## 実MCUを通るmouse入力（3688）
+
+仮想ADB mouseをPOWER-ON後に接続して通常起動した。30M命令時点でdesktop、Listen3受理8回/address3/SRQoff。その後、仮想機器へ(17,9,up)、(0,0,down)、(0,0,up)を1M命令間隔で送り、33M+1命令までreason0/error0だった。127941654cycles/1158749535ticks、READ1904/WRITE3/COW2、元媒体と全入力の指紋は前後一致した。
+
+各送信完了数は1/2/3、queueは全て0へ戻った。実MCUが書いたGLUのX/Y byteは91/89、80/00、80/80となり、各checkpointのmouse-fullはclear/read位置0だった。checkpoint画像でもカーソルが右下へ移動した。ROMやGLUへ値を直接注入せず、実firmwareがwireを受信してOSがC024を読む経路である。
+
+この診断は境界修正前SHA41FC857A…の固定snapshotを使用した通常100us波形の結果である。上限修正版43BD813C…は作者73/独立10837で別に検査済み。3699で修正版とhost FIFO/世代障壁を含めてFile menu操作を再診断する。native mouse操作そのものとファイル操作の受入は区別する。
