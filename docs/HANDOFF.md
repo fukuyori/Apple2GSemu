@@ -2,6 +2,8 @@
 
 担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
 
+- **20:17 実click/held領域外解放に成功（3735/3713）**：native実click press/upをFIFOに保持し、dragのraw28/212/left1/focus=trueの間にhostbutton0/baselinefalse/FIFOreleaseを確認。黄cue後の実upで二重release無し。INPUT-BUTTON-NATIVE-PASS、全指紋一致・own child終了、入力注入無し、証跡build/input-button-native-2017。3734の21stage/132検査と合わせ3713を完了する。次は3715実ROM/MCU/OS統合、3743のForth実押下modeはfreeze済みでmainがPS composer/controllerを接続中。新しい画面試験は概要説明とレモンの開始指示後。
+
 - **3735 実click/held領域外解放のfixtureを準備**：新規tests/input-button-native.fs/scripts/test-input-button-native.ps1/docs/INPUT_BUTTON_NATIVE.md。緑を一度clickして離す→青を押したまま左赤帯へdrag→黄で離す。初回focus clickを捨てず通常press/upとして検査し、outside rawleft1とhostbutton0/baselinefalse/FIFO releaseを揃えて黄cueを出す。実upで二重release無しを検査。公開MOUSE-EVENT observerは一回・同値返却、native WM hook/入力注入無し。headless20検査・hash比較・C#compile/help成功。実画面は操作説明とレモンの開始指示後にRunWindowで実行。3743の実OS物理button modeは並行準備中、source/frameのみでactual起動はしない。
 
 - **19:20 native座標/表示倍率に成功（3734）**：タイトルバーclickで実cursorをclient外172/-13に置き、座標専用21stage/132検査すべて成功。実resize1100×800→1000×700、aspect/integer/stretch矩形、half-pixel/letterbox/height192・200を照合。raw changes1→2に対しhost layout1→4となりfit-only geometry補正も実windowで検証。全入力指紋一致・専用child終了、証跡build/input-mouse-native-1920。次の3735は実click/held領域外解放を緑→青→黄の色cueで準備中。概要説明とレモンの開始指示まで新しいUIを開かない。旧失敗の個別WM原因は断定せず、座標専用/実buttonの試験へ分離して進める。

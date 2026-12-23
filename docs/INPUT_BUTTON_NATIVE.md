@@ -1,5 +1,13 @@
 # 実マウスのクリックと領域外解放
 
+## 20:17のnative受入結果
+
+レモンへ操作を説明して開始指示を受け、3434be5の`-RunWindow -TimeoutSeconds 120`を実行しINPUT-BUTTON-NATIVE-PASSで終了した。PID34180/HWND6688610、実foreground取得、pointer/key注入無し、全入力指紋一致、専用child/window終了を確認した。証跡は`build/input-button-native-2017/`。
+
+最初のclickはnative press313/233→release313/232を受け、FIFOの1→0を保持した。次の実押下326/218から左へdragし、raw28/212/left1・focus=trueの間にhostbutton0/baselinefalseとFIFO releaseを照合し黄色を表示した。最後のraw26/214/left0に対応するnative upを受けてもhostの二重releaseは発生しなかった。通常移動のdx/dy packetはそのまま許容した。
+
+3735と3734により、3713のnative座標/倍率・通常click・held領域外解放を完了した。これはhost input/pure FIFOまでの受入であり、実ROM/MCU経由でOSへ届ける3715とは別に扱う。
+
 専用の Sigma ウィンドウで、人が操作した左ボタンを `MOUSE` / `MOUSE-EVENT` → `GS-INPUT-HOST-POLL(192)` → 公開 pointer FIFO の順に検査する。Sigma、MCU、GLU、入力状態の実装は変更しない。ポインター移動、キー、ウィンドウメッセージの注入は行わない。
 
 ## 実行
