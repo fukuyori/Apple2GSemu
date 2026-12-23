@@ -1,7 +1,8 @@
 #requires -Version 7.0
 [CmdletBinding()]
-param([string]$Sigma='', [switch]$Run, [ValidateRange(30,600)][int]$TimeoutSeconds=240)
+param([string]$Sigma='', [switch]$Run, [switch]$HeldOnly, [ValidateRange(30,600)][int]$TimeoutSeconds=240)
 $ErrorActionPreference='Stop'
+if($HeldOnly-and-not$Run){throw '-HeldOnly requires -Run.'}
 if(-not $IsWindows){throw 'Windows native acceptance only.'}
 $root=Split-Path -Parent $PSScriptRoot
 if(-not $Sigma){$Sigma=Join-Path $root 'build/sigma-release/bin/sigma.exe'}
@@ -65,13 +66,14 @@ public static class Apple2gsFocusPair {
 '@
 $program=Join-Path $work 'compile.fs'
 if(-not $Run){[IO.File]::WriteAllText($program,"TRUE CONSTANT FN-COMPILE-ONLY`nINCLUDE tests/input-focus-native.fs`n")}
+if($HeldOnly){$program=Join-Path $work 'held-only.fs';[IO.File]::WriteAllText($program,"TRUE CONSTANT FN-HELD-ONLY`nINCLUDE tests/input-focus-native.fs`n")}
 $info=[Diagnostics.ProcessStartInfo]::new()
 $info.FileName=(Get-Command $Sigma -ErrorAction Stop).Source;$info.WorkingDirectory=$root
 $info.UseShellExecute=$false;$info.CreateNoWindow=$true;$info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true
-$info.ArgumentList.Add($(if($Run){'tests/input-focus-native.fs'}else{$program}))
+$info.ArgumentList.Add($(if($Run-and-not$HeldOnly){'tests/input-focus-native.fs'}else{$program}))
 $files=@(Get-ChildItem (Join-Path $root 'src') -Recurse -File -Filter '*.fs')
 $files+=Get-Item (Join-Path $root 'tests/input-focus-native.fs'),$PSCommandPath,$info.FileName
-if(-not $Run){$files+=Get-Item $program}
+if(-not $Run-or$HeldOnly){$files+=Get-Item $program}
 function Get-FocusFingerprints {@($files|Sort-Object FullName|ForEach-Object{[ordered]@{file=[IO.Path]::GetRelativePath($root,$_.FullName);sha256=(Get-FileHash -LiteralPath $_.FullName).Hash}})}
 $before=@(Get-FocusFingerprints)
 $process=[Diagnostics.Process]::new();$process.StartInfo=$info
@@ -101,10 +103,13 @@ try{
   Focus-Owned $window $false 'sigma-initial';Ack 'R'
   Wait-Marker 'A';[Apple2gsFocusPair]::Mouse($window,$process.Id,0,$false,$false);Start-Sleep -Milliseconds 30;Ack 'A'
   Wait-Marker 'H';[Apple2gsFocusPair]::Key($window,$process.Id,0x5B,0x5B,$true,$false,$false);[Apple2gsFocusPair]::Key($window,$process.Id,0x12,0x38,$false,$false,$true);[Apple2gsFocusPair]::Mouse($window,$process.Id,1,$false,$false);Start-Sleep -Milliseconds 30;Observe-Focus 'held-messages';Ack 'H'
+  if(-not $HeldOnly){
   Wait-Marker 'L';[Apple2gsFocusPair]::Key($window,$process.Id,0x41,0x1E,$false,$false,$false);[Apple2gsFocusPair]::Key($window,$process.Id,0x41,0x1E,$false,$true,$false);Start-Sleep -Milliseconds 30;Observe-Focus 'before-sink-create';$sink=[Apple2gsFocusPair]::StartSink();Observe-Focus 'after-sink-create';Focus-Owned $sink $true 'sink-loss';Ack 'L'
   Wait-Marker 'B';Focus-Owned $window $false 'sigma-return';[Apple2gsFocusPair]::Mouse($window,$process.Id,0,$true,$false);Start-Sleep -Milliseconds 30;Ack 'B'
   Wait-Marker 'M';[Apple2gsFocusPair]::Mouse($window,$process.Id,0,$true,$true);Start-Sleep -Milliseconds 30;Ack 'M'
   Wait-Marker 'T';[Apple2gsFocusPair]::Key($window,$process.Id,0x41,0x1E,$false,$false,$false);[Apple2gsFocusPair]::Key($window,$process.Id,0x41,0x1E,$false,$true,$false);[Apple2gsFocusPair]::Mouse($window,$process.Id,1,$true,$true);[Apple2gsFocusPair]::Mouse($window,$process.Id,2,$true,$true);Start-Sleep -Milliseconds 30;Ack 'T'
+  }
+  if($HeldOnly){while(-not$process.HasExited-and[DateTime]::UtcNow-lt$deadline){Observe-Focus 'waiting-held-exit';Start-Sleep -Milliseconds 100}}
  }
  $remaining=[Math]::Max(1,[int]($deadline-[DateTime]::UtcNow).TotalMilliseconds)
  if(-not $process.WaitForExit($remaining)){throw 'Owned focus child timed out'}
@@ -112,16 +117,16 @@ try{
  [IO.File]::WriteAllText((Join-Path $work 'stdout.log'),$stdout);[IO.File]::WriteAllText((Join-Path $work 'stderr.log'),$stderr)
  $after=@(Get-FocusFingerprints);$match=($before|ConvertTo-Json -Compress)-eq($after|ConvertTo-Json -Compress)
  if(-not $match){throw 'Focus test inputs changed during execution'}
- $marker=if($Run){'INPUT-FOCUS-NATIVE-PASS'}else{'INPUT-FOCUS-NATIVE-COMPILED'}
+ $marker=if($HeldOnly){'INPUT-HELD-NATIVE-PASS'}elseif($Run){'INPUT-FOCUS-NATIVE-PASS'}else{'INPUT-FOCUS-NATIVE-COMPILED'}
  if($process.ExitCode-ne 0-or $stderr.Trim()-or -not $stdout.Contains($marker)){throw "Focus test failed (exit=$($process.ExitCode)).`n$stdout`n$stderr"}
- $result=[ordered]@{compileOnly=(-not $Run);sigma=$info.FileName;sha256=(Get-FileHash $info.FileName).Hash;fingerprintsMatch=$match;targetPID=$process.Id;targetHwnd=$window.ToInt64();sinkPID=$(if($Run){$PID}else{0});sinkHwnd=$sink.ToInt64();mechanism='Owned native PostMessage and normal SetForegroundWindow; no fake focus messages';physicalHumanKeyAcceptance=$false;focusWaits=$focusWaits.ToArray();observations=$observations.ToArray();output=$stdout.Trim()}
+ $result=[ordered]@{compileOnly=(-not $Run);heldOnly=[bool]$HeldOnly;sigma=$info.FileName;sha256=(Get-FileHash $info.FileName).Hash;fingerprintsMatch=$match;targetPID=$process.Id;targetHwnd=$window.ToInt64();sinkPID=$(if($sink-ne[IntPtr]::Zero){$PID}else{0});sinkHwnd=$sink.ToInt64();mechanism='Owned native PostMessage and normal SetForegroundWindow; no fake focus messages';physicalHumanKeyAcceptance=$false;focusWaits=$focusWaits.ToArray();observations=$observations.ToArray();output=$stdout.Trim()}
  $json=$result|ConvertTo-Json -Depth 6;[IO.File]::WriteAllText((Join-Path $work $(if($Run){'result.json'}else{'compile-result.json'})),$json);$json
 }catch{
  $failure=$_
  if($Run-and$started-and-not$process.HasExited-and$window-ne[IntPtr]::Zero){try{Observe-Focus 'failure-before-cleanup'}catch{}}
  if($started){if(-not $process.HasExited){$process.Kill($true);[void]$process.WaitForExit(5000)};if($outTask){[IO.File]::WriteAllText((Join-Path $work 'stdout.log'),$outTask.GetAwaiter().GetResult())};if($errTask){[IO.File]::WriteAllText((Join-Path $work 'stderr.log'),$errTask.GetAwaiter().GetResult())}}
  $failureMatch=$null;try{$failureMatch=(($before|ConvertTo-Json -Compress)-eq(@(Get-FocusFingerprints)|ConvertTo-Json -Compress))}catch{}
- [ordered]@{success=$false;compileOnly=(-not $Run);fingerprintsMatch=$failureMatch;targetPID=$(if($started){$process.Id}else{0});targetHwnd=$window.ToInt64();sinkPID=$(if($Run){$PID}else{0});sinkHwnd=$sink.ToInt64();error=$failure.Exception.Message;observations=$observations.ToArray();cleanup='Only the owned child and dedicated sink targeted'}|ConvertTo-Json -Depth 6|Set-Content (Join-Path $work 'failure.json')
+ [ordered]@{success=$false;compileOnly=(-not $Run);heldOnly=[bool]$HeldOnly;fingerprintsMatch=$failureMatch;targetPID=$(if($started){$process.Id}else{0});targetHwnd=$window.ToInt64();sinkPID=$(if($sink-ne[IntPtr]::Zero){$PID}else{0});sinkHwnd=$sink.ToInt64();error=$failure.Exception.Message;observations=$observations.ToArray();cleanup='Only the owned child and dedicated sink targeted'}|ConvertTo-Json -Depth 6|Set-Content (Join-Path $work 'failure.json')
  throw $failure
 }finally{
  try{[Apple2gsFocusPair]::CloseSink()}finally{if($started-and -not $process.HasExited){$process.Kill($true);[void]$process.WaitForExit(5000)};$process.Dispose();if($mutex){if($locked){$mutex.ReleaseMutex()};$mutex.Dispose()}}

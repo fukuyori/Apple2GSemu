@@ -2,6 +2,12 @@
 
 ## 18:19の試験結果と再開手順
 
+原因切り分けの次回採取には`-Run -HeldOnly`を使う。初期click→解放待ち→stage A→保持Hだけを実行し、成功時もその場で閉じる。sinkを生成せず窓を切り替えない。成功markerはINPUT-HELD-NATIVE-PASSであり、focus喪失/復帰の受入とは別。失敗時もHの個別状態を採取する。click後約5秒の見込み（実測前）、初期click待機は最大60秒、全体上限を120秒で実行する。
+
+```powershell
+pwsh -NoProfile -File scripts/test-input-focus-native.ps1 -Run -HeldOnly -TimeoutSeconds 120
+```
+
 試験概要を説明し、レモンの開始指示を受けて18:19:39に実行した。PID10780/HWND40113394で実foreground取得、初回clickのpress/release、解放の250ms連続安定、stage Aの空入力検査まで成功した。次の保持待機でREG2=$FCFFとhost left-button=1が2秒以内に同時成立せず、-4822で停止した。別窓へ切り替えるstage Lには進んでいない。入力指紋一致、専用child/window終了を確認し、ログを`build/input-focus-native-1819/`へ保存する。保持指示直後の実foregroundはSigma、native focus=true、capture=falseだった。既存ログにはREG2とbuttonの個別値が無く、停止条件のどちらが満たされなかったかは、このログから確定できない。
 
 次回用にHELD-STATEを追加し、約200msごととtimeout時にnative GUI/Alt、REG2、host button/FIFO、keyboard queue/events/resync、raw MOUSEを別々に記録する。controllerも待機中の実foreground/capture変化を約100ms間隔で観測する。初回click解放待ち、残留keyboard/pointerの別診断も追加した。純粋keyboard状態で期待値FCFFが成立すること、診断wordのstack中立性、C#/Forth定義compileと入力指紋一致をheadlessで検証した。これをnative保持検査の成功とは扱わない。
