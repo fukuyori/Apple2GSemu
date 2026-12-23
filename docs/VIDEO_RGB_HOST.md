@@ -57,3 +57,9 @@ pwsh -NoProfile -File scripts/test-video-rgb-host-data.ps1
 data-only fixtureは全1306624転送bytesの一致、先頭/末尾、各行の縦2倍化、B/G/R/0の順序、元画像を書き換えても保持される専用バッファー、未設定状態、待機範囲、window無しのtimeoutとCLOSEを検証する。READY/PENDINGの失敗経路にはfixtureからflagを設定する。OPENやDISPLAY-WINDOW、成功するSHOWは呼ばず、実windowを開かない。
 
 実windowへの提出・paint成功・native close・入力の受入は後続3113で行う。今回のデータ試験の成功を、これらの受入結果には含めない。
+
+### native API試験（3686）
+
+`pwsh -NoProfile -File scripts/test-video-rgb-host-native.ps1`は短時間のnative windowを開く明示試験である。2回のRGB提出と有限paint待機、SENT/PENDING、WINDOW-FRAMES、close/再closeを14検査で確認した。最初のpainted/submittedは1/1で、2回目もpainted-through>=2だった。実行前後の入力指紋は一致し、終了時WINDOW-OPEN?とREADYはfalseである。
+
+同じnative windowのSCAN-INPUT?と左右8modifierのSCAN-SUPPORTED?は全trueを返した。これは入力元の対応確認であり、実キーの押下・解放やguestへの配送は含まない。画像のbyte一致は先行data試験、OSのGUI入力は3666で分けて検証する。paint待機はnative backendの完了であり、物理モニターへの提示を測定したものではない。
