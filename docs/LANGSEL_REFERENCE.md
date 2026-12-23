@@ -54,3 +54,10 @@ Hardware Reference第2版 **p38 / PDF62** を画像で確認：IIgs power/reset�
 - Hardware Reference第2版 SHA256 `F78804DF292FC62D33CA779CC8A54D2878141A0686D620BE8DC6C74C1B01368B`。画像cacheは`tmp/pdfs/reset-hardware22.png`、`reset-hardware38.png`、`lang-hardware-102..104.png`。
 - Mitsubishi 1984 PDF SHA256 `A06AA39388AA5FD2B7902BC83E486DAAE23AFF7FB54386254684EC1184B96304`。[取得元](https://bitsavers.trailing-edge.com/components/mitsubishi/_dataBooks/1984_Mitsubishi_Single_Chip_Microcontroller.pdf)
 - MAME参照はBSD-3-Clauseの表示を確認して使用し、コードのコピーはしていない。追加cache `tmp/mame-addrmap.cpp`、`tmp/mame-emumem.cpp`、`tmp/mame-emumem.h`。ROM bytesや私有PDFは公開物に含めない。
+
+
+## LANGSEL08の互換描画
+
+固定参照`tmp/3105-apple2video.cpp`の`get_text_character`（約633行）は、IIgsでbit3=1なら`(LANGSEL >> 5) * 0x100`を文字codeへ加える。LANGSEL00と08はともにbank0。既存のUS互換fontの範囲では08を同じ字形として描画する。元font自体がMega II ROM一致を保証していないため、この変更も実機字形の完全一致を保証しない。PAL・他language選択のstrictは維持する。Dvorak keyboard入力変換の検証とは別である。
+
+文字codeパターンを含む全画面について00/08の画素一致を試験し、LANGSEL試験107799検査が成功した。選択を00へ書き換える処理は行わず08を保持する。

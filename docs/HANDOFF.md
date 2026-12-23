@@ -5,7 +5,8 @@
 - **MCU実行接続後**：3592資料・3593CPU・3594機体/GLU・3596独立CPU・3597独立deviceを検証。資料commit7f6bfd8、CPU/試験efa8035、機体/試験6c5b5ac、診断接続64764dfをpushしremote一致確認。CPU2076235、device187、firmware3099、診断器52検査成功。coreは実MCUを自動ロードせず、診断runnerがsrc/mcu.fsを明示ロードする。
 - runnerは`roms/341s0345.bin`を既定に実MCU/GLUを接続し、HLE command処理を使わない。C02B接続前に257202命令、E1:C02B read -4502。実MCU PC15AFからRAM0051へA5を1回書込み。固定秒2回のCPU/RTC/ADB/MCU/IRQ一致、PC日時runと短い空trace試験も成功。host reset assert0回。詳細は[M50740.md](M50740.md)、[ROM_DIAGNOSTIC.md](ROM_DIAGNOSTIC.md)。
 - MCU R-port D0..DFはreadVersion0Dから実際に読まれる。未接続入力のMAME互換00と実機保証は別。3599はレモンの選択1によりMAME互換00を採用。各accessへ16GS ticks追加、write保持なし。device232、firmware3102検査成功。実firmwareのreadVersion応答05を2回確認。host resetはCPUだけでは足りず、3600にboard-wide接続を保持。現在はassertを記録し次host命令境界-4623で止める。Timer X pulse-output期限・event-count edgeもstrict。外部keyboard/mouse応答は未搭載。
-- 3598のC02B保持・描画/timing guardを検証。LANGSEL278、機体46、renderer323076、表示更新順181成功。現在は257213命令、LANGSEL08（US/Dvorak secondary）でE1:C029 write前表示同期のstrict -4630停止。UK/USという途中報告は誤りで訂正済み。固定秒2回のCPU/RTC/GLU/MCU/IRQ/LANGSEL一致。字形相違や設定由来は別途資料で照合する。以下の109909命令停止は旧HLE履歴として読む。
+- 3601でLANGSEL08を固定MAMEと同じ文字bank0として既存互換fontで描画可能にした。LANGSEL107799検査成功。現在257224命令、E1:C03C read -4502。音源制御が次の接続対象。08を00へ書き換えず保持する。実機glyph完全一致・Dvorak入力試験とは別。
+- 3598のC02B保持・描画/timing guardを検証。LANGSEL278、機体46、renderer323076、表示更新順181成功。当時は257213命令、LANGSEL08（US/Dvorak secondary）でE1:C029 write前表示同期のstrict -4630停止。UK/USという途中報告は誤りで訂正済み。固定秒2回のCPU/RTC/GLU/MCU/IRQ/LANGSEL一致。字形相違や設定由来は別途資料で照合する。以下の109909命令停止は旧HLE履歴として読む。
 
 
 - SCCの資料照合（3181／3559）を完了。公式URLはHTTP 403、WinSystems公開のZilog UM010901-0601複製を画像・本文で照合。公式ファイルとのbyte同一性を判定する材料は取得できなかった。記録は [SCC_MANUAL_REVIEW.md](SCC_MANUAL_REVIEW.md)。資料commit `058d7b2` はmainへpushしremote一致を確認した。

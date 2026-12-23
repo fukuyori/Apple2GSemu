@@ -93,3 +93,10 @@ LANGSELの下位3bitはmask、readは保持値、PAL/他言語もレジスター
 
 
 3599の選択1承認後、R-port00入力とaccess waitを接続。device232、firmware3102検査成功。readVersion0Dは実MCUが05を2回返した。mainROMの停止は257213命令・LANGSEL08・-4630で維持した。
+
+
+## LANGSEL08互換描画後
+
+固定MAMEのbank選択に基づき08を00と同じ既存互換文字bankで描画する。LANGSEL107799検査成功。08のレジスターは保持し、primaryへ設定を書き換えない。実機fontやkeyboard入力の完全検証とは別。
+
+固定秒3880865506で257224命令、693058cycles、6966290ticks。命令開始FF:B74E、停止時FF:B751、E1:C03C read -4502。IRQ/NMI/ABORT=0。次は音源制御の接続対象。readVersion実firmware応答05、R-port waitは別の独立fixtureで検証済み。
