@@ -100,3 +100,12 @@ LANGSELの下位3bitはmask、readは保持値、PAL/他言語もレジスター
 固定MAMEのbank選択に基づき08を00と同じ既存互換文字bankで描画する。LANGSEL107799検査成功。08のレジスターは保持し、primaryへ設定を書き換えない。実機fontやkeyboard入力の完全検証とは別。
 
 固定秒3880865506で257224命令、693058cycles、6966290ticks。命令開始FF:B74E、停止時FF:B751、E1:C03C read -4502。IRQ/NMI/ABORT=0。次は音源制御の接続対象。readVersion実firmware応答05、R-port waitは別の独立fixtureで検証済み。
+
+
+## DOC機体接続後（2026-12-23）
+
+Sound GLUとES5503状態engineを接続し、DOC270、機体59、診断器62検査成功。既存MCUdevice232/firmware3102、ADB8066、RTC2987、IRQ98、表示更新順181の回帰も成功した。固定秒3880865506の2回でCPU/RTC/ADB/MCU/IRQ/DOC/LANGSEL記録が一致し、入力指紋も前後一致した。
+
+Annunciator接続前の結果は**267942命令完了**、721792cycles、7152816ticks、命令開始FF:B351、停止時FF:B354、00:C058 read -4502。IRQ/NMI/ABORT=0。DOC転送はC03C read31／write15の2件のみで、oscillatorを開始するE1writeには到達していない。このROM結果だけをengine全体の動作証拠にしない。
+
+DOC専用ring256件・総数とcontrol/pointer/readbuffer/access状態/IRQ/有効数/slot/最終処理tickをJSONへ記録した。独立engine試験はsample順序、slot周期、各mode、無音timer、IRQ境界、GLU phase、動的count、strict境界を観測値で確認する。ADC入力hookと可聴PCMは接続していない。仕様差と範囲は[DOC_REFERENCE.md](DOC_REFERENCE.md)、[DOC.md](DOC.md)。使用Sigmaは既存46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82。

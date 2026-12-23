@@ -2,6 +2,10 @@
 
 担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
 
+- **DOC接続**：3605資料ed94d20、3606engine/機体/独立試験a12fa0eをpushしremote一致確認。DOC270、機体59、診断器62、MCUdevice232/firmware3102、ADB8066、RTC2987、IRQ98、video-order181成功。固定秒2回でCPU/RTC/ADB/MCU/IRQ/DOC/LANGSEL一致。DOC engineは無音timerとIRQを進めるが可聴PCMは別P5。資料差・strict・初期policyは[DOC_REFERENCE.md](DOC_REFERENCE.md)、[DOC.md](DOC.md)。
+- DOC接続後、AN接続前のROMは267942命令、00:C058 read -4502。DOCアクセスは制御read/writeの2件だけでengine全体のROM実績とは扱わない。3612でAN0..2の状態・出力hookとfloating readを接続中。後半のC03C停止は過去の結果として読む。
+
+
 - **MCU実行接続後**：3592資料・3593CPU・3594機体/GLU・3596独立CPU・3597独立deviceを検証。資料commit7f6bfd8、CPU/試験efa8035、機体/試験6c5b5ac、診断接続64764dfをpushしremote一致確認。CPU2076235、device187、firmware3099、診断器52検査成功。coreは実MCUを自動ロードせず、診断runnerがsrc/mcu.fsを明示ロードする。
 - runnerは`roms/341s0345.bin`を既定に実MCU/GLUを接続し、HLE command処理を使わない。C02B接続前に257202命令、E1:C02B read -4502。実MCU PC15AFからRAM0051へA5を1回書込み。固定秒2回のCPU/RTC/ADB/MCU/IRQ一致、PC日時runと短い空trace試験も成功。host reset assert0回。詳細は[M50740.md](M50740.md)、[ROM_DIAGNOSTIC.md](ROM_DIAGNOSTIC.md)。
 - MCU R-port D0..DFはreadVersion0Dから実際に読まれる。未接続入力のMAME互換00と実機保証は別。3599はレモンの選択1によりMAME互換00を採用。各accessへ16GS ticks追加、write保持なし。device232、firmware3102検査成功。実firmwareのreadVersion応答05を2回確認。host resetはCPUだけでは足りず、3600にboard-wide接続を保持。現在はassertを記録し次host命令境界-4623で止める。Timer X pulse-output期限・event-count edgeもstrict。外部keyboard/mouse応答は未搭載。

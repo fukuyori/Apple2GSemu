@@ -90,3 +90,8 @@ C033/C034、Apple Firmware Reference Beta E-7、Macintoshの基本RTC command表
 ## ADB追加照合（2026-12-23）
 
 [ADB_REFERENCE.md](ADB_REFERENCE.md) にHardware ReferenceのGLU表、Toolbox Volume1のCPU→MCU command/応答、configの入力・返却順、現行GLUと旧HLEの差をまとめた。表は画像で確認し、外部コードは移植していない。MCU ROMの内容が必要な応答は固定byteで置き換えず、実際のROM要求と必要assetを診断する。
+
+
+## DOC／Sound GLU追加照合（2026-12-23）
+
+第2版原本画像とES5503 ERSを照合し、古いFirmware BetaとのC03C bit5/6差、ERSと固定MAMEのphase/IRQ相違、DOCGRADE根拠の限界を[DOC_REFERENCE.md](DOC_REFERENCE.md)へ記録した。独立engine試験とROMの制御アクセス実績は[DOC.md](DOC.md)で区別する。

@@ -84,6 +84,8 @@ $videoSetup
 ['] RD-CLASS GS-ACCESS-CLASS-XT ! ['] RD-TRACE GS-BUS-TRACE-XT !
 ['] CPU-POWER-ON CATCH DUP RD-ERROR ! IF 1 RD-REASON ! ELSE GS-MACHINE-IRQ-SYNC $MaxInstructions RD-RUN THEN
 GS-RTC-SYNC
+." ROM-DOC-STATE " GS-DOC-CONTROL @ . GS-DOC-ADDRESS @ . GS-DOC-READ-BUFFER @ .
+GS-DOC-STATE @ . GS-DOC-IRQ @ . GS-DOC-ENABLED @ . GS-DOC-SLOT-NUMBER @ . GS-DOC-TIME @ . CR
 ." ROM-RTC-SECONDS " GS-RTC-SECONDS@ . CR
 ." ROM-MCU-STATE " GS-MCU-PC @ . GS-MCU-INSTRUCTION-PC @ . GS-MCU-OP @ .
 GS-MCU-LAST-ADDRESS @ . GS-MCU-LAST-WRITING @ . GS-MCU-CYCLES @ . GS-MCU-TIME @ .
@@ -147,6 +149,18 @@ try {
   if($v.Count -ne 5){throw 'Unexpected ADB transfer format.'}
   [ordered]@{address=$v[0];byte=$v[1];writing=($v[2]-ne 0);cycle=$v[3];tick=$v[4]}
  })
+ $docStateMatch=[regex]::Match($stdout,'(?m)^ROM-DOC-STATE ([^\r\n]+)')
+ $docValues=@($docStateMatch.Groups[1].Value.Trim() -split '\s+' | ForEach-Object {[long]$_})
+ $docNames=@('control','address','readBuffer','accessState','irq','enabledOscillators','slotNumber','ticks')
+ if($docValues.Count-ne $docNames.Count){throw 'Unexpected DOC state format.'}
+ $docState=[ordered]@{};for($i=0;$i-lt$docNames.Count;$i++){$docState[$docNames[$i]]=$docValues[$i]}
+ $docCountMatch=[regex]::Match($stdout,'(?m)^ROM-DOC-COUNT (\d+)')
+ if(-not $docCountMatch.Success){throw 'Missing DOC transfer count.'}
+ $docTransfers=@([regex]::Matches($stdout,'(?m)^ROM-DOC ([^\r\n]+)') | ForEach-Object {
+  $v=@($_.Groups[1].Value.Trim() -split '\s+' | ForEach-Object {[long]$_})
+  if($v.Count -ne 5){throw 'Unexpected DOC transfer format.'}
+  [ordered]@{address=$v[0];byte=$v[1];writing=($v[2]-ne 0);cycle=$v[3];tick=$v[4]}
+ })
  $report=[ordered]@{time=[DateTimeOffset]::Now.ToString('o');romSha256=$romHash;mcuRomSha256=$mcuHash;sigmaSha256=$binaryHash
   sourceHashes=$before;fingerprintsMatch=$true;programSha256=$programHash
   maxInstructions=$MaxInstructions;videoAttached=[bool]$Video;sccAttached=$true;rtcAttached=$true
@@ -163,6 +177,7 @@ try {
    clockPolicy='16 GS ticks per CPU cycle; timer input oscillator/16';firmwareSha256=$mcuHash}
   adb=[ordered]@{backend='M50740 firmware via GLU';status=[long]$gluMatch.Groups[1].Value;irq=[long]$gluMatch.Groups[2].Value
    transferCount=[long]$adbCountMatch.Groups[1].Value;lastTransfers=$adbTransfers}
+  doc=[ordered]@{attached=$true;state=$docState;adcPolicy='unconnected input requires explicit ADC hook';pcmOutput='not attached';transferCount=[long]$docCountMatch.Groups[1].Value;lastTransfers=$docTransfers}
   langsel=[long]([regex]::Match($stdout,'(?m)^ROM-LANGSEL (\d+)').Groups[1].Value)
   interrupts=[ordered]@{boardEnable=$intValues[0];boardPending=$intValues[1];boardIrq=$intValues[2]
    vgcEnable=$intValues[3];vgcPending=$intValues[4];vgcIrq=$intValues[5]}
