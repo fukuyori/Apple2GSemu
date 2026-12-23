@@ -48,3 +48,12 @@ reportのrtc欄に、初期秒・取得元・PCローカル取得日時/timezone
 機体接続43、RTC2987、日時変換18、診断器39検査成功。診断器にはRTC転送の選別・方向・値・tick・ring周回を追加した。入力指紋は実行前後で一致した。生成log/reportはbuildだけに保存する。
 
 `-TraceEntries 0`でbus表示を省略する場合や、RTC転送が0件の場合にも診断を終了できるよう、reportのloopを空範囲対応にした。空reportの回帰試験を追加した。`-RtcSeconds 0 -MaxInstructions 200 -TraceEntries 0`は例外なしで命令上限に到達し、reportの時刻取得元もfixed-secondsとなった。
+
+
+## ADB GLUとswitch接続後（2026-12-23）
+
+ADB command/data latch、C027→C026 ack、仮想event受付・IRQを接続した。初期synch `07 → 00,32,00,24`を保持状態へ反映し、Command/Option共有のC061/C062と外部SW2のC063を入力状態から返す。下位7bitは一次資料のundefinedに対するfloating互換方針。
+
+**109799命令完了**。失敗命令開始`FF:8552`、`E1:C046` readで`GS-UNMAPPED (-4502)`。303443 cycles、3205652 ticks、IRQ/NMI/ABORT=0。ADB転送17件、command07、parameter4/4、00/32/00/24、status0。この実行ではMCU memory/version要求に到達していない。
+
+reportはADBのcommand/parameter/要求address/full・IE/IRQと直近64転送も記録する。ADB7937、機体43、診断器48検査成功。診断器はADB転送選別とring周回を追加した。次のC046はboard IRQ pendingを経過時間から再現する実装対象であり、0固定で通さない。

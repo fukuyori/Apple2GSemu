@@ -69,3 +69,8 @@ ROMは159命令まで進み、FF:B66AからE1:C033へのRTC writeで停止した
 ## RTC通常ROM接続：2026-12-23
 
 PCローカル日時の一度限りの注入を既定とし、RTCを通常ROM診断へ接続した。日時変換18、RTC2987、機体43、診断器39検査成功。通常実行と固定秒指定2回で、ROM43376命令後のFF:8504→E1:C026 read停止を確認した。固定秒反復ではCPU状態・RTC記録が一致。137068 cycles、873878 ticks、IRQ/NMI/ABORT=0、RTC転送8704件。入力指紋も一致。P4のPRAMファイル永続化はこの機能試験へ含めない。次はADBのprotocolと入力・IRQを実装する。
+
+
+## ADB GLU・switch入力：2026-12-23
+
+ADB7937、機体43、診断器48検査成功。全mode/config保持、64full/IE条件、status→data ack、非I/O時イベントIRQ、keyboard通知/strobe/held分離、resetと外部SW保持、reserved/未知firmware strict、queueイベント取消し、SCC同時要求を検証。ROMは初期synch07と4parameterを通過し109799命令後のE1:C046 readで停止した。MCU依存commandと実操作の受入をこの結果へ含めない。APIは [ADB.md](ADB.md)。

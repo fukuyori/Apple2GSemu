@@ -63,6 +63,10 @@ $videoSetup
 ['] CPU-POWER-ON CATCH DUP RD-ERROR ! IF 1 RD-REASON ! ELSE GS-MACHINE-IRQ-SYNC $MaxInstructions RD-RUN THEN
 GS-RTC-SYNC
 ." ROM-RTC-SECONDS " GS-RTC-SECONDS@ . CR
+." ROM-ADB-STATE " GS-ADB-COMMAND @ . GS-ADB-PARAM-COUNT @ . GS-ADB-PARAM-NEEDED @ .
+GS-ADB-REQUEST-ADDRESS @ . GS-ADB-STATUS @ . GS-ADB-IRQ @ . CR
+." ROM-ADB-PARAMS " GS-ADB-PARAMS C@ . GS-ADB-PARAMS 1+ C@ .
+GS-ADB-PARAMS 2 + C@ . GS-ADB-PARAMS 3 + C@ . CR
 $TraceEntries RD-REPORT BYE
 "@
 # IF is compile-only in standard Forth: put the generated sequence in one word.
@@ -100,6 +104,19 @@ try {
  $rtcFinalMatch=[regex]::Match($stdout,'(?m)^ROM-RTC-SECONDS (\d+)')
  $rtcCountMatch=[regex]::Match($stdout,'(?m)^ROM-RTC-COUNT (\d+)')
  if(-not $rtcFinalMatch.Success -or -not $rtcCountMatch.Success){throw 'Missing RTC diagnostics.'}
+ $adbMatch=[regex]::Match($stdout,'(?m)^ROM-ADB-STATE ([^\r\n]+)')
+ $adbValues=@($adbMatch.Groups[1].Value.Trim() -split '\s+' | ForEach-Object {[long]$_})
+ if($adbValues.Count -ne 6){throw 'Unexpected ADB diagnostics.'}
+ $adbParamsMatch=[regex]::Match($stdout,'(?m)^ROM-ADB-PARAMS ([^\r\n]+)')
+ $adbParameters=@($adbParamsMatch.Groups[1].Value.Trim() -split '\s+' | ForEach-Object {[long]$_})
+ if($adbParameters.Count -ne 4){throw 'Unexpected ADB parameter diagnostics.'}
+ $adbCountMatch=[regex]::Match($stdout,'(?m)^ROM-ADB-COUNT (\d+)')
+ if(-not $adbCountMatch.Success){throw 'Missing ADB transfer count.'}
+ $adbTransfers=@([regex]::Matches($stdout,'(?m)^ROM-ADB ([^\r\n]+)') | ForEach-Object {
+  $v=@($_.Groups[1].Value.Trim() -split '\s+' | ForEach-Object {[long]$_})
+  if($v.Count -ne 5){throw 'Unexpected ADB transfer format.'}
+  [ordered]@{address=$v[0];byte=$v[1];writing=($v[2]-ne 0);cycle=$v[3];tick=$v[4]}
+ })
  $report=[ordered]@{time=[DateTimeOffset]::Now.ToString('o');romSha256=$romHash;sigmaSha256=$binaryHash
   sourceHashes=$before;fingerprintsMatch=$true;programSha256=$programHash
   maxInstructions=$MaxInstructions;videoAttached=[bool]$Video;sccAttached=$true;rtcAttached=$true
@@ -109,6 +126,9 @@ try {
    progression='virtual GS ticks only';epoch='1904-01-01 local calendar';pram='new blank 256-byte image'
    finalSeconds=[uint32]$rtcFinalMatch.Groups[1].Value
    transferCount=[long]$rtcCountMatch.Groups[1].Value;lastTransfers=$rtcTransfers}
+  adb=[ordered]@{command=$adbValues[0];parametersReceived=$adbValues[1];parametersNeeded=$adbValues[2]
+   parameters=$adbParameters;requestedAddress=$adbValues[3];status=$adbValues[4];irq=$adbValues[5]
+   transferCount=[long]$adbCountMatch.Groups[1].Value;lastTransfers=$adbTransfers}
   sccPinPolicy='MAME IIgs compatibility: A CTS/DCD asserted, B unasserted; not measured cable levels';state=$state
   reasonLegend='0=instruction limit,1=guest/core exception,2=STP,3=WAI; none proves successful boot'
   log=(Join-Path $work 'stdout.log')}
