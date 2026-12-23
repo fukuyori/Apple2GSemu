@@ -91,6 +91,7 @@ GS-DOC-STATE @ . GS-DOC-IRQ @ . GS-DOC-ENABLED @ . GS-DOC-SLOT-NUMBER @ . GS-DOC
 GS-MCU-LAST-ADDRESS @ . GS-MCU-LAST-WRITING @ . GS-MCU-CYCLES @ . GS-MCU-TIME @ .
 GS-MCU-RAM 81 + C@ . GS-MCU-RAM51-WRITES @ . GS-MCU-RAM51-WRITE-PC @ .
 GS-MCU-RESET-LINE @ . GS-MCU-RESET-ASSERTIONS @ . GS-MCU-RESET-PENDING @ . CR
+." ROM-ANN-STATE " GS-ANN-OUTPUTS C@ . GS-ANN-OUTPUTS 1+ C@ . GS-ANN-OUTPUTS 2 + C@ . CR
 ." ROM-LANGSEL " GS-LANGSEL @ . CR
 ." ROM-GLU-STATE " GS-ADB-STATUS @ . GS-ADB-IRQ @ . CR
 ." ROM-INT-STATE " GS-INT-ENABLE @ . GS-INT-PENDING @ . GS-INT-IRQ @ .
@@ -178,6 +179,7 @@ try {
   adb=[ordered]@{backend='M50740 firmware via GLU';status=[long]$gluMatch.Groups[1].Value;irq=[long]$gluMatch.Groups[2].Value
    transferCount=[long]$adbCountMatch.Groups[1].Value;lastTransfers=$adbTransfers}
   doc=[ordered]@{attached=$true;state=$docState;adcPolicy='unconnected input requires explicit ADC hook';pcmOutput='not attached';transferCount=[long]$docCountMatch.Groups[1].Value;lastTransfers=$docTransfers}
+  annunciator=@([regex]::Match($stdout,'(?m)^ROM-ANN-STATE ([^\r\n]+)').Groups[1].Value.Trim() -split '\s+' | ForEach-Object {[long]$_})
   langsel=[long]([regex]::Match($stdout,'(?m)^ROM-LANGSEL (\d+)').Groups[1].Value)
   interrupts=[ordered]@{boardEnable=$intValues[0];boardPending=$intValues[1];boardIrq=$intValues[2]
    vgcEnable=$intValues[3];vgcPending=$intValues[4];vgcIrq=$intValues[5]}

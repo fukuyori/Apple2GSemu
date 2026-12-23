@@ -106,6 +106,11 @@ LANGSELの下位3bitはmask、readは保持値、PAL/他言語もレジスター
 
 Sound GLUとES5503状態engineを接続し、DOC270、機体59、診断器62検査成功。既存MCUdevice232/firmware3102、ADB8066、RTC2987、IRQ98、表示更新順181の回帰も成功した。固定秒3880865506の2回でCPU/RTC/ADB/MCU/IRQ/DOC/LANGSEL記録が一致し、入力指紋も前後一致した。
 
-Annunciator接続前の結果は**267942命令完了**、721792cycles、7152816ticks、命令開始FF:B351、停止時FF:B354、00:C058 read -4502。IRQ/NMI/ABORT=0。DOC転送はC03C read31／write15の2件のみで、oscillatorを開始するE1writeには到達していない。このROM結果だけをengine全体の動作証拠にしない。
+Annunciator接続前の結果は**267942命令完了**、721792cycles、7152816ticks、命令開始FF:B351、停止時FF:B354、00:C058 read -4502。IRQ/NMI/ABORT=0。DOC転送はC03C read $1F／write $15の2件のみで、oscillatorを開始するE1writeには到達していない。このROM結果だけをengine全体の動作証拠にしない。
 
 DOC専用ring256件・総数とcontrol/pointer/readbuffer/access状態/IRQ/有効数/slot/最終処理tickをJSONへ記録した。独立engine試験はsample順序、slot周期、各mode、無音timer、IRQ境界、GLU phase、動的count、strict境界を観測値で確認する。ADC入力hookと可聴PCMは接続していない。仕様差と範囲は[DOC_REFERENCE.md](DOC_REFERENCE.md)、[DOC.md](DOC.md)。使用Sigmaは既存46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82。
+
+
+## Annunciator接続後
+
+C058..DはAN0..2のlevel保持と出力hookへ接続し、readはfloating busを返す。独立138検査成功。**300043命令完了**、802390cycles、8282208ticks、命令開始FF:A0AF、停止時FF:A0B2、E1:C030 read -4502。IRQ/NMI/ABORT=0。C03CとC058を通過した。次はspeaker toggle。AN3/DHIRESの既存経路は保持した。[ANNUNCIATOR_REFERENCE.md](ANNUNCIATOR_REFERENCE.md)に資料とcallback契約を記録した。
