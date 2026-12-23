@@ -30,6 +30,8 @@ ProDOS unitのlow4bitは無視し、slot7/drive1を選ぶ。ProDOSのerrorはuni
 
 scratchは空stackを使う。page1境界を跨ぐ全S位置を扱い、DP register/DBR/hidden B/Iを保全し、decimal D flagはclearする。PLB等のwide stack操作はpage境界を避けるhelperを使う。inline command/parameter pointerの取得はcallerのbank00内16bit wrap、data/parameterのextended転送は24bit bank carryとして分離する。inline helperはDPを一時使用して復元し、zero pageを書き換えない。CFFFをRTS opcode60とし、最後にJMP CFFFでopcodeを取得してlatchを解放する。CnXXのLDA CFFF後にRTSを続けるだけでは次のCnXX fetchが再獲得するため、この方法は使わない。boot内部で公開ProDOS entryを呼ぶ箇所はCnXX thunkを経由して再獲得し、最終boot成功は0801へ移譲する。
 
+公開ProDOS/SmartPort入口はCFFF参照前にMSLOT($07F8)へC7を設定する。Hardware Reference印刷186の共有規則に従い、割り込んだdeviceはMSLOTから元cardを再選択する。BOOTで一度設定するだけでは、OSが別slotを呼んだ後の値が残る。body中は既存のPHP/SEIでIRQを保留し、return時に元のIを復元する。非準拠ISRがCFFFで解除したまま戻ることまで、card側の契約として成功へ変えない。
+
 ## 検証コマンド
 
 ```powershell
@@ -45,3 +47,9 @@ mailbox試験は合成媒体を使用し、FIFO全512byte、COWとbaseの差、�
 作者FW70436、slot/helper6175、独立guest417386検査が成功した段階。guest命令のstack bus writeを測定し、caller JSR frameを含む最大使用量はREAD35byte/WRITE33byteだった。FWはC800側2045byte、CFFFのRTSを除く上限2047byteに収まる。独立試験ではLCのRAM readを使ったFFFB callerの標準/拡張inline wrap、synthetic system ROM全byteの保持も検査した。旧24bit fetchと同じ意味のprivate helperでは実際にbank010000を読んだcounterexampleを採取した。これは旧binaryの再実行ではなく、独自生成firmwareだけを一時変更した機構の再現である。
 
 選定実媒体と正規Toolで保存したPRAMを使うROM起動は、block0を0800へ読み、0801へ移譲し、READ39/STATUS1まで進んだ。次の停止はSHR切替後の表示同期で、0074A4の命令がE007F7へwriteする際の`GS-VIDEO-UNSUPPORTED(-4520)`。OS画面やGS/OS一般driverによる列挙へはこの停止のため到達できていない。SHR実装の3110/3111とOS検証3119へ引き継ぐ。媒体とCOWのAPI、guest ABI、boot sector移譲、OS全体の互換性を同じ完了条件にしない。
+
+### 実OS割り込みのMSLOT回帰
+
+SHR接続後、READ328/command366でC800命令取得が崩れた。初回不整合guardとCFFF専用ringにより、21795578命令/CE9C復帰直前にMSLOT=C5、C7C6の公開入口とFFBA61のROM処理がともにその値を使い、owner0になったことを記録した。public入口にMSLOT更新がなかったのが原本契約との差で、CFFF前の5byte追加で修正した。Cn内16byteに収まり、拡張ROM2045byte/最大stack35byteは変わらない。
+
+独立IRQ試験8585検査は、SP/PD・C7入口/C8入口/body要求/末尾要求・健全ISR/MSLOT準拠ISRの16ケースで正常READ512、I/S/DP/DBR/Bとowner復帰を確認する。同じ準拠ISRを修正前FW snapshotで動かすとMSLOT=C5→owner0の反例になる。CFFFだけを読み再選択しない非準拠ISRのストレス例とは分けてprivate logに保持した。実OSの修正後停止位置はROM診断で追跡する。

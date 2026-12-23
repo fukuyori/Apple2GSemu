@@ -235,7 +235,9 @@ VARIABLE GS-STORAGE-FIRMWARE-BUILD-XT
  27 SF-MARK $BD SF-B, $C765 SF-W, $F0 28 SF-BR $20 SF-B, $C7E0 SF-W, $E8 SF-B, $80 27 SF-BR
  28 SF-MARK $DFFF SF-PUSH-RTS $4C SF-B, $CFFF SF-W, ;
 : SF-PRECLEAR { target -- }
- $08 SF-B, $48 SF-B, $00CFFF SF-L@ $68 SF-B, $28 SF-B, target SF-JMP ;
+ \ Hardware Reference p186: IRQ firmware uses MSLOT to restore this ROM.
+ $08 SF-B, $48 SF-B, $C7 SF-I $07F8 SF-A!
+ $00CFFF SF-L@ $68 SF-B, $28 SF-B, target SF-JMP ;
 : SF-BANK-HELPER
  98 SF-MARK $BA SF-B, $E0 SF-B, 0 SF-B, $D0 99 SF-BR
  $48 SF-B, $48 SF-B, $AB SF-B, $68 SF-B, $60 SF-B,
