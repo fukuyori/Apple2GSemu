@@ -82,3 +82,23 @@ mame0240のHLEには、setConfigを無視しreadConfigを000000にする処理�
 最初にGLUのcommand/data latch・full/IRQ・traceを実装し、C026 read/write、C027前後値、command、parameter残数、response位置、tickを記録する。起動時に使用したcommandだけで必要なresponseとassetを特定する。readMicroMemがMCU ROM領域へ到達した場合、対応するM50740 ROMをレモンに指定してもらうか、HLEモデルの限界を承認してもらう判断へ進む。ゼロでchecksumを通す処理は入れない。
 
 MCU命令を実行する方式と、GLUとcommandをHLEする方式は精度と必要assetが異なる。GLUと明確なcommandの実装には利用者の好みを尋ねる必要はない。ROMによるMCU ROM検査や特定firmware依存に到達した時点で、必要asset・実装範囲・推奨案を揃えてレモンに判断を求める。
+
+## C061〜C063のbuttonとmodifier（2026-12-23追記）
+
+GLU接続後、ROMは109793命令を完了し、FF:8538からE1:C061のreadで停止した。初期synchの07とparameter 00,32,00,24は通過している。これは追加の入力ポート契約が必要な停止であり、入力が来ていないこと自体を例外にする必要はない。
+
+Hardware Reference第2版の印刷165〜168をPDF189〜192ページから画像化して確認した（`tmp/pdfs/gameport-189.png`〜`192.png`）。表7-15でC061=SW0、C062=SW1、C063=SW2。**印刷166のSwitch inputs本文は、bit7だけが有効で、残りのbyteはundefinedと明記する。** C011〜C01Fのstatusに用いた下位7bit=0の契約を流用しない。
+
+Firmware Reference Beta Draft Appendix E、印刷E-12（PDF174ページ、`tmp/pdfs/adb-button-firmware.png`で画像確認）のC061/C062/C063定義（行547〜549）は、それぞれOpen Apple、Closed Apple、switch2と記す。現在のMAME IIgs配線は以下の組合せであり、Command/Optionの互換入力を裏付ける。
+
+| read | bit7の状態 | C025との対応 |
+| --- | --- | --- |
+| C061 | gameport SW0またはCommand/Open Appleが有効なら1 | C025 bit7 Command |
+| C062 | gameport SW1またはOption/Closed Appleが有効なら1 | C025 bit6 Option |
+| C063 | gameport SW2。MAMEはShiftとの合成を行わない | ShiftはC025 bit0として独立 |
+
+SW0/SW1とmodifierをORすること、C063へShiftを合成しないことは、MAMEの参照配線として明記する。IIeのShift-key modificationをIIgs標準入力へ推測で追加しない。gameport状態とmodifier状態を別々に保持し、同じmodifier状態をC025/C061/C062で参照する。
+
+下位7bitにMAMEがfloating busの下位7bitを合成していることを確認した。これは一次資料のundefinedを具体化する互換モデル方針であり、全実機phaseで同値になるという測定保証ではない。既存の走査floating busへ接続する場合、bit7は入力状態から、下位7bitは現在のfloating値から合成する。floating経路を有効にしていない場合の扱いは診断の設定として明記し、実機仕様として0と断定しない。
+
+入力のない初期状態ではCommand/Optionとgame SW0..2をinactiveとして注入し、bit7=0を計算する。これは未実装機器をready固定値で通す処理とは異なる。独立試験には各modifier単独、各SW単独、OR、release、C025との一致、浮動下位bitがbit7へ漏れないことを含める。C061..63のwriteはread-only定義を尊重し、入力状態を書き換える操作にはしない。
