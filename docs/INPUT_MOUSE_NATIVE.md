@@ -1,5 +1,13 @@
 # native mouse座標・倍率の受入
 
+## 19:20 座標専用のnative受入に成功
+
+レモンへ操作を説明して開始指示を受け、1610c11の`-RunWindow -CoordinatesOnly -TimeoutSeconds 120`を実行した。PID25256/HWND15733504、実foreground取得後、21stage/132検査が成功しINPUT-MOUSE-COORDINATES-NATIVE-PASSで終了した。全入力指紋一致、専用child/window終了。実cursorのclient座標は全message前後で172/-13（titlebar上）のままで、pointer buttonの合成無し。証跡`build/input-mouse-native-1920/`。
+
+client/viewportはA=1100×800/(0,37,1100,725)、L=1000×700/(0,20,1000,659)、N=1000×700/(148,118,704,464)、U=1000×700/(0,0,1000,700)。native座標と半pixel余り、実resize、fit-only境界のrebase、letterbox x=-1、active-height192/200を照合した。raw WINDOW-CHANGESはresizeで1→2だけ、host layout tokenはfit-only変更も含め1→4へ進み、e3fd71dの補正を実windowでも検証できた。
+
+以前の通常入力を混在させる全合成試験は今回の成功範囲へ含めず、座標はこの専用mode、button保持/解放は実操作の3714/3735に分ける。過去の受信WM列そのものは取得していないため、旧失敗を特定のmessageのせいと断定しない。3734は座標/倍率だけの完了で、通常click/held領域外解放は3735で続行する。
+
 ## 座標専用modeの準備（3734）
 
 focus解放/復帰は3714で実押下により検証した。次の座標・倍率検査ではbuttonの合成を省き、通常pointer入力と固定座標の混在を避けるため、実cursorをclient外に置く。`-CoordinatesOnly`の既定compile-onlyとC#helper compile、Gの固定差分とQ/Sの領域外/再baselineを公開pure APIでheadless検証した。native座標の受入は、このmodeの画面実行結果で判断する。

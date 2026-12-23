@@ -2,6 +2,8 @@
 
 担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
 
+- **19:20 native座標/表示倍率に成功（3734）**：タイトルバーclickで実cursorをclient外172/-13に置き、座標専用21stage/132検査すべて成功。実resize1100×800→1000×700、aspect/integer/stretch矩形、half-pixel/letterbox/height192・200を照合。raw changes1→2に対しhost layout1→4となりfit-only geometry補正も実windowで検証。全入力指紋一致・専用child終了、証跡build/input-mouse-native-1920。次の3735は実click/held領域外解放を緑→青→黄の色cueで準備中。概要説明とレモンの開始指示まで新しいUIを開かない。旧失敗の個別WM原因は断定せず、座標専用/実buttonの試験へ分離して進める。
+
 - **3734 座標専用のnative受入を準備**：`scripts/test-input-mouse-native.ps1 -RunWindow -CoordinatesOnly -TimeoutSeconds 120`を追加。button合成5段階を省き、Qをbutton0のletterbox座標検査へ変えた21段階でhalf-pixel/resize/fit/heightを検査する。初期1100×800→1000×700に縮小。実cursorをclient外へ置き、message前後のread-only検査で混在を中断する。Forth/C#compile・固定差分G99/49とQ/Sの境界はheadless検証成功。次の操作は「タイトル文字付近を一度clickして離し、その位置で待つ」。窓は自動resize/fit後に閉じる。約10秒見込み、全体120秒。説明とレモンの開始指示後に実行する。通常click/held領域外解放は3735へ分離。
 
 - **18:48 復帰後baseline/キー再入力も成功（3732/3714）**：実押下保持→最小化時解放→同じSigma復帰→中央click/release後、button0/mod0/REG2FFFF/FIFO空、有効baseline280/211とjump無し、短A tap0/80の配送を検査してINPUT-FOCUS-RESTORE-NATIVE-PASS。全指紋一致・own child終了、証跡build/input-focus-native-1848。3730/3731/3732により3714のfocus解放/復帰を完了する。mouse移動量・通常click配送は3713で続行し、旧全合成M/Tを通過したとは扱わない。次はタイトルバーでfocusを取り実cursorを描画領域外に置く座標専用試験を準備する。画面試験は説明とレモンの開始指示後。

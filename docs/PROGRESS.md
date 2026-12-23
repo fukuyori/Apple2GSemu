@@ -4,6 +4,8 @@
 
 ## 現在の状態
 
+19:20に3734のnative座標/表示倍率が21stage/132検査すべて成功した。全指紋一致・専用child終了、fit-only rebaseも実windowで検証。3735の通常click/held領域外解放を実操作の色cue付きfixtureとして準備し、説明とレモンの開始指示後に実行する。3715の実OS統合は3713の受入完了後に進める。
+
 3734の座標専用modeを準備した。button合成を省いた21段階でresize/fit/half-pixel/letterbox/height切替を検査する。Forth/C#compile、期待FIFOのheadless再現、Get-Helpの新parameter表示、読み取り専用レビューは成功。実cursorをタイトルバー上に置く操作を説明し、レモンの開始指示後にnative実行する。通常click/held領域外解放は3735へ分ける。
 
 18:48の3732も成功し、3714のfocus喪失/復帰受入を完了した。復帰click後のbutton0/modifier0/FIFO空とbaseline、短A tapの順序を確認、全指紋一致・専用child終了。mouse座標/倍率と通常click配送は3713で続行する。
