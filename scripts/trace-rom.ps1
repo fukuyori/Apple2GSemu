@@ -1,6 +1,8 @@
 <#
 .SYNOPSIS
-Run bounded ROM01 diagnostics with SCC, RTC, ADB and board interrupts attached.
+Run bounded ROM01 diagnostics with real M50740 firmware, SCC, RTC and board IRQs.
+.PARAMETER McuRom
+Path to the selected 3072-byte ROM01 M50740 firmware (341s0345.bin).
 .PARAMETER RtcSeconds
 Inject fixed unsigned seconds since local 1904-01-01 for reproducible tests.
 Omit to sample the PC's local calendar time once at startup. The guest RTC then
@@ -15,6 +17,7 @@ Attach headless legacy video timing and floating bus. Does not open a window.
 #requires -Version 7.0
 [CmdletBinding()]
 param([string]$Sigma='', [string]$Rom='roms/ROM',
+ [string]$McuRom='roms/341s0345.bin',
  [switch]$Video,
  [Nullable[uint32]]$RtcSeconds=$null,
  [ValidateRange(1,10000000)][int]$MaxInstructions=1000000,
@@ -42,6 +45,14 @@ if((Get-Item -LiteralPath $romPath).Length -ne 131072 -or
  $romHash -ne '34CD454C6201BFD26839D6ACE2FF6B1231E09D6279E49B4890311756DC3825FB'){
  throw 'This diagnostic requires the selected, fingerprinted ROM01 image.'
 }
+$mcuPath=if([IO.Path]::IsPathRooted($McuRom)){$McuRom}else{Join-Path $root $McuRom}
+$mcuPath=(Resolve-Path -LiteralPath $mcuPath).Path
+if($mcuPath -match '["\r\n]'){throw 'MCU ROM path cannot contain quotes or newlines.'}
+$mcuHash=(Get-FileHash -LiteralPath $mcuPath).Hash
+if((Get-Item -LiteralPath $mcuPath).Length -ne 3072 -or
+ $mcuHash -ne '3AFBE899E4B4DE8013BAC5AF45CF5EE7ED7E3513F3D303FE4AD798E318964B7C'){
+ throw 'This diagnostic requires the selected, fingerprinted ROM01 M50740 image.'
+}
 $work=Join-Path $root 'build/rom-diagnostic'
 [void][IO.Directory]::CreateDirectory($work)
 $files=@(Get-ChildItem (Join-Path $root 'src') -Recurse -File -Filter '*.fs')
@@ -55,24 +66,30 @@ $before=@(Get-Fingerprints);$binaryHash=(Get-FileHash $exe).Hash
 $videoSetup=if($Video){'GS-VIDEO-TIMING-RESET GS-VIDEO-ATTACH'}else{''}
 $forth=@"
 INCLUDE src/apple2gs.fs ALSO GS DEFINITIONS DECIMAL
+INCLUDE src/mcu.fs
 INCLUDE tests/rom/diagnostic.fs
 VARIABLE RD-FILE
 S" $($romPath.Replace('\','/'))" R/O OPEN-FILE THROW RD-FILE !
 GS-ROM 131072 RD-FILE @ READ-FILE THROW 131072 <> IF -4511 THROW THEN
 RD-FILE @ CLOSE-FILE THROW
+S" $($mcuPath.Replace('\','/'))" R/O OPEN-FILE THROW RD-FILE !
+GS-MCU-ROM 3072 RD-FILE @ READ-FILE THROW 3072 <> IF -4511 THROW THEN
+RD-FILE @ CLOSE-FILE THROW
 GS-MMU-RESET GS-MMU-COMPAT-CLOCK
 GS-MACHINE-DEVICES-RESET
+GS-MCU-MACHINE-POWER-ON GS-GLU-ATTACH GS-MCU-SCHEDULER-START
+['] GS-MCU-HOST-GUARD RD-BEFORE-STEP-XT !
 $rtcInitialSeconds GS-MACHINE-RTC-POWER-ON
 $videoSetup
 ['] RD-CLASS GS-ACCESS-CLASS-XT ! ['] RD-TRACE GS-BUS-TRACE-XT !
 ['] CPU-POWER-ON CATCH DUP RD-ERROR ! IF 1 RD-REASON ! ELSE GS-MACHINE-IRQ-SYNC $MaxInstructions RD-RUN THEN
 GS-RTC-SYNC
 ." ROM-RTC-SECONDS " GS-RTC-SECONDS@ . CR
-." ROM-ADB-STATE " GS-ADB-COMMAND @ . GS-ADB-PARAM-COUNT @ . GS-ADB-PARAM-NEEDED @ .
-GS-ADB-REQUEST-ADDRESS @ . GS-ADB-STATUS @ . GS-ADB-IRQ @ . CR
-." ROM-ADB-PARAMS " GS-ADB-PARAMS C@ . GS-ADB-PARAMS 1+ C@ .
-GS-ADB-PARAMS 2 + C@ . GS-ADB-PARAMS 3 + C@ . CR
-." ROM-ADB-SRQ " GS-ADB-SRQ-MASK @ . GS-ADB-SRQ-PENDING @ . CR
+." ROM-MCU-STATE " GS-MCU-PC @ . GS-MCU-INSTRUCTION-PC @ . GS-MCU-OP @ .
+GS-MCU-LAST-ADDRESS @ . GS-MCU-LAST-WRITING @ . GS-MCU-CYCLES @ . GS-MCU-TIME @ .
+GS-MCU-RAM 81 + C@ . GS-MCU-RAM51-WRITES @ . GS-MCU-RAM51-WRITE-PC @ .
+GS-MCU-RESET-LINE @ . GS-MCU-RESET-ASSERTIONS @ . GS-MCU-RESET-PENDING @ . CR
+." ROM-GLU-STATE " GS-ADB-STATUS @ . GS-ADB-IRQ @ . CR
 ." ROM-INT-STATE " GS-INT-ENABLE @ . GS-INT-PENDING @ . GS-INT-IRQ @ .
 GS-VGC-ENABLE @ . GS-VGC-PENDING @ . GS-VGC-IRQ @ . CR
 $TraceEntries RD-REPORT BYE
@@ -94,7 +111,7 @@ try {
  [IO.File]::WriteAllText((Join-Path $work 'stderr.log'),$stderr)
  $after=@(Get-Fingerprints)
  if(($before|ConvertTo-Json -Depth 4 -Compress)-ne($after|ConvertTo-Json -Depth 4 -Compress) -or
-  $romHash-ne(Get-FileHash $romPath).Hash -or $binaryHash-ne(Get-FileHash $exe).Hash -or
+  $romHash-ne(Get-FileHash $romPath).Hash -or $mcuHash-ne(Get-FileHash $mcuPath).Hash -or $binaryHash-ne(Get-FileHash $exe).Hash -or
   $programHash-ne(Get-FileHash $program).Hash){throw 'Diagnostic inputs changed during execution.'}
  if($p.ExitCode -ne 0 -or $stderr.Trim() -or -not $stdout.Contains('ROM-DIAGNOSTIC-END')){
   throw "ROM diagnostic harness failed: $stdout $stderr"
@@ -112,14 +129,13 @@ try {
  $rtcFinalMatch=[regex]::Match($stdout,'(?m)^ROM-RTC-SECONDS (\d+)')
  $rtcCountMatch=[regex]::Match($stdout,'(?m)^ROM-RTC-COUNT (\d+)')
  if(-not $rtcFinalMatch.Success -or -not $rtcCountMatch.Success){throw 'Missing RTC diagnostics.'}
- $adbMatch=[regex]::Match($stdout,'(?m)^ROM-ADB-STATE ([^\r\n]+)')
- $adbValues=@($adbMatch.Groups[1].Value.Trim() -split '\s+' | ForEach-Object {[long]$_})
- if($adbValues.Count -ne 6){throw 'Unexpected ADB diagnostics.'}
- $adbParamsMatch=[regex]::Match($stdout,'(?m)^ROM-ADB-PARAMS ([^\r\n]+)')
- $adbParameters=@($adbParamsMatch.Groups[1].Value.Trim() -split '\s+' | ForEach-Object {[long]$_})
- if($adbParameters.Count -ne 4){throw 'Unexpected ADB parameter diagnostics.'}
- $adbSrqMatch=[regex]::Match($stdout,'(?m)^ROM-ADB-SRQ (\d+) (\d+)')
- if(-not $adbSrqMatch.Success){throw 'Missing ADB SRQ diagnostics.'}
+ $mcuMatch=[regex]::Match($stdout,'(?m)^ROM-MCU-STATE ([^\r\n]+)')
+ $mcuValues=@($mcuMatch.Groups[1].Value.Trim() -split '\s+' | ForEach-Object {[long]$_})
+ $mcuNames=@('pc','instructionStart','opcode','lastAddress','lastWriting','cycles','ticks','ram0051','ram0051Writes','ram0051LastWritePc','hostResetAsserted','hostResetAssertions','hostResetPending')
+ if($mcuValues.Count -ne $mcuNames.Count){throw 'Unexpected MCU diagnostics.'}
+ $mcuState=[ordered]@{};for($i=0;$i-lt$mcuNames.Count;$i++){$mcuState[$mcuNames[$i]]=$mcuValues[$i]}
+ $gluMatch=[regex]::Match($stdout,'(?m)^ROM-GLU-STATE (\d+) (-?\d+)')
+ if(-not $gluMatch.Success){throw 'Missing GLU diagnostics.'}
  $intMatch=[regex]::Match($stdout,'(?m)^ROM-INT-STATE ([^\r\n]+)')
  $intValues=@($intMatch.Groups[1].Value.Trim() -split '\s+' | ForEach-Object {[long]$_})
  if($intValues.Count -ne 6){throw 'Unexpected board interrupt diagnostics.'}
@@ -130,7 +146,7 @@ try {
   if($v.Count -ne 5){throw 'Unexpected ADB transfer format.'}
   [ordered]@{address=$v[0];byte=$v[1];writing=($v[2]-ne 0);cycle=$v[3];tick=$v[4]}
  })
- $report=[ordered]@{time=[DateTimeOffset]::Now.ToString('o');romSha256=$romHash;sigmaSha256=$binaryHash
+ $report=[ordered]@{time=[DateTimeOffset]::Now.ToString('o');romSha256=$romHash;mcuRomSha256=$mcuHash;sigmaSha256=$binaryHash
   sourceHashes=$before;fingerprintsMatch=$true;programSha256=$programHash
   maxInstructions=$MaxInstructions;videoAttached=[bool]$Video;sccAttached=$true;rtcAttached=$true
   rtc=[ordered]@{initialSeconds=$rtcInitialSeconds;source=$rtcTimeSource
@@ -139,11 +155,12 @@ try {
    progression='virtual GS ticks only';epoch='1904-01-01 local calendar';pram='new blank 256-byte image'
    finalSeconds=[uint32]$rtcFinalMatch.Groups[1].Value
    transferCount=[long]$rtcCountMatch.Groups[1].Value;lastTransfers=$rtcTransfers}
-  adb=[ordered]@{command=$adbValues[0];parametersReceived=$adbValues[1];parametersNeeded=$adbValues[2]
-   parameters=$adbParameters;requestedAddress=$adbValues[3];status=$adbValues[4];irq=$adbValues[5]
-   srqMask=[long]$adbSrqMatch.Groups[1].Value;srqPending=[long]$adbSrqMatch.Groups[2].Value
-   requirement=$(if($state.error -eq -4601){'MCU state/firmware specification required'}else{$null})
-   requestedMemoryKind=$(if($adbValues[0] -eq 9 -and $adbValues[3] -lt 96){'MCU RAM'}else{$null})
+  mcu=[ordered]@{model='M50740 ROM01';state=$mcuState
+   initialStatePolicy='RAM zero; A/X/Y zero; S=FF; P=14; reset 7 cycles. Unspecified silicon state uses deterministic model values.'
+   hostResetPolicy='strict at host instruction boundary until board-wide reset is implemented'
+   inputPolicy='No ADB peripherals; IIe keyboard disconnected; external ADB line high'
+   clockPolicy='16 GS ticks per CPU cycle; timer input oscillator/16';firmwareSha256=$mcuHash}
+  adb=[ordered]@{backend='M50740 firmware via GLU';status=[long]$gluMatch.Groups[1].Value;irq=[long]$gluMatch.Groups[2].Value
    transferCount=[long]$adbCountMatch.Groups[1].Value;lastTransfers=$adbTransfers}
   interrupts=[ordered]@{boardEnable=$intValues[0];boardPending=$intValues[1];boardIrq=$intValues[2]
    vgcEnable=$intValues[3];vgcPending=$intValues[4];vgcIrq=$intValues[5]}
