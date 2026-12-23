@@ -59,7 +59,7 @@ ADB command/data latch、C027→C026 ack、仮想event受付・IRQを接続し�
 reportはADBのcommand/parameter/要求address/full・IE/IRQと直近64転送も記録する。ADB7937、機体43、診断器48検査成功。診断器はADB転送選別とring周回を追加した。次のC046はboard IRQ pendingを経過時間から再現する実装対象であり、0固定で通さない。
 
 
-## board IRQ・SRQ接続後の現在の停止点（2026-12-23）
+## board IRQ・SRQ接続後の停止点（旧HLE経路）（2026-12-23）
 
 C041/C046/C047、C023/C032とVBL/quarter/1Hzの仮想eventを接続した。C046 read時にIE0でもVBL pending08が残る状態を再現し、ADBの5x/7xでaddress別SRQ許可を保持する。
 
@@ -72,3 +72,21 @@ C041/C046/C047、C023/C032とVBL/quarter/1Hzの仮想eventを接続した。C046
 診断の既定上限を100万命令へ変更し、Get-HelpのMaxInstructions/RtcSeconds/Video説明も確認した。上限到達をboot成功と扱わない。
 
 RAM0051の用途・初期値・更新規則は今回の一次資料から確立できず、旧HLEの一括0を応答に採用しない。再開方法はtque3589でレモンと決める。詳細と選択肢は [ADB_REFERENCE.md](ADB_REFERENCE.md)。Monitor/BASIC・OS起動には至っていない。
+
+
+## 実M50740 firmware接続後（2026-12-23）
+
+診断runnerの既定ADB backendをROM01 MCUの実行に変更した。`-McuRom`の既定値は`roms/341s0345.bin`。3072byteとSHA256をロード前に検査し、実行前後にも照合する。`src/mcu.fs`を明示ロードし、GLU・MCU schedulerをRTC/videoより前に接続する。旧HLEはcommandを実行せず、report.adb.backendに実経路を記録する。旧HLEのcommand/parameter変数を実firmwareの解析状態として表示しない。
+
+C02B接続前の固定秒3880865506による2回で、CPU・RTC・GLU・MCU・IRQの記録が一致した。**257202命令完了**、692984 cycles、6965730 ticks、命令開始FF:B78C、停止時FF:B78F、`E1:C02B` readで-4502。IRQ/NMI/ABORTは0。MCUは435367 cycles、6965760 ticks、RAM0051=A5。MCUの実命令15AFによる当該RAM書込みが1回記録され、host reset assertは0回。従来のRAM要求停止を固定応答で迂回していない。LANGSEL接続後の結果は後続追記を参照する。
+
+実firmware単独試験ではsynchとreadMicroMemを実MMU/GLU経由で実行し、RAM0051と非ゼロROM8byteを実メモリに照合した。その短い単独試験ではRAM0051書込みは0回で初期モデルの0を返す。mainROMとの協調実行でA5が生成された結果とは区別する。CPU独立2076235、機体187、firmware3099、診断器52検査成功。使用Sigmaは既存46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82。
+
+PCローカル日時の通常実行も同じC02B停止へ到達した。`-RtcSeconds 0 -MaxInstructions 1 -TraceEntries 0`も転送0件で正常に上限終了した。入力指紋は実行前後一致。MCUの未規定初期RAM/レジスターは決定的モデル方針、host resetは次host命令境界のstrict停止としてreportへ明記する。R-portとboard resetの後続は3599/3600。接続APIは[M50740.md](M50740.md)。
+
+
+## LANGSEL接続後の現在の停止点
+
+C02B保持を接続し、LANGSEL278、機体46、renderer323076、表示更新順181検査成功。固定秒3880865506の2回でCPU/RTC/GLU/MCU/IRQ/LANGSELが一致した。**257213命令完了**、693020 cycles、6966024 ticks、命令開始FF:B7A1、停止時FF:B7A4。LANGSEL=$08（US/Dvorakのsecondary選択）を保持した状態でE1:C029 write前の表示同期に入り、現モデルがUS primary以外の描画を支持していないため-4630で停止した。UK/US選択という途中報告は誤りで、この実測値へ訂正する。glyphの相違や選択元をこの停止だけから推定しない。
+
+LANGSELの下位3bitはmask、readは保持値、PAL/他言語もレジスター自体は読戻せる。PAL timing、primary以外の字形を既存US/NTSC表示で代用しない。MCU RAM51=A5、実書込み1回、host reset assert0回は維持。secondaryの字形・設定由来の照合は別task、R-port入力方針は3599で扱う。Monitor/BASIC・OS起動にはまだ至っていない。

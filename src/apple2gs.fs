@@ -12,6 +12,7 @@ INCLUDE src/mmu-shadow.fs
 INCLUDE src/scc.fs
 INCLUDE src/clock.fs
 INCLUDE src/adb.fs
+INCLUDE src/langsel.fs
 INCLUDE src/font.fs
 INCLUDE src/video.fs
 INCLUDE src/video-cache.fs

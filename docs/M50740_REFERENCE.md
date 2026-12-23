@@ -116,3 +116,6 @@ main側IRQは既存のGLU full/IEにより計算する。HLEが先回りしてco
 CPUの手製命令列・flags・cycle期待値は一次命令表から作る。ROMbytesやopcode使用集合を仕様の代わりにしない。timerはreset、下降edge、IE offでpending保持、software clear、ack auto-clear、prescaler/reload境界、STP wakeを個別に試験する。GLUはP0DDR切替、STB、selector4→1のcommandack、CPU側status→dataackを別々に確認する。
 
 後年family共通表、M50740個別表、MAMEモデルに相違がある場合、上記の優先順位と採用理由を保つ。ROMが先へ進んだことだけで、実機タイミング全体や外部ADB device通信を受入済みと説明しない。
+
+
+R-portの未接続入力とphi/8追加周期、P2.5のboard reset範囲の追加照合は[LANGSEL_REFERENCE.md](LANGSEL_REFERENCE.md)に記録。MAMEの未接続入力00を実機保証と混同しない。採用判断はtque3599。

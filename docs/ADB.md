@@ -49,3 +49,8 @@ reportにはADB command、parameter、full/IE、要求address、IRQと直近64�
 board IRQ接続とSRQ disable通過後、ROMは109909命令でcommand09、parameter51,00の**MCU RAM $0051**要求に到達し、-4601で停止した。この番地は0000..005Fの96byte RAM内であり、ROMではない。資料から用途・初期値・更新条件を確立できず、旧HLEの一括0初期化を根拠には採用しない。
 
 再開方法は、対象M50740 firmwareの指定とMCUの初期化・event実行モデルを追加する方法、またはfirmware解析・実機traceから$51のHLE仕様を確立する方法をレモンと決める。単発のbyte値やROMファイルの読込みだけでRAMの動的状態が生成されたとは扱わない。詳細は [ADB_REFERENCE.md](ADB_REFERENCE.md)。
+
+
+## ROM01実MCU backend
+
+通常ROM診断は選定済みM50740 firmwareを実行し、GLUを介して通信する。旧HLEのメモリ状態応答は使用しない。接続・試験・strict境界は[M50740.md](M50740.md)、命令と配線の根拠は[M50740_REFERENCE.md](M50740_REFERENCE.md)を参照。

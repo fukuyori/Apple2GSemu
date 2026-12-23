@@ -89,6 +89,7 @@ GS-RTC-SYNC
 GS-MCU-LAST-ADDRESS @ . GS-MCU-LAST-WRITING @ . GS-MCU-CYCLES @ . GS-MCU-TIME @ .
 GS-MCU-RAM 81 + C@ . GS-MCU-RAM51-WRITES @ . GS-MCU-RAM51-WRITE-PC @ .
 GS-MCU-RESET-LINE @ . GS-MCU-RESET-ASSERTIONS @ . GS-MCU-RESET-PENDING @ . CR
+." ROM-LANGSEL " GS-LANGSEL @ . CR
 ." ROM-GLU-STATE " GS-ADB-STATUS @ . GS-ADB-IRQ @ . CR
 ." ROM-INT-STATE " GS-INT-ENABLE @ . GS-INT-PENDING @ . GS-INT-IRQ @ .
 GS-VGC-ENABLE @ . GS-VGC-PENDING @ . GS-VGC-IRQ @ . CR
@@ -162,6 +163,7 @@ try {
    clockPolicy='16 GS ticks per CPU cycle; timer input oscillator/16';firmwareSha256=$mcuHash}
   adb=[ordered]@{backend='M50740 firmware via GLU';status=[long]$gluMatch.Groups[1].Value;irq=[long]$gluMatch.Groups[2].Value
    transferCount=[long]$adbCountMatch.Groups[1].Value;lastTransfers=$adbTransfers}
+  langsel=[long]([regex]::Match($stdout,'(?m)^ROM-LANGSEL (\d+)').Groups[1].Value)
   interrupts=[ordered]@{boardEnable=$intValues[0];boardPending=$intValues[1];boardIrq=$intValues[2]
    vgcEnable=$intValues[3];vgcPending=$intValues[4];vgcIrq=$intValues[5]}
   sccPinPolicy='MAME IIgs compatibility: A CTS/DCD asserted, B unasserted; not measured cable levels';state=$state
