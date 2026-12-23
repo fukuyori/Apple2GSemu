@@ -1,0 +1,84 @@
+# ROM01のADB初期化・応答・IRQの資料対応
+
+2026-12-23、tque 3581。CPU→ADB microcontrollerの契約と、ADB bus上のdevice commandは別に扱う。ROM43376命令後のE1:C026 read停止を調べるための資料整理であり、Monitor/BASIC起動完了の記録ではない。
+
+## 参照資料
+
+- Apple IIgs Hardware Reference第2版、印刷125〜133。既存の`tmp/rom-adb-149.png`〜`157.png`を使い、C026表6-3、C000表6-4、C025表6-5、mouse表6-6、C027表6-7を画像で確認した。
+- [Apple IIgs Toolbox Reference Volume 1](https://mirrors.apple2.org.za/ftp.apple.asimov.net/documentation/programming/65816_gs/Apple%20IIGS%20Toolbox%20Reference%20Volume%201.pdf)、印刷3-17〜21、表3-3/3-4、および3-28〜29。PDF77/80ページの表を画像で確認。保存先`tmp/pdfs/iigs-toolbox-volume1.pdf`、SHA256 `0EA007DBD4EADD99E818ADA94D022EED063D5C5D3EE4C5FCD7925E43331283F6`。
+- [Apple Technical Note #106、ADB Addendum](https://mirrors.apple2.org.za/Apple%20II%20Documentation%20Project/Computers/Apple%20II/Apple%20IIGS/Documentation/Apple%20IIGS%20Technical%20Notes%2092-108.pdf)、1992年5月、Dave Lyons。setModes/clearModesのうち40=Shift+Caps lowercase、10=keyboard buffering、08=dual-speed keys、04=fast space/deleteを確認した。
+- [MAME mame0240 apple2gs.cpp](https://github.com/mamedev/mame/blob/mame0240/src/mame/drivers/apple2gs.cpp)。先頭のBSD-3-Clause/R. Belmontを確認後、旧HLEのcommand長・応答・初期化を読んだ。保存先`tmp/adb-mame0240.cpp`、SHA256 `0E4C6A7F8DB1209BD5518B068F64F5294D620B5B7DFBA867B477B66AFC7859E1`。
+- 既存の`tmp/3164-mame-apple2gs.cpp`はMCU firmware実行側のGLU handshakeを参照する。旧HLEと同じ実装ではない。新しい外部ソースの移植は行わない。
+- [Neil Parker, Inside the Apple IIGS ADB Controller](https://llx.com/Neil/a2/adb.html)はMitsubishi資料と著者の逆アセンブル・読者情報による二次資料。ROM0/1のM50740、96byte RAM、1400..1FFFの3KiB ROM、MCU側GLU mapの整理に使用する。著者が正確性を保証しない旨を明記しており、一次資料と区別する。
+
+## CPU側のlatchとIRQ
+
+| ポート | 契約と副作用 |
+| --- | --- |
+| C000 read | 最後のASCII下位7bit＋新しいkeyのstrobe bit7。通常readだけでstrobeを消さない |
+| C010 read/write | strobe解除。ASCII下位7bitを保持。readのany-key-downとstrobeを混同しない |
+| C024 read | 相対mouse data＋bit7 button-up。bit6をsignとする7bit signed delta。データの組と読み出し位置を状態として保持する |
+| C025 read | bit7 Command、6 Option、5 modifier更新のみ、4 keypad、3 key-held/repeat、2 Caps、1 Control、0 Shift |
+| C026 write | CPU→MCU command latch。command受付、残parameter数、完了を区別する |
+| C026 read | MCU→CPU data latch。responseを読む。CPU write側と同じ配列・同じfull flagにはしない |
+| C027 read/write | 下表。writeできるIEは54のみ。fullやmouse-selectをCPU write値で消さない |
+
+| C027 bit | 意味 |
+| --- | --- |
+| 7/6 | mouse full / mouse IE |
+| 5/4 | data full / data IE |
+| 3/2 | keyboard full / keyboard IE |
+| 1 | 1=X available、0=Y available（Hardware Reference表6-7） |
+| 0 | command full。CPUがcommandを書いた後、MCUが読み取ると解除 |
+
+三つのfullとIEの組からADB IRQを合成し、機体側のIRQ集約へ通知する。一つのcauseを解除しただけで他causeやSCC/RTCのIRQを消さない。IEを切っても保留データそのものを捨てない。再enable時は残るfullを再評価する。
+
+MAME現行GLUでは、C027を読んだ後にC026を読むとMCU→CPU data-fullを解除する二段階のackがある。C026を何度読んでも無条件にqueueを進めるモデルとは異なる。単独試験ではstatus readの有無、空latch read、連続した複数byte応答を別々に確認する。応答のない状態のreadはlatchの保持値であり、未実装commandを常に0の成功応答へ置き換える根拠ではない。
+
+### 資料間の差を隠さない箇所
+
+- Hardware Reference印刷130はmouse readをY→Xの二回と明記する。一方MAME現行GLUはX→Yの実装で、旧HLEもその順。順序を決める際はROMのC024/C027アクセスと独立fixtureを照合し、採用した互換方針を明記する。mouse実操作を行う段階までに解決する。今回のC026初期化の成功条件へmouse応答を偽造して追加しない。
+- Hardware Reference表6-7はC000またはC027 readでkeyboard-full bit3解除と記す。一方現行MAMEはC027 readでdata-read ackをarmし、keyboard strobeはC010で解除する構造。keyboard-full、strobe、IRQ latchを同一状態に押し込まず、それぞれの解除条件を試験する。一次表と参照モデルの差はAPI注記と検証記録へ残す。
+
+## CPU→MCU command
+
+値は16進、parameter数はcommand byteを含まない。Toolbox APIのdataLengthとwire上のbyte数は、可変長commandでは別に確かめる。
+
+| command | parameter数 | 処理・応答 |
+| --- | ---: | --- |
+| 01 abort | 0 | 中断。追加の成功byteを返す仕様にはしない |
+| 02 resetKbd | 0 | keyboard MCUのreset。CPU resetとADB bus resetと区別 |
+| 03 flushKbd | 0 | keyboard bufferをflush |
+| 04 setModes | 1 | 指定maskを現在modeへOR |
+| 05 clearModes | 1 | 指定maskだけ現在modeから解除 |
+| 06 setConfig | 3 | **address/layout/repeat**の順に保持 |
+| 07 synch | 4（ROM01） | **mode/address/layout/repeat**。ROM03の8byte拡張を混ぜない |
+| 08 writeMicroMem | 2 | direct-page address、data。RAMとMCU I/O領域を区別 |
+| 09 readMicroMem | 2（旧HLE契約） | address low/high。RAMまたはMCU ROMの1byte応答 |
+| 0A readModes | 0 | 現在modeの1byte応答 |
+| 0B readConfig | 0 | **repeat/layout/address**の順に3byte応答。setConfigの逆順 |
+| 0C readADBError | 0 | 保持するerror byteを返す。無条件0成功にしない |
+| 0D readVersionNum | 0 | 1byte version。ROM01で05は旧MAMEの互換候補 |
+| 0E readAvailCharSet | 0 | API表3-3のdataLengthは1。旧MAMEの01,00応答とwire framingを区別する |
+| 0F readAvailLayout | 0 | 同上 |
+| 10 resetSys | 0 | reset lineを4ms low（Toolbox表3-4） |
+| 11 keyCode | 1 | ADB keycodeを処理。ASCIIを無変換で代入する命令ではない |
+| 40 resetADB | 0 | bus deviceのpending key-upも失われる。MCU resetとは別 |
+| 4y transmitADBBytes | n+1 | y=7+n、n=2..8。device commandとpayloadの境界を確認する |
+| 5x / 6x / 7x | commandにdevice指定 | SRQ enable / device flush / SRQ disable。未対応deviceの成功を偽造しない |
+
+C026でdeviceからのresponse/statusを読む場合、表6-3のbit7=response、6=abort/error/strobe-flush、5=reset key、4=buffer flush、3=SRQ valid、2..0=返却byte数を扱う。このstatus形式をすべてのreadModes/readVersion等のraw MCU response byteへ一律にORしない。command種別ごとのresponse framingを分ける。
+
+Toolbox表3-4は、複数byte commandは応答なしで10ms、synchは20msでtimeoutと記す。これはAPI/commandのtimeoutであり、MCUが各byteを受理する実機latencyをその値に固定する根拠ではない。有限の受付遅延、command-full解除、response配置時刻を仮想時計のeventとして表現し、選択値を互換モデル方針として記録する。
+
+## 旧HLEの応答をコピーしてはいけない理由
+
+mame0240のHLEには、setConfigを無視しreadConfigを000000にする処理、未収録memoryを0で返す処理、reset/flushをno-opにする処理、read commandのstateにHACKと記した箇所がある。起動実績があっても、これらをhardware契約にはしない。readModesやconfigは保持状態から返し、versionやcharset/layoutは検証できるmodel identityとして根拠を記す。対応できないcommand/memoryは値を埋めずstrict診断する。
+
+## MCU ROMと診断の進め方
+
+`roms/`を再帰検索した結果は131072byteのROM01、262144byteの別system ROMと256byteファイル2件であり、3072/4096byteの独立MCU ROMはなかった。system ROM内にMCU内容が含まれると推測して切り出さない。
+
+最初にGLUのcommand/data latch・full/IRQ・traceを実装し、C026 read/write、C027前後値、command、parameter残数、response位置、tickを記録する。起動時に使用したcommandだけで必要なresponseとassetを特定する。readMicroMemがMCU ROM領域へ到達した場合、対応するM50740 ROMをレモンに指定してもらうか、HLEモデルの限界を承認してもらう判断へ進む。ゼロでchecksumを通す処理は入れない。
+
+MCU命令を実行する方式と、GLUとcommandをHLEする方式は精度と必要assetが異なる。GLUと明確なcommandの実装には利用者の好みを尋ねる必要はない。ROMによるMCU ROM検査や特定firmware依存に到達した時点で、必要asset・実装範囲・推奨案を揃えてレモンに判断を求める。

@@ -85,3 +85,8 @@ P2追記：表示・counter・VBLは [Apple TN39](https://apple2.gs/technotes/tn
 ## RTC追加照合（2026-12-23）
 
 C033/C034、Apple Firmware Reference Beta E-7、Macintoshの基本RTC command表、MAME343-0042-Bの256byte PRAM拡張を [RTC_REFERENCE.md](RTC_REFERENCE.md) に記録した。Hardware Reference表7-16のbit5説明とFirmware Referenceの相違を明示し、採用する論理契約と実機測定を区別する。取得資料と外部ソースはtmpだけに置き、Gitへ登録しない。
+
+
+## ADB追加照合（2026-12-23）
+
+[ADB_REFERENCE.md](ADB_REFERENCE.md) にHardware ReferenceのGLU表、Toolbox Volume1のCPU→MCU command/応答、configの入力・返却順、現行GLUと旧HLEの差をまとめた。表は画像で確認し、外部コードは移植していない。MCU ROMの内容が必要な応答は固定byteで置き換えず、実際のROM要求と必要assetを診断する。
