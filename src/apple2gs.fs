@@ -15,6 +15,7 @@ INCLUDE src/adb.fs
 INCLUDE src/doc.fs
 INCLUDE src/langsel.fs
 INCLUDE src/annunciator.fs
+INCLUDE src/speaker.fs
 INCLUDE src/font.fs
 INCLUDE src/video.fs
 INCLUDE src/video-cache.fs

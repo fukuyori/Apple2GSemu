@@ -3,7 +3,7 @@
 担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
 
 - **DOC接続**：3605資料ed94d20、3606engine/機体/独立試験a12fa0eをpushしremote一致確認。DOC270、機体59、診断器62、MCUdevice232/firmware3102、ADB8066、RTC2987、IRQ98、video-order181成功。固定秒2回でCPU/RTC/ADB/MCU/IRQ/DOC/LANGSEL一致。DOC engineは無音timerとIRQを進めるが可聴PCMは別P5。資料差・strict・初期policyは[DOC_REFERENCE.md](DOC_REFERENCE.md)、[DOC.md](DOC.md)。
-- DOC接続後、AN接続前のROMは267942命令、00:C058 read -4502。DOCアクセスは制御read/writeの2件だけでengine全体のROM実績とは扱わない。3612でAN0..2の状態・出力hookとfloating readを接続、独立138検査成功。現在300043命令でE1:C030 read -4502、3613でspeaker状態と時刻付き出力を対応中。後半のC03C停止は過去の結果として読む。
+- DOC接続後、AN接続前のROMは267942命令、00:C058 read -4502。DOCアクセスは制御read/writeの2件だけでengine全体のROM実績とは扱わない。3612でAN0..2の状態・出力hookとfloating readを接続、独立138検査成功。現在300043命令でE1:C030 read -4502、3613でspeaker状態と時刻付き出力を接続。speaker1659/機体68成功。C030 edge1/code5を確認し、同じ16bit LDA後半のE1:C031 readで-4502。C031は3614で対応中。後半のC03C停止は過去の結果として読む。
 
 
 - **MCU実行接続後**：3592資料・3593CPU・3594機体/GLU・3596独立CPU・3597独立deviceを検証。資料commit7f6bfd8、CPU/試験efa8035、機体/試験6c5b5ac、診断接続64764dfをpushしremote一致確認。CPU2076235、device187、firmware3099、診断器52検査成功。coreは実MCUを自動ロードせず、診断runnerがsrc/mcu.fsを明示ロードする。

@@ -91,6 +91,7 @@ GS-DOC-STATE @ . GS-DOC-IRQ @ . GS-DOC-ENABLED @ . GS-DOC-SLOT-NUMBER @ . GS-DOC
 GS-MCU-LAST-ADDRESS @ . GS-MCU-LAST-WRITING @ . GS-MCU-CYCLES @ . GS-MCU-TIME @ .
 GS-MCU-RAM 81 + C@ . GS-MCU-RAM51-WRITES @ . GS-MCU-RAM51-WRITE-PC @ .
 GS-MCU-RESET-LINE @ . GS-MCU-RESET-ASSERTIONS @ . GS-MCU-RESET-PENDING @ . CR
+." ROM-SPEAKER-STATE " GS-SPEAKER-STATE @ . GS-SPEAKER-LEVEL @ . GS-SPEAKER-EDGES @ . GS-SPEAKER-LAST-TICK @ . CR
 ." ROM-ANN-STATE " GS-ANN-OUTPUTS C@ . GS-ANN-OUTPUTS 1+ C@ . GS-ANN-OUTPUTS 2 + C@ . CR
 ." ROM-LANGSEL " GS-LANGSEL @ . CR
 ." ROM-GLU-STATE " GS-ADB-STATUS @ . GS-ADB-IRQ @ . CR
@@ -162,6 +163,13 @@ try {
   if($v.Count -ne 5){throw 'Unexpected DOC transfer format.'}
   [ordered]@{address=$v[0];byte=$v[1];writing=($v[2]-ne 0);cycle=$v[3];tick=$v[4]}
  })
+ function Get-StateNumbers([string]$tag,[int]$count) {
+  $m=[regex]::Match($stdout,'(?m)^'+[regex]::Escape($tag)+' ([^\r\n]+)')
+  if(-not $m.Success){throw "Missing $tag diagnostics."}
+  $v=@($m.Groups[1].Value.Trim() -split '\s+' | ForEach-Object {[long]$_})
+  if($v.Count-ne $count){throw "Unexpected $tag diagnostics."}
+  $v
+ }
  $report=[ordered]@{time=[DateTimeOffset]::Now.ToString('o');romSha256=$romHash;mcuRomSha256=$mcuHash;sigmaSha256=$binaryHash
   sourceHashes=$before;fingerprintsMatch=$true;programSha256=$programHash
   maxInstructions=$MaxInstructions;videoAttached=[bool]$Video;sccAttached=$true;rtcAttached=$true
@@ -179,7 +187,8 @@ try {
   adb=[ordered]@{backend='M50740 firmware via GLU';status=[long]$gluMatch.Groups[1].Value;irq=[long]$gluMatch.Groups[2].Value
    transferCount=[long]$adbCountMatch.Groups[1].Value;lastTransfers=$adbTransfers}
   doc=[ordered]@{attached=$true;state=$docState;adcPolicy='unconnected input requires explicit ADC hook';pcmOutput='not attached';transferCount=[long]$docCountMatch.Groups[1].Value;lastTransfers=$docTransfers}
-  annunciator=@([regex]::Match($stdout,'(?m)^ROM-ANN-STATE ([^\r\n]+)').Groups[1].Value.Trim() -split '\s+' | ForEach-Object {[long]$_})
+  speaker=@(Get-StateNumbers 'ROM-SPEAKER-STATE' 4)
+  annunciator=@(Get-StateNumbers 'ROM-ANN-STATE' 3)
   langsel=[long]([regex]::Match($stdout,'(?m)^ROM-LANGSEL (\d+)').Groups[1].Value)
   interrupts=[ordered]@{boardEnable=$intValues[0];boardPending=$intValues[1];boardIrq=$intValues[2]
    vgcEnable=$intValues[3];vgcPending=$intValues[4];vgcIrq=$intValues[5]}

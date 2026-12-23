@@ -114,3 +114,8 @@ DOC専用ring256件・総数とcontrol/pointer/readbuffer/access状態/IRQ/有�
 ## Annunciator接続後
 
 C058..DはAN0..2のlevel保持と出力hookへ接続し、readはfloating busを返す。独立138検査成功。**300043命令完了**、802390cycles、8282208ticks、命令開始FF:A0AF、停止時FF:A0B2、E1:C030 read -4502。IRQ/NMI/ABORT=0。C03CとC058を通過した。次はspeaker toggle。AN3/DHIRESの既存経路は保持した。[ANNUNCIATOR_REFERENCE.md](ANNUNCIATOR_REFERENCE.md)に資料とcallback契約を記録した。
+
+
+## Speaker状態接続後
+
+speaker1659・機体68検査成功。C030 readを状態toggleと時刻付き出力へ接続した。ROMは同じFF:A0AFの16bit LDAでC030 readを成功し、後半のE1:C031 readで-4502。300043命令完了、802391cycles、8282222ticks。speaker state1、level code5、edge1、最後のedge tick8282208。次addressの例外で副作用を巻き戻さない。[SPEAKER_REFERENCE.md](SPEAKER_REFERENCE.md)にcoldresetと音量適用の互換方針を記録。可聴PCMの確認ではない。
