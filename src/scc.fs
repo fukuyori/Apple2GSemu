@@ -1,12 +1,11 @@
 \ SCC control/interrupt model. No serial transport is emulated.
-\ B=0, A=1. Shared pointer/WR2/WR9 follow the pinned MAME comparison policy.
+\ B=0, A=1. Zilog UM010901-0601, sections 2.3.4, 2.3.7 and 2.4.
 -4580 CONSTANT GS-SCC-UNSUPPORTED
 CREATE GS-SCC-WR 32 ALLOT
 CREATE GS-SCC-WR-VALID 32 ALLOT
 CREATE GS-SCC-PINS 2 ALLOT
 CREATE GS-SCC-STATUS 2 ALLOT
 CREATE GS-SCC-PENDING 2 ALLOT
-CREATE GS-SCC-REQUESTS 2 ALLOT
 CREATE GS-SCC-EXT-LATCHED 2 ALLOT
 CREATE GS-SCC-IUS 2 ALLOT
 CREATE GS-SCC-RR1-STATE 2 ALLOT
@@ -29,35 +28,43 @@ VARIABLE GS-SCC-SAVED-READ-XT VARIABLE GS-SCC-SAVED-WRITE-XT
 : GS-SCC-HIGHEST ( mask -- bit )
  6 0 DO DUP 32 I RSHIFT AND ?DUP IF NIP UNLOOP EXIT THEN LOOP DROP 0 ;
 : GS-SCC-IUS@ ( -- mask ) GS-SCC-IUS 1+ C@ 3 LSHIFT GS-SCC-IUS C@ OR ;
-: GS-SCC-REQUEST-MASK ( -- mask ) GS-SCC-REQUESTS 1+ C@ 3 LSHIFT GS-SCC-REQUESTS C@ OR ;
+: GS-SCC-REQUEST-MASK ( -- mask ) GS-SCC-RR3 ;
 : GS-SCC-ELIGIBLE ( -- bit )
  GS-SCC-REQUEST-MASK GS-SCC-HIGHEST DUP GS-SCC-IUS@ GS-SCC-HIGHEST > IF EXIT THEN DROP 0 ;
 : GS-SCC-IRQ-UPDATE ( -- )
  GS-SCC-WR9 @ 8 AND 0<> GS-SCC-ELIGIBLE 0<> AND GS-SCC-SET-IRQ ;
 : GS-SCC-CLEAR-PENDING { channel mask -- }
  channel GS-SCC-PENDING@ mask INVERT AND GS-SCC-PENDING channel + C!
- GS-SCC-REQUESTS channel + DUP C@ mask INVERT AND SWAP C! GS-SCC-IRQ-UPDATE ;
-: GS-SCC-CHANNEL-RESET { channel | low high low-valid high-valid -- }
- channel 12 GS-SCC-WR@ TO low channel 13 GS-SCC-WR@ TO high
- GS-SCC-WR-VALID channel 16 * + 12 + C@ TO low-valid
- GS-SCC-WR-VALID channel 16 * + 13 + C@ TO high-valid
- GS-SCC-WR channel 16 * + 16 ERASE GS-SCC-WR-VALID channel 16 * + 16 ERASE
- low channel 12 GS-SCC-WR! high channel 13 GS-SCC-WR!
- low-valid GS-SCC-WR-VALID channel 16 * + 12 + C!
- high-valid GS-SCC-WR-VALID channel 16 * + 13 + C!
+ GS-SCC-IRQ-UPDATE ;
+\ Reset only the bits defined by table 2-7. Retaining X bits is model policy,
+\ not a promise that silicon preserves undefined values. WR12/13 validity stays.
+: GS-SCC-RESET-WR { keep set channel register -- }
+ channel register GS-SCC-WR@ keep AND set OR channel register GS-SCC-WR! ;
+: GS-SCC-CHANNEL-RESET { channel -- }
+ 0 GS-SCC-POINTER !
+ 36 0 channel 1 GS-SCC-RESET-WR
+ 254 0 channel 3 GS-SCC-RESET-WR
+ 255 4 channel 4 GS-SCC-RESET-WR
+ 97 0 channel 5 GS-SCC-RESET-WR
+ 96 0 channel 10 GS-SCC-RESET-WR
+ 195 32 channel 14 GS-SCC-RESET-WR
  248 channel 15 GS-SCC-WR!
  7 GS-SCC-RR1-STATE channel + C!
- 0 GS-SCC-PENDING channel + C! 0 GS-SCC-REQUESTS channel + C! 0 GS-SCC-IUS channel + C! 0 GS-SCC-EXT-LATCHED channel + C!
+ 0 GS-SCC-PENDING channel + C! 0 GS-SCC-IUS channel + C! 0 GS-SCC-EXT-LATCHED channel + C!
  \ Empty transmitter, no receive byte. Pins are a separate injected environment.
  GS-SCC-PINS channel + C@ 184 AND 68 OR GS-SCC-STATUS channel + C! ;
+: GS-SCC-HARDWARE-CHANNEL-RESET { channel -- }
+ channel GS-SCC-CHANNEL-RESET
+ 0 channel 10 GS-SCC-WR! 8 channel 11 GS-SCC-WR!
+ 192 48 channel 14 GS-SCC-RESET-WR ;
 : GS-SCC-RESET ( -- )
- 0 GS-SCC-POINTER ! 0 GS-SCC-WR9 !
- 0 GS-SCC-CHANNEL-RESET 1 GS-SCC-CHANNEL-RESET GS-SCC-IRQ-UPDATE ;
+ 0 GS-SCC-WR9 !
+ 0 GS-SCC-HARDWARE-CHANNEL-RESET 1 GS-SCC-HARDWARE-CHANNEL-RESET GS-SCC-IRQ-UPDATE ;
 : GS-SCC-IO-ADDRESS? ( address -- flag ) 65535 AND 49208 49212 WITHIN ;
 
 : GS-SCC-SET-PENDING { channel mask -- }
  channel GS-SCC-PENDING@ mask OR GS-SCC-PENDING channel + C!
- GS-SCC-REQUESTS channel + DUP C@ mask OR SWAP C! GS-SCC-IRQ-UPDATE ;
+ GS-SCC-IRQ-UPDATE ;
 : GS-SCC-LATCH-PINS { channel -- }
  channel GS-SCC-RR0 184 INVERT AND GS-SCC-PINS channel + C@ OR GS-SCC-STATUS channel + C! ;
 : GS-SCC-EXT-UPDATE { channel -- }
@@ -95,7 +102,7 @@ CREATE GS-SCC-VECTOR-CODES 1 C, 0 C, 2 C, 5 C, 4 C, 6 C,
  GS-SCC-WR9 @ 8 AND bit 0<> AND IF
   bit 8 >= IF 1 bit 3 RSHIFT ELSE 0 bit THEN TO source TO channel
   GS-SCC-IUS channel + DUP C@ source OR SWAP C!
-  GS-SCC-REQUESTS channel + DUP C@ source INVERT AND SWAP C!
+  \ ACK sets IUS; only servicing the interrupt cause clears IP (2.4.6.2).
  ELSE 0 TO bit THEN
  bit GS-SCC-VECTOR GS-SCC-IRQ-UPDATE ;
 : GS-SCC-COMMAND { byte channel -- }
@@ -119,8 +126,10 @@ CREATE GS-SCC-VECTOR-CODES 1 C, 0 C, 2 C, 5 C, 4 C, 6 C,
  byte 192 AND CASE
   64 OF 0 GS-SCC-CHANNEL-RESET ENDOF
   128 OF 1 GS-SCC-CHANNEL-RESET ENDOF
-  192 OF 0 GS-SCC-CHANNEL-RESET 1 GS-SCC-CHANNEL-RESET ENDOF
- ENDCASE byte 63 AND GS-SCC-WR9 ! GS-SCC-IRQ-UPDATE ;
+  192 OF 0 GS-SCC-HARDWARE-CHANNEL-RESET 1 GS-SCC-HARDWARE-CHANNEL-RESET ENDOF
+ ENDCASE
+ byte 192 AND IF byte 32 INVERT AND TO byte THEN
+ byte 63 AND GS-SCC-WR9 ! GS-SCC-IRQ-UPDATE ;
 : GS-SCC-REGISTER! { byte channel register -- }
  register CASE
   0 OF byte channel GS-SCC-COMMAND ENDOF
@@ -140,7 +149,8 @@ CREATE GS-SCC-VECTOR-CODES 1 C, 0 C, 2 C, 5 C, 4 C, 6 C,
  register CASE
   0 OF channel GS-SCC-RR0 ENDOF 4 OF channel GS-SCC-RR0 ENDOF
   1 OF channel GS-SCC-RR1 ENDOF 5 OF channel GS-SCC-RR1 ENDOF
-  2 OF channel IF GS-SCC-WR2 @ ELSE GS-SCC-WR9 @ 32 AND IF GS-SCC-UNSUPPORTED THROW THEN GS-SCC-REQUEST-MASK GS-SCC-HIGHEST GS-SCC-VECTOR THEN ENDOF
+  2 OF GS-SCC-WR9 @ 32 AND IF GS-SCC-UNSUPPORTED THROW THEN
+   channel IF GS-SCC-WR2 @ ELSE GS-SCC-REQUEST-MASK GS-SCC-HIGHEST GS-SCC-VECTOR THEN ENDOF
   6 OF channel 2 RECURSE ENDOF
   3 OF channel IF GS-SCC-RR3 ELSE 0 THEN ENDOF 7 OF channel 3 RECURSE ENDOF
   8 OF GS-SCC-UNSUPPORTED THROW ENDOF

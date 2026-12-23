@@ -36,9 +36,10 @@ S" $($romPath.Replace('\','/'))" R/O OPEN-FILE THROW RD-FILE !
 GS-ROM 131072 RD-FILE @ READ-FILE THROW 131072 <> IF -4511 THROW THEN
 RD-FILE @ CLOSE-FILE THROW
 GS-MMU-RESET GS-MMU-COMPAT-CLOCK
+GS-MACHINE-DEVICES-RESET
 $videoSetup
 ['] RD-CLASS GS-ACCESS-CLASS-XT ! ['] RD-TRACE GS-BUS-TRACE-XT !
-['] CPU-POWER-ON CATCH DUP RD-ERROR ! IF 1 RD-REASON ! ELSE $MaxInstructions RD-RUN THEN
+['] CPU-POWER-ON CATCH DUP RD-ERROR ! IF 1 RD-REASON ! ELSE GS-MACHINE-IRQ-SYNC $MaxInstructions RD-RUN THEN
 $TraceEntries RD-REPORT BYE
 "@
 # IF is compile-only in standard Forth: put the generated sequence in one word.
@@ -70,7 +71,8 @@ try {
  $state=[ordered]@{};for($i=0;$i-lt$names.Count;$i++){$state[$names[$i]]=$values[$i]}
  $report=[ordered]@{time=[DateTimeOffset]::Now.ToString('o');romSha256=$romHash;sigmaSha256=$binaryHash
   sourceHashes=$before;fingerprintsMatch=$true;programSha256=$programHash
-  maxInstructions=$MaxInstructions;videoAttached=[bool]$Video;state=$state
+  maxInstructions=$MaxInstructions;videoAttached=[bool]$Video;sccAttached=$true
+  sccPinPolicy='MAME IIgs compatibility: A CTS/DCD asserted, B unasserted; not measured cable levels';state=$state
   reasonLegend='0=instruction limit,1=guest/core exception,2=STP,3=WAI; none proves successful boot'
   log=(Join-Path $work 'stdout.log')}
  $report|ConvertTo-Json -Depth 6|Set-Content (Join-Path $work 'report.json')

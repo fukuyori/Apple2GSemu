@@ -62,4 +62,3 @@ software-IACKをstrict errorで留保する場合、BだけでなくRR2Aのread�
 印刷2-31～33、§2.4.9（PDF50～52ページ）は、WR15で選んだstatusのlatchが同時に閉じること、WR1 external IEが0でもlatch自体は働くこと、CTS/DCDの持続変化に対して二つのReset External/Status commandでlatchを開く手順を説明する。既存モデルの二段階解除を裏付ける。BREAKはlatch中でも両遷移を捕捉する特例があり、一般の端子snapshot処理だけで完全再現したことにはならない。
 
 初期の端子注入は互換環境の方針である。資料だけでは実際のROM01搭載chip revision、実機の無接続端子level、電気的なreset期間の一致を断定できない。今回の作業はROM起動用の論理モデルを対象とし、実機の波形や通信を再現したものとは扱わない。これらを製品の受入条件にする必要が生じた時点で、対象実機・測定方法・担当をレモンと決める。
-

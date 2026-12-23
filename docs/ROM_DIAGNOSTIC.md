@@ -1,12 +1,12 @@
 # ROM初期実行の停止診断
 
-2026-12-18。tque 3175。Monitor/BASIC起動完了とは別の、上限付きheadless実行である。
+2026-12-18、2026-12-23追記。tque 3175／3182。Monitor/BASIC起動完了とは別の、上限付きheadless実行である。
 
 ```powershell
 pwsh -NoProfile -File scripts/trace-rom.ps1 -Rom roms/ROM -Video -MaxInstructions 100000 -TraceEntries 32
 ```
 
-選定したROM01のサイズ・SHA256を検査し、読み取り専用でロードする。`-Video` はlegacy走査・floating busを接続し、windowは作成しない。省略時は従来どおりvideo未接続。ROM・生成コード・ログ・結果JSONはGit登録しない。元ROM、Sigma、src、診断fixtureとrunner、生成コードの実行前後の指紋を照合する。
+選定したROM01のサイズ・SHA256を検査し、読み取り専用でロードする。SCCは機体の明示接続APIで初期化し、IRQをsourceごとにOR集約する。`-Video` はlegacy走査・floating busを接続し、windowは作成しない。省略時はvideo未接続。ROM・生成コード・ログ・結果JSONはGit登録しない。元ROM、Sigma、src、診断fixtureとrunner、生成コードの実行前後の指紋を照合する。
 
 出力は `build/rom-diagnostic/report.json` と `stdout.log`。停止理由は命令上限、guest/core例外、STP、WAIを区別する。guest例外は診断結果として保存し、runner自体の失敗とは区別する。上限到達やWAIを起動成功とは扱わない。
 
@@ -22,7 +22,15 @@ ROMの指紋は [ASSET_VALIDATION.md](ASSET_VALIDATION.md) のROM01と一致。2
 
 最新コードと `-Video` で再実行し、42命令を完了後、`FF:B697` から `00:C039` へのwriteが未接続SCCで `GS-UNMAPPED (-4502)` となった。156 logical cycles、1530 ticks。Aは十進11（0B）、IRQ/NMI/ABORTは0。C015は通過している。
 
-SCCの独立した参照モデルは [SCC.md](SCC.md) へ準備したが、core loaderとROM診断には未接続。Zilog原本のreset/variant照合は新規外部アクセス許可待ちである。初期化成功・Monitor/BASIC起動・OS起動とは扱わない。
+これは2026-12-18時点の結果。SCC接続後の現在の停止点は次節に記録する。
+
+## SCC接続後の再実行（2026-12-23）
+
+Zilogマニュアル複製との照合に基づき、SCCのreset mask、ACKでのIP保持、software-IACK A/B strictを修正した。core loaderへ登録し、MMU reset後の`GS-MACHINE-DEVICES-RESET`と、CPU power-on後の`GS-MACHINE-IRQ-SYNC`でROMへ明示接続した。
+
+上のコマンドで**159命令完了**。失敗命令開始は`FF:B66A`、`E1:C033`へのwriteで`GS-UNMAPPED (-4502)`。A=十進184（B8）、570 logical cycles、4392 ticks、IRQ/NMI/ABORT=0。C033はRTCデータレジスターで、SCCのC038/C039 control初期化を通過した。RTCは次の実装対象であり、Monitor/BASIC・OS起動には至っていない。
+
+reportには`sccAttached=true`と初期端子policyも記録する。A CTS/DCD asserted・B unassertedは指定MAME IIgs参照モデルに合わせた互換方針であり、実機の無接続pin値の測定結果ではない。実行前後のsource・ROM・Sigma・runner・生成コードの指紋は一致した。Sigma SHA256は`46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82`。
 
 ## 診断器の検証
 

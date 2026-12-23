@@ -1,0 +1,185 @@
+# 最新の引き継ぎ：2026-12-23
+
+担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
+
+- SCCの資料照合（3181／3559）を完了。公式URLはHTTP 403、WinSystems公開のZilog UM010901-0601複製を画像・本文で照合。公式ファイルとのbyte同一性を判定する材料は取得できなかった。記録は [SCC_MANUAL_REVIEW.md](SCC_MANUAL_REVIEW.md)。資料commit `058d7b2` はmainへpushしremote一致を確認した。
+- SCCのreset mask、ACK時のIP保持、WR9 reset時D5、software-IACKのA/B strictを修正。core loaderにSCCと機体接続を登録したが自動attachはしない。MMU reset後に `GS-MACHINE-DEVICES-RESET`、CPU power-on後に `GS-MACHINE-IRQ-SYNC`。source IRQはOR集約し、SCCが他の要求を消さない。
+- 端子の初期値はMAME IIgs参照モデルに合わせA CTS/DCD asserted・B unasserted。物理ケーブルの測定値とは扱わない。下流deviceだけ再attachしてchainを循環させない。
+- SCC15765、機体36、MMU566、ROM診断器26、表示更新順181、bus trace28検査成功。CPU独立400ケース、不一致0。使用Sigmaは既存 `build/sigma-release/bin/sigma.exe`、SHA256 `46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82`。Sigmaの再ビルドは行っていない。
+- ROMは159命令完了、失敗命令開始FF:B66A、E1:C033 write、A=B8、570 cycles、4392 ticks、IRQ/NMI/ABORT=0。RTCデータレジスターが次の停止点。Monitor/BASIC・OS起動には至っていない。実行前後の入力指紋は一致。詳細 [ROM_DIAGNOSTIC.md](ROM_DIAGNOSTIC.md)。
+- 次は3107 RTC。3565で通信・epoch・parameter RAMの資料照合を進める。初期時刻の既定値はレモンと決める。時刻注入による決定的試験とP4での永続保存統合は計画済み。
+- レモンの12月23日指示で、タスクごとの検証後commit/pushは許可済み。結果とremote一致をtqueへ記録する。タグ・リリースは別依頼。最新SHAとtask状態はGit/tqueを再読する。
+- 外部アクセスはこのセッションで許可済み。進捗はauto、tque更新はメインのみ。各task開始時に番号・名前・終了予定を示す。30分以上は子taskへ分割し、並行taskは[P]として分担。Queued follow-up inputsは禁止。
+- `roms/`・媒体・取得PDF・生成物はGitへ入れない。元ROMと媒体へ書かない。
+
+---
+
+## 以下は2026-12-18時点の記録
+
+# Apple IIgs 開発引き継ぎ
+
+更新：2026-12-18 19:53 JST／ロク → 次の担当。tque 3184。
+
+## 最初に読むこと
+
+**MMU・互換表示まで実装・検証済み。エミュレータ全体は未完成で、Monitor/BASIC・OS起動は未達。** ROMは42命令後、SCC初期化のC039 writeで停止する。
+
+次の確認は、Zilog公式SCC仕様書の新規外部アクセス許可。レモンには取得して原本照合する案を推奨して確認したが、回答はまだない。直近の「引き継ぎを作成して」はアクセス許可の回答ではない。
+
+以前の「1」は、**命令途中ABORTを後続に回し、初期外部ABORT生成をinactiveとしてROM起動を先行する**という選択。Zilogへのアクセス許可や、途中ABORT実装の完了へ読み替えない。
+
+## 確認時点の環境・Git
+
+| 項目 | 確認内容 |
+| --- | --- |
+| 作業場所 | `D:\home\source\forth\apple2gs`、PowerShell、時刻はJST |
+| branch | `main` |
+| HEAD | `bc81221aa280784d30d0dd8d9cf748003f887019` |
+| origin | `https://github.com/fukuyori/Apple2GSemu.git` |
+| remote | 19:53の`git ls-remote origin refs/heads/main`でHEAD一致 |
+| 作成前の作業ツリー | clean |
+| この依頼の変更 | `docs/HANDOFF.md`新規、READMEへの案内追加。未コミット・未プッシュ |
+
+直近の実装コミットは、`8a0bd7b`（命令内cycle配置）、`535559d`（MMU・shadow・ROM診断）、`bc81221`（互換表示・走査・SCC参照モデル準備）。いずれも前タスクでpushとremote一致を確認済み。この文書作成ではGit公開操作を行っていない。
+
+再開時は必ずGitとtqueを読み直す。番号は振り直される可能性があるため、タイトル・親子関係・依存も確認する。
+
+```powershell
+git status --short
+git log -3 --oneline
+git ls-remote origin refs/heads/main
+tque show 3078
+tque ls -r 3078 --tree
+tque show 3181
+tque show 3182
+```
+
+## 決定済みの対象
+
+- ROM 01、NTSC、高速RAM合計4 MiBの論理モデル（00〜3F）。E0/E1のslow RAM 128 KiBとDOC RAM 64 KiBは独立する。
+- 目標はSystem 6.0.1候補の実行時版確認、デスクトップ・ファイル操作・Synth Lab。OS用ブロック機器を先行、内蔵相当mono、最終目標は等速10分継続。
+- 物理serial、AppleTalk、外部MIDI、拡張カード全般等は初期対象外。ただしROM起動に必要な内蔵SCCの制御・IRQまで省略してよいという意味ではない。
+- 途中ABORTはtque 3165でROM起動後へ延期。既存の境界ABORT APIを削除しない。一律のregister snapshot復元はlate例外に対応できないため採用していない。
+
+正本は [SPECIFICATION.md](SPECIFICATION.md)、計画は [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)。
+
+## 実装済みと未達
+
+| 範囲 | 現在 |
+| --- | --- |
+| CPU | 全256 handler、E/M/X、算術、stack、割込み入口等を実装。独立400ケースで状態・指定RAM・総cycle・有効転送位置を照合 |
+| バス・時計 | 24bit read/write別map、診断hook、event、refresh/slow同期の互換時計。ROM01実機の全電気位相を確認したものではない |
+| MMU | RAMRD/RAMWRT、ALTZP、80STORE、LC、State、slot latch、shadow、NEWVIDEOのaux変換、速度/motor、vector pullを実装 |
+| 互換表示 | 40/80桁文字、LoRes/DLoRes、HGR/DHGR、MIXED、PAGE2、色、走査、floating bus、cache/static処理省略 |
+| Sigma出力 | opt-in window adapter。送信とpaint待機を分離。合成画像のnative window出力とframebuffer目視済み |
+| SCC | `src/scc.fs`の制御・IRQ参照モデルと独立試験を準備。**core loader・ROM診断には未接続**。原本reset/variant照合待ち |
+| 未実装・未検証 | ADB、RTC/battery RAM、DOC/音声IRQ、媒体・OS、主ループ、実操作、継続動作、保存復元、配布 |
+
+MouseText実字形、Mega II文字ROMとの一致、SHR、PAL、composite精密再現、特定RAMカードのghost aliasは実装済み範囲へ含めない。SHR経路はlegacyの値で迂回せず明示未対応となる。
+
+P1の親タスクは未完了。子タスク完了によりauto表示が満杯でも、全精度の達成とは扱わない。レモンの選択により残課題を保持したままP2へ進んでいる。
+
+## ROMの停止点と訂正事項
+
+```powershell
+pwsh -NoProfile -File scripts/trace-rom.ps1 -Rom roms/ROM -Video -MaxInstructions 100000 -TraceEntries 32
+```
+
+19:46の最新実行：42命令完了、失敗命令開始`FF:B697`、`00:C039`へwrite、A=十進11（0B）。156 logical cycles、1530 ticks、IRQ/NMI/ABORT=0、例外`GS-UNMAPPED (-4502)`。ログは`build/rom-diagnostic/report.json`と`stdout.log`。`-Video`はheadless走査接続でありwindowを作成しない。runner終了0でもguest例外の診断結果になり得るため、`state.reason/error`を読む。
+
+初回はC015で停止したが、下位7bitへIIe由来のfloating値を加える誤りがあった。Hardware Reference第2版p74に従いIIgs statusを0/80へ訂正し、現在は通過する。「C015にはfloating bus接続が必要」という旧説明を再利用しない。詳細 [ROM_DIAGNOSTIC.md](ROM_DIAGNOSTIC.md)。
+
+## 次の作業
+
+1. Zilog公式 `https://www.zilog.com/docs/serial/scc_escc_um.pdf` の取得可否を確認する。新規domainのため未取得・未閲覧。GitHubからリンクされていることだけで許可済みとは解釈していない。
+2. 許可されたら、原本の版とSCC/ESCC variant、reset mask、RR/WR・ACK/IP/REQUESTS/IUSの契約を [SCC_BOOT_REFERENCE.md](SCC_BOOT_REFERENCE.md)、[SCC.md](SCC.md)、`src/scc.fs`と照合する。未確定値を推測で埋めない。
+3. SCC単独試験後、loaderと診断への明示接続を実装する。現`tests/scc.fs`は`src/scc.fs`を自分でINCLUDEするため、core loaderに追加する場合は二重ロードを避ける。
+4. `GS-SCC-ATTACH`のdevice chain、初期端子policy、CPU IRQ集約を確認し、ROM診断を再実行する。SCCはCPU IRQを直接上書きしない。設定registerの保持と、未実装の通信・BRG時刻進行を混同しない。
+5. 次の停止をPC/IO/IRQ/時刻で特定し、ADB・RTC・DOC IRQ・主ループを依存に沿って進める。ゼロ値や常時readyで起動停止を隠さない。
+
+取得しない方針をレモンが選んだ場合は、参照モデルの制限を残すことを明記して実施範囲を決める。現時点ではその選択も未回答。
+
+### 主なtque
+
+| ID | 状態・意味 |
+| --- | --- |
+| 3078 | Apple2GS、親121 ForthSigma |
+| 3092 / 3140 / 3145 / 3150 | P1全精度の残課題。未完了を保持 |
+| 3093 | P2 ROM起動。未完了、現依存は検証・速度測定済み3103 |
+| 3104 / 3105 | MMU／互換表示。今回の範囲を検証・push・記録して完了 |
+| 3181 / 3182 | SCC資料照合／実装。参照モデル準備済み、原本照合と接続は未完了 |
+| 3106 / 3107 / 3108 | ADB／RTC／主ループ。未完了 |
+| 3109 | Monitor・BASIC起動。ADB/RTC/主ループ/3121等に依存 |
+| 3120 / 3121 | DOC／Sound GLU・IRQ。未完了、ROM起動の依存に含む |
+| 3165 | 途中ABORT。ROM起動3109の後 |
+| 3184 | この引き継ぎ文書。Git公開を含めない |
+
+## 実行環境と再検証
+
+性能比較には`build/sigma-release/bin/sigma.exe`を使用した。Sigma 0.15.3、元ソース`77fd3a7`、Zig 0.17.1の`-Doptimize=fast`。SHA256は`46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82`。通常PATH上の`sigma`と同一とは限らない。
+
+生成物がなければ [SIGMA_RELEASE_VALIDATION.md](SIGMA_RELEASE_VALIDATION.md) と`scripts/build-sigma-test.ps1`を読む。既存参照repoを変更せず、出力とcacheをこのworkspaceのbuild/tmpへ置く。
+
+```powershell
+# 以下はrepo rootのPowerShellで実行する。
+$sigmaExe = '.\build\sigma-release\bin\sigma.exe'
+pwsh -NoProfile -File scripts/test-scc.ps1 -Sigma $sigmaExe
+pwsh -NoProfile -File scripts/test-mmu.ps1 -Sigma $sigmaExe
+pwsh -NoProfile -File scripts/test-video-order.ps1 -Sigma $sigmaExe
+pwsh -NoProfile -File scripts/test-video-static.ps1 -Sigma $sigmaExe
+pwsh -NoProfile -File scripts/test-cpu-cycles.ps1 -Sigma $sigmaExe
+```
+
+最終実装時のメイン再実行結果。引き継ぎ文書作成のために全試験を再実行したわけではない。
+
+| 検査 | 成功数 |
+| --- | ---: |
+| CPU semantics／算術／最適化回帰 | 4211／1168576／1310767 |
+| 外部命令・有効転送位置 | 400 cases、不一致0 |
+| MMU／shadow／バス拡張／診断器 | 566／395149／99／26 |
+| 互換時計／時計最適化／位相 | 52／262965／34 |
+| renderer／走査／更新順 | 323076／50958／181 |
+| 画像cache／static frame | 7311592／2915044 |
+| window adapter／実renderer結合 | 26／10 |
+| SCC参照モデル | 12924 |
+
+各runnerは`scripts/test-*.ps1`。windowの2試験は有限表示後に閉じる。`build/video-demo.png`は合成画像でありROM画面ではない。
+
+### 性能の解釈
+
+同一最適化Sigma、warmup除外後5試行、source指紋を検査。算術負荷の結果：
+
+| 条件 | 中央値 / 最小 logical cycles/s |
+| --- | --- |
+| P1基礎バス、MMUなし | 3.246M / 3.241M |
+| MMUあり、video未接続 | 2.963M / 2.928M |
+| MMU＋headless走査、静止画主体 | 2.862M / 2.831M |
+
+最後のモデル仮想時間比は中央値1.098、最小1.087。全5試行で固定280万を通過したが、window送信・音声・OS・動画負荷を含む総合等速ではない。static処理省略が効く測定である。
+
+```powershell
+pwsh -NoProfile -File scripts/measure-compat-cpu.ps1 -Program tests/perf/video-cpu.fs -ReportName video-cpu-after-static
+```
+
+性能測定中は他の試験を止め、src・fixture・runnerを編集しない。資料は [VIDEO.md](VIDEO.md)。ローカルreportは`build/video-cpu-after-static.json`、`video-disabled-mmu-performance.json`、`video-bus-disabled-performance.json`。
+
+## 実装を触るときの注意
+
+- `src/apple2gs.fs`はGS vocabularyのcore loader。MMU・走査をロードしても自動で有効化せず、window adapterとSCCはロードしない。
+- MMUは`GS-MMU-RESET`、時計は`GS-MMU-COMPAT-CLOCK`、videoは`GS-VIDEO-TIMING-RESET GS-VIDEO-ATTACH`で接続する。`GS-BUS-RESET`はROMをFFで埋めるため、ROMロード後には呼ばない。
+- 同一tickはfetch確定→RAM/設定変更。shadowは1論理cycleのままraw slow RAMへ反映し、再帰的なbus writeで二重tickしない。
+- raw RAM/fontの診断書換え後は`GS-VIDEO-INVALIDATE`。MMU状態やmapの直接変更後は`GS-MMU-UPDATE`。PEEK/POKEに時刻や表示副作用を持たせない。
+- 各deviceのATTACHはchainを作る。別deviceが上位に接続された後、下位deviceだけを再attachして循環させない。MMU reset後の再配線はmachine側の責務。
+- 互換時計・latch・resetの参照モデルと一次資料確定事項を区別する。未接続・未対応のstrict errorを成功応答へ置換しない。
+
+## 運用・データ保護
+
+担当名はロク、利用者はレモン。自然な日本語で簡潔に説明する。開始時はtque番号・名前・終了予定、長時間作業は子タスクへ分割し、並行名を`[P]`にする。tque更新・完了はメインのみ、progressはauto。Queued follow-up inputsは使用しない。
+
+最新のAGENTS指示に従い、Git操作はその依頼内の明示指示を確認する。この引き継ぎ依頼は文書作成のみとして未コミットで渡す。タグ・リリースは別途明示依頼が必要。ビルド・リリースを進言する前にも現在状態を確認する。
+
+ROMは`roms/ROM`、131072 bytes、SHA256 `34CD454C6201BFD26839D6ACE2FF6B1231E09D6279E49B4890311756DC3825FB`。ROM/OS/ゲームをGitへ入れない。`roms/`、`disks/`、`demos/`、`build/`、`tmp/`は除外済み。媒体原本へ書かず別保存。媒体名だけでOS版や起動可否を断定しない。
+
+指定済み参照先は`D:\home\source\forth\apple2e`、`D:\home\source\zig\forthz`、既確認のApple/WDC資料。参照repoは読み取りのみ。GitHub、AppData、`.config`はアクセス可能。その他のrepo外ファイル・新規外部参照は最新の許可範囲を確認する。Zilog原本は未許可のまま。
+
+font/rendererに取り込んだMIT表示は`licenses/apple2e-MIT.txt`、`licenses/a2rs-MIT.txt`へ保持済み。私有データ共有が必要なら指定の`C:\Users\n_fuk\Dropbox\.agent`を使用する。配布用2種script、`-Sign`＋`CODESIGN_CERT`署名、版更新対象一覧は後続タスクと [version-update-checklist.md](version-update-checklist.md) で管理する。

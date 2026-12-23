@@ -52,3 +52,10 @@ MMU547、shadow395149、バス拡張99、ROM診断器26検査が成功した。�
 renderer323076、走査50958、更新順181、cache7311592、static2915044、Sigma表示26、実renderer→window結合10検査が成功。合成画像のframebufferも目視した。既存CPU/bus/clock/MMU/shadow/外部400件を再実行成功。headless走査結合は算術中央値2.862M・最小2.831M、モデル仮想時間比の最小1.087で固定基準を通過。静止画主体の結果であり、window送信・音声・OSの総合等速ではない。詳細 [VIDEO.md](VIDEO.md)。
 
 ROM再実行は42命令後FF:B697→C039 writeでSCC未接続停止。SCC参照モデルは独立12924検査成功だがloader/ROMへ未接続、Zilog原本のreset/variantは外部アクセス許可待ち。ROM起動、SHR、MouseText実字形、入力・音声・OS操作、継続動作は未検証または未実装。
+
+
+## P2 SCC制御・IRQ接続：2026-12-23
+
+Zilog UM010901-0601の公開複製とreset表・IP/IUSを照合し、reset mask、ACKでのIP保持、software-IACK A/Bのstrict境界を訂正した。SCC15765、機体接続36、MMU566、ROM診断器26、表示更新順181、bus trace28検査成功。固定revisionのCPU独立400ケースは状態・指定RAM・総cycle・有効転送位置の不一致0。同一の最適化済みSigma SHA256 `46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82` を使用した。
+
+ROMは159命令まで進み、FF:B66AからE1:C033へのRTC writeで停止した。570 cycles、4392 ticks、IRQ/NMI/ABORT=0、入力指紋は実行前後一致。Monitor/BASIC・OS起動には至っていない。新しい性能測定はこの機能変更の受入に含めず、以前の速度値をSCC接続後の測定値とは説明しない。詳細は [SCC.md](SCC.md)、[ROM_DIAGNOSTIC.md](ROM_DIAGNOSTIC.md)。
