@@ -1,0 +1,216 @@
+\ Independent hand-derived M50740 vectors. See docs/M50740_REFERENCE.md.
+\ Binary overflow uses signed integer range, not the interpreter's bit formula.
+\ Decimal cases use decimal integers; undefined N/V/Z are intentionally ignored.
+INCLUDE src/apple2gs.fs ALSO GS DEFINITIONS DECIMAL
+INCLUDE src/mcu/cpu.fs
+CREATE MT-RAM 8192 ALLOT
+VARIABLE MT-CHECKS VARIABLE MT-CASE VARIABLE MT-ACK VARIABLE MT-ACKS
+: MT-R ( address -- byte ) 8191 AND MT-RAM + C@ ;
+: MT-W ( byte address -- ) 8191 AND MT-RAM + C! ;
+: MT= ( actual expected -- )
+ 2DUP <> IF ." MCU assertion case=" MT-CASE @ . ." actual/expected=" SWAP . . CR -4630 THROW THEN
+ 2DROP 1 MT-CHECKS +! ;
+: MT-ACK! ( bit -- ) DUP MT-ACK ! 1 MT-ACKS +!
+ GS-MCU-IRQS @ SWAP INVERT AND GS-MCU-IRQS ! ;
+: MT-INIT ( -- )
+ MT-RAM 8192 ERASE ['] MT-R GS-MCU-READ-XT ! ['] MT-W GS-MCU-WRITE-XT !
+ ['] MT-ACK! GS-MCU-INTERRUPT-XT ! 0 MT-ACK ! 0 MT-ACKS !
+ 0 8190 MT-W 4 8191 MT-W MCU-POWER-ON
+ 63 GS-MCU-S ! 0 GS-MCU-CYCLES ! ;
+: MT-I2 ( opcode operand -- ) 1025 MT-W 1024 MT-W 1024 GS-MCU-PC ! MCU-STEP ;
+: MT-I3 ( opcode low high -- ) 1026 MT-W MT-I2 ;
+: MT-CYC ( expected -- ) GS-MCU-LAST-CYCLES @ SWAP MT= ;
+: MT-SIGNED ( byte -- n ) DUP 128 >= IF 256 - THEN ;
+: MT-BCD ( n -- byte ) 10 /MOD 16 * + ;
+: MT-RESET
+ 1 MT-CASE ! MT-INIT GS-MCU-PC @ 1024 MT= GS-MCU-P @ 4 AND 4 MT=
+ 90 8193 MT-W 1 MT-R 90 MT= 165 1 MT-W 8193 MT-R 165 MT=
+ 66 1024 MT-W MCU-STEP GS-MCU-STOP @ 0<> TRUE MT= 2 MT-CYC
+ MCU-POWER-ON GS-MCU-STOP @ 0 MT= GS-MCU-PC @ 1024 MT= ;
+: MT-STACK
+ 2 MT-CASE ! MT-INIT 165 GS-MCU-A ! 72 0 MT-I2
+ 63 MT-R 165 MT= 319 MT-R 0 MT= GS-MCU-S @ 62 MT= 3 MT-CYC
+ 0 GS-MCU-A ! 104 0 MT-I2 GS-MCU-A @ 165 MT= GS-MCU-S @ 63 MT= 4 MT-CYC
+ 0 GS-MCU-S ! 90 GS-MCU-A ! 72 0 MT-I2 GS-MCU-S @ 255 MT= 0 MT-R 90 MT=
+ 104 0 MT-I2 GS-MCU-A @ 90 MT= GS-MCU-S @ 0 MT= ;
+: MT-CALLS
+ 3 MT-CASE ! MT-INIT 32 0 6 MT-I3 GS-MCU-PC @ 1536 MT= 6 MT-CYC
+ 63 MT-R 4 MT= 62 MT-R 2 MT= 96 1536 MT-W MCU-STEP GS-MCU-PC @ 1027 MT= 6 MT-CYC
+ MT-INIT 34 80 MT-I2 GS-MCU-PC @ 8016 MT= 5 MT-CYC
+ 96 8016 MT-W MCU-STEP GS-MCU-PC @ 1026 MT=
+ MT-INIT 0 255 MT-W 6 0 MT-W 2 255 MT-I2 GS-MCU-PC @ 1536 MT= 7 MT-CYC
+ 96 1536 MT-W MCU-STEP GS-MCU-PC @ 1026 MT= ;
+: MT-BRANCHES
+ 4 MT-CASE ! MT-INIT 0 GS-MCU-P ! 208 126 MT-I2 GS-MCU-PC @ 1152 MT= 4 MT-CYC
+ 2 GS-MCU-P ! 208 126 MT-I2 GS-MCU-PC @ 1026 MT= 2 MT-CYC
+ 0 GS-MCU-P ! 208 254 MT-I2 GS-MCU-PC @ 1024 MT= 4 MT-CYC
+ 208 1278 MT-W 2 1279 MT-W 1278 GS-MCU-PC ! MCU-STEP GS-MCU-PC @ 1282 MT= 4 MT-CYC
+ 128 254 MT-I2 GS-MCU-PC @ 1024 MT= 4 MT-CYC ;
+: MT-T-MODE
+ 5 MT-CASE ! MT-INIT 90 GS-MCU-A ! 80 GS-MCU-X !
+ 50 0 MT-I2 GS-MCU-P @ 32 AND 32 MT=
+ 169 127 MT-I2 80 MT-R 127 MT= GS-MCU-A @ 90 MT= 4 MT-CYC
+ 105 1 MT-I2 80 MT-R 128 MT= GS-MCU-A @ 90 MT= GS-MCU-P @ 32 AND 32 MT= 5 MT-CYC
+ 201 128 MT-I2 80 MT-R 128 MT= GS-MCU-P @ 3 AND 3 MT= 3 MT-CYC
+ 18 0 MT-I2 GS-MCU-P @ 32 AND 0 MT=
+ 169 5 MT-I2 GS-MCU-A @ 5 MT= 80 MT-R 128 MT= 2 MT-CYC
+ 194 0 MT-I2 GS-MCU-SLOW @ 0<> TRUE MT= GS-MCU-WAIT @ 0 MT= 2 MT-CYC
+ 226 0 MT-I2 GS-MCU-SLOW @ 0 MT= GS-MCU-WAIT @ 0 MT= 2 MT-CYC ;
+: MT-STATUS-RESTORE
+ 13 MT-CASE ! MT-INIT 40 GS-MCU-P ! 8 0 MT-I2 63 MT-R 56 MT= 3 MT-CYC
+ 0 GS-MCU-P ! 40 0 MT-I2 GS-MCU-P @ 56 MT= 4 MT-CYC
+ 63 GS-MCU-S ! 0 63 MT-W 40 0 MT-I2 GS-MCU-P @ 32 AND 0 MT=
+ MT-INIT 0 8188 MT-W 6 8189 MT-W 0 GS-MCU-P ! 31 GS-MCU-IRQS ! MCU-STEP
+ MT-ACK @ 16 MT= GS-MCU-IRQS @ 15 MT= GS-MCU-PC @ 1536 MT=
+ MT-INIT 31 GS-MCU-IRQS ! 234 0 MT-I2 MT-ACKS @ 0 MT= GS-MCU-PC @ 1025 MT= ;
+: MT-BIT-FAMILY { | mask opcode -- }
+ 6 MT-CASE ! MT-INIT
+ 8 0 DO
+  1 I LSHIFT TO mask I 32 * 11 + TO opcode
+  0 GS-MCU-A ! 77 GS-MCU-P ! opcode 0 MT-I2 GS-MCU-A @ mask MT= GS-MCU-P @ 77 MT= 2 MT-CYC
+  opcode 16 + 0 MT-I2 GS-MCU-A @ 0 MT= GS-MCU-P @ 77 MT=
+  0 80 MT-W opcode 4 + 80 MT-I2 80 MT-R mask MT= 5 MT-CYC
+  opcode 20 + 80 MT-I2 80 MT-R 0 MT= 5 MT-CYC
+  mask GS-MCU-A ! I 32 * 3 + 2 MT-I2 GS-MCU-PC @ 1028 MT= 6 MT-CYC
+  I 32 * 19 + 2 MT-I2 GS-MCU-PC @ 1026 MT= 4 MT-CYC
+ LOOP ;
+: MT-EXTENSIONS
+ 7 MT-CASE ! MT-INIT 60 165 80 MT-I3 80 MT-R 165 MT= 4 MT-CYC
+ 68 80 MT-I2 80 MT-R 90 MT= 5 MT-CYC
+ 77 GS-MCU-P ! 130 80 MT-I2 80 MT-R 165 MT= GS-MCU-P @ 77 MT= 8 MT-CYC
+ 100 80 MT-I2 GS-MCU-P @ 130 AND 128 MT= 3 MT-CYC ;
+CREATE MT-VECTORS 8180 , 8182 , 8184 , 8186 , 8188 ,
+: MT-INTERRUPTS { | bit vector -- }
+ 8 MT-CASE ! MT-INIT 0 8180 MT-W 6 8181 MT-W 0 8188 MT-W 7 8189 MT-W
+ 44 GS-MCU-P ! 16 GS-MCU-IRQS ! 0 0 MT-I2
+ GS-MCU-PC @ 1536 MT= 63 MT-R 4 MT= 62 MT-R 2 MT= 61 MT-R 60 MT= 7 MT-CYC
+ MT-ACKS @ 0 MT= GS-MCU-P @ 40 AND 40 MT=
+ 64 1536 MT-W MCU-STEP GS-MCU-PC @ 1026 MT= GS-MCU-P @ 40 AND 40 MT= 6 MT-CYC
+ 5 0 DO
+  MT-INIT 1 I LSHIFT TO bit MT-VECTORS I CELLS + @ TO vector
+  0 vector MT-W 6 vector 1+ MT-W
+  56 GS-MCU-P ! 1024 GS-MCU-PC ! bit GS-MCU-IRQS ! MCU-STEP
+  GS-MCU-PC @ 1536 MT= MT-ACK @ bit MT= MT-ACKS @ 1 MT=
+  61 MT-R 40 MT= GS-MCU-P @ 40 AND 40 MT= 7 MT-CYC
+ LOOP ;
+\ Absolute/zp/indexed stores take one cycle more than corresponding read table.
+: MT-STORES
+ 9 MT-CASE ! MT-INIT 90 GS-MCU-A ! 133 80 MT-I2 80 MT-R 90 MT= 4 MT-CYC
+ 141 0 6 MT-I3 1536 MT-R 90 MT= 5 MT-CYC
+ 1 GS-MCU-X ! 157 255 5 MT-I3 1536 MT-R 90 MT= 6 MT-CYC
+ 2 GS-MCU-Y ! 153 254 5 MT-I3 1536 MT-R 90 MT= 6 MT-CYC ;
+\ Explicit register deltas complement the cycle audit: equal-cycle dispatch
+\ mistakes must not turn DEX/NOP into accumulator DEC/INC. Entire RAM is stable.
+CREATE MT-RAM-BEFORE 8192 ALLOT
+: MT-REG-CASE { opcode a x y s p ea ex ey es ep -- }
+ opcode 2000 + MT-CASE ! MT-INIT
+ a GS-MCU-A ! x GS-MCU-X ! y GS-MCU-Y ! s GS-MCU-S ! p GS-MCU-P !
+ 165 80 MT-W 90 1536 MT-W opcode 1024 MT-W 1024 GS-MCU-PC !
+ MT-RAM MT-RAM-BEFORE 8192 MOVE MCU-STEP
+ GS-MCU-A @ ea MT= GS-MCU-X @ ex MT= GS-MCU-Y @ ey MT=
+ GS-MCU-S @ es MT= GS-MCU-P @ ep MT= GS-MCU-PC @ 1025 MT= 2 MT-CYC
+ MT-RAM 8192 MT-RAM-BEFORE 8192 COMPARE 0 MT= ;
+: MT-REGISTER-DELTAS
+ \ P=$7D preserves T,D,I,V,C,B; only N/Z change where specified.
+ 202 90 1 51 63 125   90 0 51 63 127 MT-REG-CASE
+ 202 90 0 51 63 125   90 255 51 63 253 MT-REG-CASE
+ 232 90 255 51 63 125 90 0 51 63 127 MT-REG-CASE
+ 232 90 127 51 63 125 90 128 51 63 253 MT-REG-CASE
+ 136 90 80 1 63 125   90 80 0 63 127 MT-REG-CASE
+ 136 90 80 0 63 125   90 80 255 63 253 MT-REG-CASE
+ 200 90 80 255 63 125 90 80 0 63 127 MT-REG-CASE
+ 200 90 80 127 63 125 90 80 128 63 253 MT-REG-CASE
+ 234 90 80 51 63 255  90 80 51 63 255 MT-REG-CASE
+ 234 255 0 128 0 0    255 0 128 0 0 MT-REG-CASE
+ 58 255 80 51 63 125  0 80 51 63 127 MT-REG-CASE
+ 58 127 80 51 63 125  128 80 51 63 253 MT-REG-CASE
+ 26 0 80 51 63 125    255 80 51 63 253 MT-REG-CASE
+ 26 1 80 51 63 125    0 80 51 63 127 MT-REG-CASE
+ \ Accumulator ASL/ROL/LSR/ROR with carry-in and carry-out distinguished.
+ 10 129 80 51 63 125  2 80 51 63 125 MT-REG-CASE
+ 42 129 80 51 63 125  3 80 51 63 125 MT-REG-CASE
+ 74 129 80 51 63 125  64 80 51 63 125 MT-REG-CASE
+ 106 129 80 51 63 125 192 80 51 63 253 MT-REG-CASE
+ 10 128 80 51 63 125  0 80 51 63 127 MT-REG-CASE
+ 42 0 80 51 63 124    0 80 51 63 126 MT-REG-CASE
+ 74 1 80 51 63 125    0 80 51 63 127 MT-REG-CASE
+ 106 1 80 51 63 124   0 80 51 63 127 MT-REG-CASE
+ \ TAX/TAY/TXA/TYA/TSX set N/Z; TXS preserves every status bit.
+ 170 0 80 51 63 253   0 0 51 63 127 MT-REG-CASE
+ 168 128 80 51 63 125 128 80 128 63 253 MT-REG-CASE
+ 138 90 0 51 63 253   0 0 51 63 127 MT-REG-CASE
+ 152 90 80 128 63 125 128 80 128 63 253 MT-REG-CASE
+ 186 90 80 51 0 253   90 0 51 0 127 MT-REG-CASE
+ 154 90 128 51 63 255 90 128 51 128 255 MT-REG-CASE ;
+CREATE MT-ILLEGAL
+ 4 C, 12 C, 20 C, 28 C, 52 C, 82 C, 84 C, 90 C, 92 C, 98 C, 114 C, 116 C, 122 C,
+ 124 C, 137 C, 146 C, 156 C, 158 C, 210 C, 212 C, 218 C, 220 C, 242 C, 244 C, 250 C, 252 C,
+: MT-BAD-JMP 108 255 5 MT-I3 ;
+: MT-STRICT
+ 10 MT-CASE ! 26 0 DO MT-INIT MT-ILLEGAL I + C@ 1024 MT-W
+  1024 GS-MCU-PC ! ['] MCU-STEP CATCH GS-MCU-ILLEGAL MT= LOOP
+ MT-INIT ['] MT-BAD-JMP CATCH GS-MCU-ILLEGAL MT= ;
+\ Hand-entered opcode/cycle audit from the M50740-specific instruction table.
+\ Initial P=$14, A/X/Y/operand bytes=0. Thus BBS not taken, BBC taken.
+\ 255 marks a strict unsupported encoding; no expected table comes from cpu.fs.
+CREATE MT-OPCODE-CYCLES
+ 7 C, 6 C, 7 C, 4 C, 255 C, 3 C, 5 C, 5 C, 3 C, 2 C, 2 C, 2 C, 255 C, 4 C, 6 C, 5 C,
+ 4 C, 6 C, 2 C, 6 C, 255 C, 4 C, 6 C, 7 C, 2 C, 5 C, 2 C, 2 C, 255 C, 5 C, 7 C, 5 C,
+ 6 C, 6 C, 5 C, 4 C, 3 C, 3 C, 5 C, 5 C, 4 C, 2 C, 2 C, 2 C, 4 C, 4 C, 6 C, 5 C,
+ 2 C, 6 C, 2 C, 6 C, 255 C, 4 C, 6 C, 7 C, 2 C, 5 C, 2 C, 2 C, 4 C, 5 C, 7 C, 5 C,
+ 6 C, 6 C, 2 C, 4 C, 5 C, 3 C, 5 C, 5 C, 3 C, 2 C, 2 C, 2 C, 3 C, 4 C, 6 C, 5 C,
+ 4 C, 6 C, 255 C, 6 C, 255 C, 4 C, 6 C, 7 C, 2 C, 5 C, 255 C, 2 C, 255 C, 5 C, 7 C, 5 C,
+ 6 C, 6 C, 255 C, 4 C, 3 C, 3 C, 5 C, 5 C, 4 C, 2 C, 2 C, 2 C, 5 C, 4 C, 6 C, 5 C,
+ 2 C, 6 C, 255 C, 6 C, 255 C, 4 C, 6 C, 7 C, 2 C, 5 C, 255 C, 2 C, 255 C, 5 C, 7 C, 5 C,
+ 4 C, 7 C, 8 C, 4 C, 4 C, 4 C, 4 C, 5 C, 2 C, 255 C, 2 C, 2 C, 5 C, 5 C, 5 C, 5 C,
+ 4 C, 7 C, 255 C, 6 C, 5 C, 5 C, 5 C, 7 C, 2 C, 6 C, 2 C, 2 C, 255 C, 6 C, 255 C, 5 C,
+ 2 C, 6 C, 2 C, 4 C, 3 C, 3 C, 3 C, 5 C, 2 C, 2 C, 2 C, 2 C, 4 C, 4 C, 4 C, 5 C,
+ 2 C, 6 C, 4 C, 6 C, 4 C, 4 C, 4 C, 7 C, 2 C, 5 C, 2 C, 2 C, 5 C, 5 C, 5 C, 5 C,
+ 2 C, 6 C, 2 C, 4 C, 3 C, 3 C, 5 C, 5 C, 2 C, 2 C, 2 C, 2 C, 4 C, 4 C, 6 C, 5 C,
+ 4 C, 6 C, 255 C, 6 C, 255 C, 4 C, 6 C, 7 C, 2 C, 5 C, 255 C, 2 C, 255 C, 5 C, 7 C, 5 C,
+ 2 C, 6 C, 2 C, 4 C, 3 C, 3 C, 5 C, 5 C, 2 C, 2 C, 2 C, 2 C, 4 C, 4 C, 6 C, 5 C,
+ 2 C, 6 C, 255 C, 6 C, 255 C, 4 C, 6 C, 7 C, 2 C, 5 C, 255 C, 2 C, 255 C, 5 C, 7 C, 5 C,
+: MT-OPCODE-AUDIT { | expected err -- }
+ 256 0 DO I 1000 + MT-CASE ! MT-INIT I 1024 MT-W 1024 GS-MCU-PC !
+  MT-OPCODE-CYCLES I + C@ TO expected ['] MCU-STEP CATCH TO err
+  expected 255 = IF err GS-MCU-ILLEGAL MT= ELSE err 0 MT= expected MT-CYC THEN
+  DEPTH 0 MT=
+ LOOP ;
+: MT-ALU-CASE { a operand carry subtract tmode | raw signed-result result flags expected -- }
+ 1024 GS-MCU-PC ! a GS-MCU-A ! 80 GS-MCU-X ! a 80 MT-W
+ carry 16 OR tmode IF 32 OR THEN GS-MCU-P !
+ subtract IF 233 ELSE 105 THEN 1024 MT-W operand 1025 MT-W
+ subtract IF a operand - carry + 1- ELSE a operand + carry + THEN TO raw
+ subtract IF a MT-SIGNED operand MT-SIGNED - carry + 1-
+ ELSE a MT-SIGNED operand MT-SIGNED + carry + THEN TO signed-result
+ raw 256 MOD 256 + 256 MOD TO result
+ subtract IF raw 0>= ELSE raw 255 > THEN IF 1 ELSE 0 THEN TO flags
+ result 0= IF flags 2 OR TO flags THEN result 128 >= IF flags 128 OR TO flags THEN
+ signed-result -128 < signed-result 127 > OR IF flags 64 OR TO flags THEN
+ MCU-STEP tmode IF 80 MT-R ELSE GS-MCU-A @ THEN result MT=
+ GS-MCU-P @ 195 AND flags MT= GS-MCU-LAST-CYCLES @ tmode IF 5 ELSE 2 THEN MT=
+ tmode IF GS-MCU-A @ a MT= THEN ;
+: MT-BINARY { | a operand carry subtract tmode -- }
+ 11 MT-CASE ! MT-INIT
+ 2 0 DO I TO tmode 2 0 DO I TO subtract 2 0 DO I TO carry
+  256 0 DO I TO a 256 0 DO I TO operand a operand carry subtract tmode MT-ALU-CASE LOOP LOOP
+ LOOP LOOP LOOP ;
+: MT-DECIMAL-CASE { a b carry subtract tmode | raw expected c -- }
+ subtract IF a b - carry + 1- ELSE a b + carry + THEN TO raw
+ subtract IF raw 0>= ELSE raw 99 > THEN IF 1 ELSE 0 THEN TO c
+ raw 100 MOD 100 + 100 MOD MT-BCD TO expected
+ 1024 GS-MCU-PC ! a MT-BCD GS-MCU-A ! 80 GS-MCU-X ! a MT-BCD 80 MT-W
+ carry 24 OR tmode IF 32 OR THEN GS-MCU-P !
+ subtract IF 233 ELSE 105 THEN 1024 MT-W b MT-BCD 1025 MT-W MCU-STEP
+ tmode IF 80 MT-R ELSE GS-MCU-A @ THEN expected MT= GS-MCU-P @ 1 AND c MT=
+ GS-MCU-LAST-CYCLES @ tmode IF 5 ELSE 2 THEN MT= ;
+: MT-DECIMAL { | a b c sub t -- }
+ 12 MT-CASE ! MT-INIT
+ 2 0 DO I TO t 2 0 DO I TO sub 2 0 DO I TO c
+  100 0 DO I TO a 100 0 DO I TO b a b c sub t MT-DECIMAL-CASE LOOP LOOP
+ LOOP LOOP LOOP ;
+: MT-RUN
+ MT-RESET MT-STACK MT-CALLS MT-BRANCHES MT-T-MODE MT-STATUS-RESTORE MT-BIT-FAMILY MT-EXTENSIONS
+ MT-INTERRUPTS MT-STORES MT-REGISTER-DELTAS MT-STRICT MT-OPCODE-AUDIT MT-BINARY MT-DECIMAL
+ DEPTH 0 MT= ." MCU-CPU-CHECKS " MT-CHECKS @ . CR ." MCU-CPU-PASS" CR ;
+MT-RUN BYE
