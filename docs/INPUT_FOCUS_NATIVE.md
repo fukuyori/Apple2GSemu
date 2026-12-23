@@ -1,5 +1,15 @@
 # Native focus境界の受入
 
+## 18:42 最小化時の入力解放に成功
+
+3731をレモンの開始指示後、e7bffceの試験コードで実行しINPUT-FOCUS-LOSS-NATIVE-PASSを確認した。PID22296/HWND13374208、最小化前はGUI/Alt held=true、REG2FCFF、raw/host leftbutton1、capture=true。最小化後は実foreground=other、nativeFocus=false、capture=false、IsIconic=true。physical左buttonの補助観測は最小化前後ともdown=trueで、その間にnative/host側button0とkeyboard release、REG2FFFF/modifier0、pointer baseline無効を検査した。window存在を保ち、待機中に置いた短A tapもfocus境界で破棄された。focusとcapture喪失の個別順序はこの観測区間では区別しない。全入力指紋一致、専用child/window終了、sink生成なし。証跡`build/input-focus-native-1842/`。
+
+次の3732は上記に`-RestoreAfterMinimize`を加える。解放検査後、physical buttonの解放を最大10秒で待ち、所有Sigmaを正常なSW_RESTORE=9で復帰させる。表示後は自動でfocusを得ても先へ進まず、中央での新たなpress/releaseを実foregroundとclient内座標で最大60秒待つ。Forthでもnative focusとbutton解放の250ms安定を待ち、通常pollがfocus境界の古いmouse edgeを破棄した後、FIFO空・button0・modifier0・REG2FFFF・有効baselineを確認する。最後に合成の短A tapを送り0/80 packetと空queueを検査して閉じる。pointer注入、sink、他windowへの操作は無し。
+
+このmodeはfocus復帰後の無入力baselineとkeyboard再入力の受入であり、復帰後のmouse移動量や通常clickの配送は3713側と区別する。通常/restore分岐のForth定義とC# helperはheadless compile成功、入力指紋一致。native復帰の試験は、二回の操作を説明してレモンの開始指示後に実行する。
+
+操作案内は「最初にSigma中央を押したまま待ち、最小化で消えたら離す。5秒で消えなければ離してよい。戻ったSigmaの中央を一度clickして離す。その後は操作せず、閉じたら終了」。二回目のclick後約5秒の見込み、全体上限2分。「停止」で中断できる。
+
 ## 18:34の実押下比較と最小化試験の準備
 
 `-Run -HeldOnly -PhysicalMouse -TimeoutSeconds 120`は成功した。PID59144/HWND14814920、実mouseのleftbutton=1、native GUI/Alt held=true、REG2=$FCFF、host FIFO1、keyboard queue2/events2/resync1を確認しINPUT-HELD-NATIVE-PASSで終了。実foreground=Sigma/capture=true、全入力指紋一致、sink生成なし。専用child/window終了、証跡は`build/input-focus-native-1834/`。擬似mouse保持が失敗する一方、実際の押下はhostまで保持できると比較できた。focus喪失/復帰の受入全体の完了には数えない。

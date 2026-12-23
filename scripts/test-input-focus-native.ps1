@@ -1,10 +1,11 @@
 #requires -Version 7.0
 [CmdletBinding()]
-param([string]$Sigma='', [switch]$Run, [switch]$HeldOnly, [switch]$PhysicalMouse, [switch]$MinimizeAfterHold, [ValidateRange(30,600)][int]$TimeoutSeconds=240)
+param([string]$Sigma='', [switch]$Run, [switch]$HeldOnly, [switch]$PhysicalMouse, [switch]$MinimizeAfterHold, [switch]$RestoreAfterMinimize, [ValidateRange(30,600)][int]$TimeoutSeconds=240)
 $ErrorActionPreference='Stop'
 if($HeldOnly-and-not$Run){throw '-HeldOnly requires -Run.'}
 if($PhysicalMouse-and-not$HeldOnly){throw '-PhysicalMouse requires -Run -HeldOnly.'}
 if($MinimizeAfterHold-and-not$PhysicalMouse){throw '-MinimizeAfterHold requires -Run -HeldOnly -PhysicalMouse.'}
+if($RestoreAfterMinimize-and-not$MinimizeAfterHold){throw '-RestoreAfterMinimize requires -Run -HeldOnly -PhysicalMouse -MinimizeAfterHold.'}
 if(-not $IsWindows){throw 'Windows native acceptance only.'}
 $root=Split-Path -Parent $PSScriptRoot
 if(-not $Sigma){$Sigma=Join-Path $root 'build/sigma-release/bin/sigma.exe'}
@@ -66,6 +67,8 @@ public static class Apple2gsFocusPair {
  public static void Minimize(IntPtr w,int pid){CheckNative(w,pid);if(!ShowWindowAsync(w,6))throw new Exception("Owned window minimize request failed");}
  public static bool Minimized(IntPtr w,int pid){return Native(w,pid)&&IsIconic(w);}
  public static bool PhysicalLeftDown(){return GetAsyncKeyState(1)<0;}
+ public static void Restore(IntPtr w,int pid){if(!Native(w,pid)||!IsIconic(w))throw new Exception("Restore target is not the owned minimized window");if(!ShowWindowAsync(w,9))throw new Exception("Owned window restore request failed");}
+ public static bool CursorInside(IntPtr w,int pid){if(!Native(w,pid))return false;Point q;Rect r;return GetCursorPos(out q)&&ScreenToClient(w,ref q)&&GetClientRect(w,out r)&&q.x>=0&&q.y>=0&&q.x<r.right&&q.y<r.bottom;}
  public static string Observe(IntPtr w,int pid){if(!Native(w,pid))return"native-gone";uint p;uint t=GetWindowThreadProcessId(w,out p);Gui g=new Gui();g.size=(uint)Marshal.SizeOf<Gui>();bool ok=GetGUIThreadInfo(t,ref g);Point q;GetCursorPos(out q);ScreenToClient(w,ref q);Rect r;GetClientRect(w,out r);IntPtr f=GetForegroundWindow();return "foreground="+(f==w?"sigma":f==sink?"sink":"other")+";nativeFocus="+(ok&&g.focus==w)+";nativeCapture="+(ok&&g.capture==w)+";cursorInside="+(q.x>=0&&q.y>=0&&q.x<r.right&&q.y<r.bottom)+";cursor="+q.x+","+q.y;}
  static void CheckNative(IntPtr w,int pid){if(!Native(w,pid)||GetForegroundWindow()!=w)throw new Exception("Message target is not the owned foreground Sigma window");}
  public static void Key(IntPtr w,int pid,int key,int make,bool ext,bool up,bool system){CheckNative(w,pid);long bits=1L|((long)make<<16);if(ext)bits|=1L<<24;if(system&&up)bits|=1L<<29;if(up)bits|=(1L<<30)|(1L<<31);if(!PostMessage(w,(uint)(system?(up?0x105:0x104):(up?0x101:0x100)),new UIntPtr((uint)key),new IntPtr(bits)))throw new Exception("PostMessage key failed");}
@@ -74,7 +77,7 @@ public static class Apple2gsFocusPair {
 '@
 $program=Join-Path $work 'compile.fs'
 if(-not $Run){[IO.File]::WriteAllText($program,"TRUE CONSTANT FN-COMPILE-ONLY`nINCLUDE tests/input-focus-native.fs`n")}
-if($HeldOnly){$program=Join-Path $work 'held-only.fs';$mouseFlag=if($PhysicalMouse){"TRUE CONSTANT FN-PHYSICAL-MOUSE`n"}else{''};$lossFlag=if($MinimizeAfterHold){"TRUE CONSTANT FN-FOCUS-LOSS-ONLY`n"}else{''};[IO.File]::WriteAllText($program,"TRUE CONSTANT FN-HELD-ONLY`n${mouseFlag}${lossFlag}INCLUDE tests/input-focus-native.fs`n")}
+if($HeldOnly){$program=Join-Path $work 'held-only.fs';$mouseFlag=if($PhysicalMouse){"TRUE CONSTANT FN-PHYSICAL-MOUSE`n"}else{''};$lossFlag=if($MinimizeAfterHold){"TRUE CONSTANT FN-FOCUS-LOSS-ONLY`n"}else{''};$restoreFlag=if($RestoreAfterMinimize){"TRUE CONSTANT FN-RESTORE-ONLY`n"}else{''};[IO.File]::WriteAllText($program,"TRUE CONSTANT FN-HELD-ONLY`n${mouseFlag}${lossFlag}${restoreFlag}INCLUDE tests/input-focus-native.fs`n")}
 $info=[Diagnostics.ProcessStartInfo]::new()
 $info.FileName=(Get-Command $Sigma -ErrorAction Stop).Source;$info.WorkingDirectory=$root
 $info.UseShellExecute=$false;$info.CreateNoWindow=$true;$info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true
@@ -125,6 +128,34 @@ try{
    $observations.Add([ordered]@{time=[DateTimeOffset]::Now.ToString('o');stage='minimize-physical-button';before=$physicalBefore;after=[Apple2gsFocusPair]::PhysicalLeftDown();minimized=$true})
    Ack 'L'
   }
+  if($RestoreAfterMinimize){
+   Wait-Marker 'B'
+   $releaseDeadline=[DateTime]::UtcNow.AddSeconds(10)
+   while([Apple2gsFocusPair]::PhysicalLeftDown()){
+    if($process.HasExited-or[DateTime]::UtcNow-ge$releaseDeadline-or[DateTime]::UtcNow-ge$deadline){throw 'Initial physical mouse button was not released within the finite wait'}
+    Start-Sleep -Milliseconds 5
+   }
+   Observe-Focus 'before-restore';[Apple2gsFocusPair]::Restore($window,$process.Id)
+   $restoreDeadline=[DateTime]::UtcNow.AddSeconds(2)
+   while([Apple2gsFocusPair]::Minimized($window,$process.Id)){
+    if($process.HasExited-or[DateTime]::UtcNow-ge$restoreDeadline-or[DateTime]::UtcNow-ge$deadline){throw 'Owned window did not restore within the finite wait'}
+    Start-Sleep -Milliseconds 5
+   }
+   [void][Apple2gsFocusPair]::Focus($window,$process.Id,$false)
+   Write-Host "FOCUS-RETURN-CLICK: click the centre of the restored Sigma and release; pid=$($process.Id)"
+   $returnDeadline=[DateTime]::UtcNow.AddSeconds(60);$returnPressed=$false;$returnDone=$false
+   while([DateTime]::UtcNow-lt$returnDeadline-and[DateTime]::UtcNow-lt$deadline){
+    if($process.HasExited){throw 'Owned child exited before the return click'}
+    $foreground=[Apple2gsFocusPair]::Foreground($window,$process.Id,$false)
+    $down=[Apple2gsFocusPair]::PhysicalLeftDown()
+    if($foreground-and$down-and[Apple2gsFocusPair]::CursorInside($window,$process.Id)){$returnPressed=$true}
+    if($returnPressed-and$foreground-and-not$down){$returnDone=$true;break}
+    Start-Sleep -Milliseconds 5
+   }
+   if(-not$returnDone){throw 'Restored Sigma did not receive a click and release within the finite wait'}
+   Observe-Focus 'return-click-released';Ack 'B'
+   Wait-Marker 'T';[Apple2gsFocusPair]::Key($window,$process.Id,0x41,0x1E,$false,$false,$false);[Apple2gsFocusPair]::Key($window,$process.Id,0x41,0x1E,$false,$true,$false);Start-Sleep -Milliseconds 30;Ack 'T'
+  }
   if(-not $HeldOnly){
   Wait-Marker 'L';[Apple2gsFocusPair]::Key($window,$process.Id,0x41,0x1E,$false,$false,$false);[Apple2gsFocusPair]::Key($window,$process.Id,0x41,0x1E,$false,$true,$false);Start-Sleep -Milliseconds 30;Observe-Focus 'before-sink-create';$sink=[Apple2gsFocusPair]::StartSink();Observe-Focus 'after-sink-create';Focus-Owned $sink $true 'sink-loss';Ack 'L'
   Wait-Marker 'B';Focus-Owned $window $false 'sigma-return';[Apple2gsFocusPair]::Mouse($window,$process.Id,0,$true,$false);Start-Sleep -Milliseconds 30;Ack 'B'
@@ -139,10 +170,11 @@ try{
  [IO.File]::WriteAllText((Join-Path $work 'stdout.log'),$stdout);[IO.File]::WriteAllText((Join-Path $work 'stderr.log'),$stderr)
  $after=@(Get-FocusFingerprints);$match=($before|ConvertTo-Json -Compress)-eq($after|ConvertTo-Json -Compress)
  if(-not $match){throw 'Focus test inputs changed during execution'}
- $marker=if($MinimizeAfterHold){'INPUT-FOCUS-LOSS-NATIVE-PASS'}elseif($HeldOnly){'INPUT-HELD-NATIVE-PASS'}elseif($Run){'INPUT-FOCUS-NATIVE-PASS'}else{'INPUT-FOCUS-NATIVE-COMPILED'}
+ $marker=if($RestoreAfterMinimize){'INPUT-FOCUS-RESTORE-NATIVE-PASS'}elseif($MinimizeAfterHold){'INPUT-FOCUS-LOSS-NATIVE-PASS'}elseif($HeldOnly){'INPUT-HELD-NATIVE-PASS'}elseif($Run){'INPUT-FOCUS-NATIVE-PASS'}else{'INPUT-FOCUS-NATIVE-COMPILED'}
  if($process.ExitCode-ne 0-or $stderr.Trim()-or -not $stdout.Contains($marker)){throw "Focus test failed (exit=$($process.ExitCode)).`n$stdout`n$stderr"}
  $result=[ordered]@{compileOnly=(-not $Run);heldOnly=[bool]$HeldOnly;physicalMouse=[bool]$PhysicalMouse;sigma=$info.FileName;sha256=(Get-FileHash $info.FileName).Hash;fingerprintsMatch=$match;targetPID=$process.Id;targetHwnd=$window.ToInt64();sinkPID=$(if($sink-ne[IntPtr]::Zero){$PID}else{0});sinkHwnd=$sink.ToInt64();mechanism=$(if($PhysicalMouse){'Human mouse hold and owned key PostMessage; no pointer injection'}else{'Owned native PostMessage and normal SetForegroundWindow; no fake focus messages'});physicalHumanKeyAcceptance=$false;focusWaits=$focusWaits.ToArray();observations=$observations.ToArray();output=$stdout.Trim()}
  $result['minimizeAfterHold']=[bool]$MinimizeAfterHold
+ $result['restoreAfterMinimize']=[bool]$RestoreAfterMinimize
  $json=$result|ConvertTo-Json -Depth 6;[IO.File]::WriteAllText((Join-Path $work $(if($Run){'result.json'}else{'compile-result.json'})),$json);$json
 }catch{
  $failure=$_
