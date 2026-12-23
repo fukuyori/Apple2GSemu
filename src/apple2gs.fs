@@ -25,6 +25,7 @@ INCLUDE src/speaker.fs
 INCLUDE src/disk-control.fs
 INCLUDE src/iwm.fs
 INCLUDE src/iwm-clock.fs
+INCLUDE src/empty-slot-io.fs
 INCLUDE src/font.fs
 INCLUDE src/video.fs
 INCLUDE src/video-cache.fs

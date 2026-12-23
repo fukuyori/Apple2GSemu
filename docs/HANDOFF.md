@@ -2,6 +2,8 @@
 
 担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
 
+- **14:37時点の最新起動結果**：3663で空きslot C0nXを浮動read/ignoredwriteへ接続し、C0B0停止を通過。独立263696/機体82成功。実ROM20M命令上限でreason0/error0、READ1533/WRITE3、COW2blocks。新exportとbaseの全byte比較はpayload block2/27だけが差分、header/trailerと元ZIP/base指紋を保持。画面はWelcome/System6.0.1と起動iconで、デスクトップは3119で続行。RGB adapterのnative受入は3666、マウス実装は3665。Command/Optionのhost割当は3664でレモンに確認し、決定後に入力を接続する。推奨はWindowsキー→Command、Alt→Option。
+
 - **最新：SHR・border・高速block転送**。SHR320/640、palette/fill、SCB割込み、legacy切替と共通RGB、時刻付きborderを接続し、実ROMから`Welcome to IIgs / System 6.0.1`を表示した。SHR作者1192/独立34814/接続48、border34204/接続22、RTC2987成功。実OSのMSLOT=C5残留でC800 ownerを失う不具合は公開入口でC7を設定する修正9ad5590により解消し、独立IRQ8585と実ROM30M命令error0で検証した。
 - **最新転送FW**は09d8515、拡張ROM2036byte。通常READ58247→6531命令、WRITE49503→6492命令、全stack位置とwrap fallbackを作者869668/独立421276/IRQ8585で検査。実起動は8106351命令、READ552/command591、COW0で00:C0B0read strict停止。OSデスクトップにはまだ到達しておらず、空きslot I/Oの3663を対応中。以前のREAD39/SHR停止は過去の到達点。
 - 診断器はCFFF/MSLOT ringと不正な外部C800 fetch guardを追加し、RGB+border crop704×232を縦2倍のPNG704×464へ保存する。診断器95検査と私有PNGで確認。RGB host adapterのデータ試験1306662も成功したが、実window提出・paint・入力の受入は3113で続ける。資料の入力axis差と実MCU probeは[INPUT_REFERENCE.md](INPUT_REFERENCE.md)、表示契約は[VIDEO_RGB_HOST.md](VIDEO_RGB_HOST.md)。固定Sigmaを使用し、再ビルドしていない。

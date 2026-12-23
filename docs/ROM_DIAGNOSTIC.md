@@ -174,3 +174,11 @@ peripheral ringをbank00/01/E0/E1の実I/O dispatchだけに限定した。同�
 MSLOT修正後の従来転送FWは30000000命令上限、reason0/error0、READ456/command495だった。高速転送後は8106351命令でREAD552/command591、reason1/error-4502、04:239Dの命令から00:C0B0readで停止した。30966256cycles/294172432ticks、write0/COW0、入力指紋は前後一致。PNGにはWelcome表示と進捗barがあり、OSデスクトップへの到達はまだない。異なる命令上限同士を速度比較とはせず、転送性能は[STORAGE.md](STORAGE.md)の同条件測定を参照する。
 
 次は3663の空きスロットI/O接続。原本媒体はR/O、診断ごとに新しい作業copyとRAM COWを使用する。出力画像・ROM・媒体・私有ログはGitへ登録しない。
+
+## 空きスロット接続後（3663）
+
+`-Video -CaptureFrame -StorageImage <選定ZIP> -Pram <正規Tool保存256byte> -RtcSeconds 3880865506 -MaxInstructions 20000000 -TimeoutSeconds 300 -ExportStorage`で、C0B0の停止を通過した。20000000命令上限、reason0/error0、76605891cycles/769715358ticks、PC E0:F4CD。READ1533/WRITE3/command1576、dirty2blocks、export成功。ROM・MCU・Sigma・source・PRAM・媒体の指紋は前後一致した。
+
+元ZIPのSHA256はD6CCE08A10E70AAD3611ADAFB054C38E338F84A0D55D0E2E53ED9707674119A2、作業baseは0987514DF50A66EDA2F9DCB1256FCDC9F49238F3A6CDDA0F1E703D6B85D500AFを維持した。新規exportはE9A9975864DFDA4BFB746F4CD44E2829EDE22C77331E709953BEF720B15C3AA6。全byte比較で差分はpayloadのblock2/27だけで、2IMG headerとtrailerは保持された。これはOSによる書込みをCOWへ保持できた検査であり、GUIからのファイル操作試験とは別である。
+
+PNG704×464はWelcome/System6.0.1と進捗bar、下部の起動iconを表示している。デスクトップへの到達はまだない。3119で継続起動とファイル操作、3112/3113で入力と実windowの受入を続ける。

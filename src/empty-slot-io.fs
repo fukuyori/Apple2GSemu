@@ -1,0 +1,21 @@
+\ Empty external C0nX apertures in this machine configuration.
+\ Fixed MAME c080_r/w: absent cards float on read and ignore writes.
+\ Slot3 I/O is external regardless of C02D. C0E0..EF belongs to IWM.
+\ Attach this fallback below real device handlers and opt-in storage.
+VARIABLE GS-EMPTY-SLOT-SAVED-READ-XT
+VARIABLE GS-EMPTY-SLOT-SAVED-WRITE-XT
+: GS-EMPTY-SLOT-IO? ( address -- flag )
+ 65535 AND DUP $C090 $C0E0 WITHIN SWAP $C0F0 $C100 WITHIN OR ;
+: GS-EMPTY-SLOT-IO@ ( address -- byte )
+ DUP GS-EMPTY-SLOT-IO? IF DROP GS-MMU-FLOAT
+ ELSE GS-EMPTY-SLOT-SAVED-READ-XT @ EXECUTE THEN ;
+: GS-EMPTY-SLOT-IO! ( byte address -- )
+ DUP GS-EMPTY-SLOT-IO? IF 2DROP
+ ELSE GS-EMPTY-SLOT-SAVED-WRITE-XT @ EXECUTE THEN ;
+: GS-EMPTY-SLOT-ATTACH ( -- )
+ GS-MMU-DEVICE-READ-XT @ DUP ['] GS-EMPTY-SLOT-IO@ <> IF
+  GS-EMPTY-SLOT-SAVED-READ-XT ! ELSE DROP THEN
+ GS-MMU-DEVICE-WRITE-XT @ DUP ['] GS-EMPTY-SLOT-IO! <> IF
+  GS-EMPTY-SLOT-SAVED-WRITE-XT ! ELSE DROP THEN
+ ['] GS-EMPTY-SLOT-IO@ GS-MMU-DEVICE-READ-XT !
+ ['] GS-EMPTY-SLOT-IO! GS-MMU-DEVICE-WRITE-XT ! ;
