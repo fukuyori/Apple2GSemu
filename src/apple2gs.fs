@@ -17,5 +17,6 @@ INCLUDE src/video.fs
 INCLUDE src/video-cache.fs
 INCLUDE src/video-timing.fs
 INCLUDE src/video-scanner.fs
+INCLUDE src/interrupts.fs
 INCLUDE src/machine.fs
 PREVIOUS DEFINITIONS BASE !
