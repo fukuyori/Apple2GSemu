@@ -6,7 +6,7 @@
 
 最新：実ROM01＋実ADB MCU＋独自slot7 block機器からSystem 6.0.1のデスクトップ表示に到達した（3671）。30M命令上限でreason0/error0、READ1904/WRITE3、COW2blocks。PNGでメニュー・HARD DISK・Trashを確認し、元ZIP/baseの指紋を保持した。GUIの入力操作・ファイル操作は3112/3113/3119で続ける。左右Windows/GUI→Command、左右Alt→Optionは3664でレモンが承認した。
 
-入力はその後3699/3702で実MCU経由のFile menu開閉、Command/Option/Caps、a/Shift-Aまで検証した。host FIFO/再試行、標準US key状態、共通wireを実装。nativeキー受入はforeground focusの方法を3706で確認してから続ける。ファイル作成や保存の受入は3119に保持する。
+入力はその後3699/3702で実MCU経由のFile menu開閉、Command/Option/Caps、a/Shift-Aまで検証した。host FIFO/再試行、標準US key状態、共通wireを実装し、nativeキーのmessage受入も3706で完了した。ファイル作成や保存の受入は3119に保持する。
 
 3706は17:07の再試験で98検査に成功した。専用native windowの実focus、22件のmessage由来key edge、modifier/Caps/文字のpure状態反映とcleanupを確認し、全入力指紋は一致した。GUI全体のresize/fit/mouse統合は3666で続ける。
 
