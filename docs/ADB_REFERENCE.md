@@ -102,3 +102,49 @@ SW0/SW1とmodifierをORすること、C063へShiftを合成しないことは、
 下位7bitにMAMEがfloating busの下位7bitを合成していることを確認した。これは一次資料のundefinedを具体化する互換モデル方針であり、全実機phaseで同値になるという測定保証ではない。既存の走査floating busへ接続する場合、bit7は入力状態から、下位7bitは現在のfloating値から合成する。floating経路を有効にしていない場合の扱いは診断の設定として明記し、実機仕様として0と断定しない。
 
 入力のない初期状態ではCommand/Optionとgame SW0..2をinactiveとして注入し、bit7=0を計算する。これは未実装機器をready固定値で通す処理とは異なる。独立試験には各modifier単独、各SW単独、OR、release、C025との一致、浮動下位bitがbit7へ漏れないことを含める。C061..63のwriteはread-only定義を尊重し、入力状態を書き換える操作にはしない。
+
+## 5x/7xによるSRQ許可状態（2026-12-23追記）
+
+board IRQ接続後、ROMは109813命令を完了し、command73（address3のdisableSRQ）でstrict停止した。これは既知のcommandであり、unknown commandを一律no-opにする対象ではない。
+
+Toolbox Reference Volume1の表3-4続き、印刷3-21、PDF81ページを画像で確認した（`tmp/pdfs/adb-srq-table.png`）。一次資料が明示する内容は次のとおり。
+
+| command | parameter数 | 作用・注意 |
+| --- | ---: | --- |
+| `50..5F` | 0 | 低nibbleのADB address xについてSRQを有効にする。呼出し前にSRQPollでfirmwareのSRQ listへ登録するよう注意がある |
+| `70..7F` | 0 | 同addressのSRQを無効にする。pending dataやkeyboard key-upが失われる場合がある |
+
+同印刷3-6の例ではaddress7へ`enableSRQ+7`をSendInfoへ渡し、dataLength0、data pointer未使用とする。SRQ listのポーリングは、bus上のSRQを受けて登録されたdeviceを調べるfirmwareの機構（同印刷3-3）。SRQPollの「deviceが存在すれば登録する」という契約と、5x/7xのMCU commandの許可状態を同じデータ構造とみなさない。
+
+一次表はMCU内部のmask形式、device不在時の内部処理、実際にbusへ送るtransactionの有無、pending消失の全条件までは指定しない。「実機では必ずbus転送なし」と断定する根拠にはしない。旧MAME HLEの5x/7x無処理は機能仕様の根拠にしない。
+
+ROM起動用HLEでは、以下を**明示的な論理モデル方針**として採用できる。
+
+- 16address分のSRQ許可maskを保持し、5xで当該bitをset、7xでclearする。別addressの許可状態やmode/configを変えない。
+- parameter byteを待たずcommandを消費し、command-fullの解除を既存GLUのMCU受理時刻に従って進める。ReadKeyMicroData系でないこのcommandに、独自の成功response byteを追加しない。
+- device存在表とSRQ許可maskを分ける。存在しないdeviceの許可bitをsetしても、架空のdevice・SRQ・応答dataを生成しない。
+- SRQの保留・配送と許可を分ける。addressがdisableなら、そのaddressの新しいSRQをCPU向けstatus/IRQへ配送しない。すでに配送した別addressのresponseやGLU keyboard/data-fullを一括消去しない。
+- この段階のモデルにbus deviceのpending queueがないなら、disable時の実機の全pending消失を再現したと説明しない。入力やbus応答を追加する時点で、device pendingと配送pendingの解除範囲を試験へ追加する。
+- reset時maskの値は一次表にない。決定的な初期化値をモデル方針として記録し、ROMの7x/5x列から状態を更新する。実機reset値と断定しない。
+
+受入試験はaddress0..15のset/clear、他address保持、command73がaddress3だけを変えること、再enable、parameter/responseを追加しないこと、mode/config/既存GLU応答へ副作用がないことを含める。6xのdevice flushと40のbus resetは独立のcommandとして留保し、7xへまとめて実装しない。
+
+## readMicroMem $0051での停止（2026-12-23追記）
+
+SRQ許可状態を追加した後、ROMは109909命令を完了し、command09、parameter51,00で停止した。要求対象は**MCU RAM $0051**であり、MCU ROM領域ではない。現行例外名`GS-ADB-MCU-ROM-REQUIRED`だけで「ROMファイルを読み込めば応答できる」と説明してはいけない。
+
+確認結果は次のとおり。
+
+- Neil Parkerのmemory mapでは0000..005Fは96byteのRAM。$0051はこの範囲内にある。ただし、このbyteの用途、firmwareが設定する初期値、どのeventで更新するかの説明はない。
+- Toolbox Reference印刷3-18のReadKeyMicroMemoryは、MCUのROMまたはRAMから1byteを読むAPI。$0051の意味やreset時の値を定義しない。
+- mame0240の旧HLEは256byteの`m_adb_memory`を0初期化し、command09では配列から読む。$0051専用の初期化・更新契約は実装されていない。ここから$0051の実機値が0と結論しない。
+- 追加比較として[GSplusのadb.c](https://github.com/digarok/gsplus/blob/main/gsplus/src/adb.c)を読んだ。先にrepo LICENSEのGPLv3、ソース先頭のKent Dickey/GSplus著作者表示を確認した。コード移植は行わずtmp保存だけにした。このHLEもRAM配列を読み、$0051の特別な説明・更新処理はない。別addressのmodifier合成やROM checksumを通す固定応答が存在するため、実機の内部RAM値を保証する資料として使わない。
+
+既存資料と今回の公開資料検索では、$0051の意味・初期値・更新条件を裏付ける一次仕様を得られなかった。名前や用途を推測して値を返さず、停止を維持する。
+
+### 再開に必要な判断
+
+1. **対象M50740 firmwareを使う実行モデルへ進む（推奨）**。レモンが利用できる適切なMCU firmwareを指定し、M50740の命令・I/O・timer・GLUを実装して、初期化と入力eventからRAMを生成する。ROM01 system ROMだけでは代用しない。firmwareファイルの取得だけでこのRAM readが解決するわけではなく、実行モデルと検証が必要。
+2. **HLEを維持し、内部RAM仕様の追加調査を先に行う**。対象firmwareの解析や実機traceで、$0051を含む要求addressの用途・初期化・更新条件を特定し、その仕様に基づくモデルを実装する。単発のRAM dumpや他エミュレータの0返却だけを動的契約の代わりにしない。
+
+どちらも実施範囲と必要assetが変わるため、レモンへ概要と選択肢を示して判断を求める。別のdevice実装など独立作業は進められるが、$0051を仮の成功値で返してROM起動の達成範囲を広げない。

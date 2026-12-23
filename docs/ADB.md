@@ -22,9 +22,9 @@ C061は外部SW0とCommand、C062はSW1とOption、C063は外部SW2からbit7を
 
 ## 対応範囲とstrict境界
 
-対応するCPU commandは01 abort、02 resetKbd、03 flushKbd、04 setModes、05 clearModes、06 setConfig、07 synch、0A readModes、0B readConfig、0C readADBError。設定・応答・中断はいずれも保持状態から処理する。
+対応するCPU commandは01 abort、02 resetKbd、03 flushKbd、04 setModes、05 clearModes、06 setConfig、07 synch、0A readModes、0B readConfig、0C readADBError、5x enableSRQ、7x disableSRQ。設定・応答・中断はいずれも保持状態から処理する。
 
-read/writeMicroMem、version、設定前configは`GS-ADB-MCU-ROM-REQUIRED (-4601)`で停止し、command、parameter数・内容、要求addressを保持する。この例外はcontrollerのmemoryやfirmware依存をモデル化していない診断であり、任意のROMを要求する自動処理ではない。実際に要求された範囲を調べて必要データと実装方法を決める。未知のmemoryやversionを0／05で返さない。
+read/writeMicroMem、version、設定前configは`GS-ADB-STATE-REQUIRED (-4601)`で停止し、command、parameter数・内容、要求addressを保持する。以前の名前`GS-ADB-MCU-ROM-REQUIRED`も同じ値のaliasとして保持する。必要なのはcontroller状態の生成規則であり、ROMファイルのbyteを直接読めばよいとは限らない。実際に要求された範囲を調べて必要データと実装方法を決める。未知のmemoryやversionを0／05で返さない。
 
 mouse C024、keyCode commandのキーマップ変換、charset/layoutのwire framing、system reset pulse、ADB物理bus機器コマンドは`GS-ADB-UNSUPPORTED (-4600)`とする。busy中のcommand writeは`GS-ADB-BUSY (-4602)`。mouse fullを直接注入するIRQ試験を、mouseの実操作や転送の検証とは扱わない。
 
@@ -35,8 +35,17 @@ pwsh -NoProfile -File scripts/test-adb.ps1 -Sigma ./build/sigma-release/bin/sigm
 pwsh -NoProfile -File scripts/trace-rom.ps1 -Video -MaxInstructions 1000000 -TraceEntries 64
 ```
 
-**7937 checks PASS**。全256mode、configの設定順・逆順応答、data ack、非I/O時のイベント・IRQ、全64full/IE組合せ、keyboard/strobe/modifier、reset/flush/abort境界、イベント取消し、switch/floating、strict command、MMU chainとSCC要求保持を独立に検証した。abortは応答列の破棄処理であり、任意の未完parameterを値01と区別せず横取りする機能にはしていない。
+**8066 checks PASS**。全256mode、configの設定順・逆順応答、data ack、非I/O時のイベント・IRQ、全64full/IE組合せ、keyboard/strobe/modifier、reset/flush/abort境界、イベント取消し、switch/floating、strict command、MMU chainとSCC要求保持を独立に検証した。abortは応答列の破棄処理であり、任意の未完parameterを値01と区別せず横取りする機能にはしていない。
 
 ROMは初期synch `07 → 00,32,00,24`を通過した。C061を入力状態と結び付けた後、**109799命令**で`FF:8552`から`E1:C046`のreadが未接続board IRQレジスターにより停止した。303443 cycles、3205652 ticks、IRQ/NMI/ABORT=0。MCU memory/versionの要求にはこの実行では到達していない。Monitor/BASIC・OS起動には至っていない。
 
 reportにはADB command、parameter、full/IE、要求address、IRQと直近64件のC026/C027転送を残す。ROM、取得資料、MCUデータ、生成traceはGitへ登録しない。Sigma SHA256は既存の`46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82`。
+
+
+## SRQ許可とcontroller状態の要求
+
+5x/7xは対象addressの低nibbleを16bit SRQ maskへ反映する。disableで当該addressの保留要求を破棄し、他address・mode/configを保持する。初期mask0とpending破棄はHLE方針。busで実際に送信が行われないとの保証にはせず、独自の成功応答byteも生成しない。全16addressのset/clearを独立試験した。物理bus上のSRQ配送自体はこの追加範囲へ含めない。
+
+board IRQ接続とSRQ disable通過後、ROMは109909命令でcommand09、parameter51,00の**MCU RAM $0051**要求に到達し、-4601で停止した。この番地は0000..005Fの96byte RAM内であり、ROMではない。資料から用途・初期値・更新条件を確立できず、旧HLEの一括0初期化を根拠には採用しない。
+
+再開方法は、対象M50740 firmwareの指定とMCUの初期化・event実行モデルを追加する方法、またはfirmware解析・実機traceから$51のHLE仕様を確立する方法をレモンと決める。単発のbyte値やROMファイルの読込みだけでRAMの動的状態が生成されたとは扱わない。詳細は [ADB_REFERENCE.md](ADB_REFERENCE.md)。
