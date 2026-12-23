@@ -19,6 +19,7 @@ GS vocabularyは先に存在する必要がある。moduleは自分で `ALSO GS 
 | `GS-INPUT-POINTER-SAMPLE ( x y buttons focused layout-id active-height -- )` | image座標のsampleを取り込み、差分とボタン変化をqueueへ追加 |
 | `GS-INPUT-POINTER-NEXT ( -- dx dy buttons true \| false )` | FIFOから1eventを取得。空ならfalseだけを返す |
 | `GS-INPUT-RESET ( -- )` | queue、baseline、ボタン、縦端数、geometry、modifierを消去 |
+| `GS-INPUT-POINTER-DISCARD ( -- )` | queueとbaseline/縦端数を無効化し、現在のボタン・modifierを保持。device reset障壁で使用 |
 
 canvasは704×464。active領域はx=32〜671、y=32〜415（height192）または32〜431（height200）。`active-height` は192/200だけを受け付け、他の値は `GS-INPUT-BAD-HEIGHT` (-4771) をthrowする。この場合、状態を変更しない。`layout-id` は呼出側が与えるgeometry識別値であり、値の一致だけを使う。
 

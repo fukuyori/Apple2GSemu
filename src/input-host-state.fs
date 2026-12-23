@@ -29,6 +29,10 @@ CREATE GS-INPUT-SCAN-HELD 8 ALLOT
  DUP @ OVER CELL+ @ ROT 2 CELLS + @
  GS-INPUT-POINTER-HEAD @ 1+ 255 AND GS-INPUT-POINTER-HEAD !
  -1 GS-INPUT-POINTER-COUNT +! TRUE ;
+: GS-INPUT-POINTER-DISCARD ( -- )
+ \ A device reset discards unsent motion, retaining the current physical button.
+ 0 GS-INPUT-POINTER-HEAD ! 0 GS-INPUT-POINTER-COUNT !
+ FALSE GS-INPUT-POINTER-BASELINE ! 0 GS-INPUT-POINTER-REMAINDER ! ;
 : GS-INPUT-HALVE { value -- quotient remainder }
  \ Explicit truncation toward zero, independent of the host /MOD convention.
  value ABS 2 / value 0< IF NEGATE THEN DUP value SWAP 2 * - ;
