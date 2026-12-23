@@ -2,6 +2,8 @@
 
 担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
 
+- **18:48 復帰後baseline/キー再入力も成功（3732/3714）**：実押下保持→最小化時解放→同じSigma復帰→中央click/release後、button0/mod0/REG2FFFF/FIFO空、有効baseline280/211とjump無し、短A tap0/80の配送を検査してINPUT-FOCUS-RESTORE-NATIVE-PASS。全指紋一致・own child終了、証跡build/input-focus-native-1848。3730/3731/3732により3714のfocus解放/復帰を完了する。mouse移動量・通常click配送は3713で続行し、旧全合成M/Tを通過したとは扱わない。次はタイトルバーでfocusを取り実cursorを描画領域外に置く座標専用試験を準備する。画面試験は説明とレモンの開始指示後。
+
 - **18:42 最小化時の解放に成功（3731）**：GUI/Altと実mouse保持から所有Sigmaを最小化し、native focus/capture喪失、keyboard/button解放、REG2FFFF/modifier0、baseline無効、短tap破棄、window存在を検査してINPUT-FOCUS-LOSS-NATIVE-PASS。physical左buttonの補助観測は最小化前後ともdown=true。全指紋一致・own child終了、証跡build/input-focus-native-1842。次の3732は最小化後に同じSigmaを戻し、中央の新たなclick/release後にbaselineと短キー再入力を検査するmodeを準備、headless compile成功。操作は「最初は押したまま→窓が消えたら離す→戻った中央をclickして離す」。新しい画面試験は説明とレモンの開始指示後。mouse移動量・通常click配送のnative受入は3713と区別する。
 
 - **18:34 実押下の保持比較に成功（3730/3714）**：native実mouse left1、GUI/Alt true、REG2FCFF、capture=trueでINPUT-HELD-NATIVE-PASS。全入力指紋一致・専用child終了。証跡build/input-focus-native-1834。3730は保持部分の受入で、3714全体は継続。次の3731は所有Sigmaを正常に最小化しfocus喪失時のkeyboard/button解放を検査するmodeを準備。定義compile成功、RELEASE-ALL期待順BA/B7は公開APIでheadless再現して補正。レモンが中央を押したまま待ち、最小化で窓が消えたら離す。5秒で消えなければ離してよい。120秒上限、開始指示後に実行。復帰/rebaseは別の受入として残す。

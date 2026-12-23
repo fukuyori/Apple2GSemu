@@ -1,5 +1,11 @@
 # Native focus境界の受入
 
+## 18:48 復帰後のbaseline・キー再入力に成功
+
+3732をレモンの開始指示後、0f42e3aの試験コードで実行しINPUT-FOCUS-RESTORE-NATIVE-PASSを確認した。PID22024/HWND35787476、実押下保持→最小化時解放→physical buttonを離す→同じSigmaを復帰→中央で新たなclick/releaseの順で実行した。復帰後は実foreground=Sigma/nativeFocus=true/capture=false、button0/modifier0/REG2FFFF、FIFO空、baseline280/211を照合した。復帰clickの古いedgeを通常focus境界処理で破棄し、相対移動のjumpを出さず、合成の短A tapを0/80として順に受け取った。全入力指紋一致、専用child/window終了、sink無し、証跡`build/input-focus-native-1848/`。
+
+3714のfocus解放・復帰受入は3730/3731/3732で完了した。これはhost input/pure device状態の受入であり、guest OSや人の物理keyboard操作全体の保証ではない。復帰後のmouse移動量・通常click配送は3713へ分けて続行する。下の旧全合成fixtureのM/T(mouse移動/click)を通過したとは扱わない。
+
 ## 18:42 最小化時の入力解放に成功
 
 3731をレモンの開始指示後、e7bffceの試験コードで実行しINPUT-FOCUS-LOSS-NATIVE-PASSを確認した。PID22296/HWND13374208、最小化前はGUI/Alt held=true、REG2FCFF、raw/host leftbutton1、capture=true。最小化後は実foreground=other、nativeFocus=false、capture=false、IsIconic=true。physical左buttonの補助観測は最小化前後ともdown=trueで、その間にnative/host側button0とkeyboard release、REG2FFFF/modifier0、pointer baseline無効を検査した。window存在を保ち、待機中に置いた短A tapもfocus境界で破棄された。focusとcapture喪失の個別順序はこの観測区間では区別しない。全入力指紋一致、専用child/window終了、sink生成なし。証跡`build/input-focus-native-1842/`。
@@ -67,7 +73,7 @@ runnerは`Local\Apple2gsGuiAcceptance`を排他取得し、Sigma PID/class=`Sigm
 1. GUI/Altと左buttonを保持し、ADB Command/Option pressとpointer pressを確認する。
 2. Aの短いdown/upをqueueへ置いたまま専用sinkへfocusを移す。focus boundaryの古いtapは破棄する設計で、Command/Optionとbuttonの解放を確認する。
 3. Sigmaへ戻り、離れたpointer位置を新baselineとして採り直す。押しっぱなしや復帰時の相対移動を出さない。
-4. 復帰後の小さな移動をcanvas座標差分と照合し、安定したfocus下の短A tapと左clickは順序通り保持する。
+4. 復帰後の無入力baselineと短A tapの順序を照合する。mouse移動量と通常click配送のnative受入は3713で続行する。
 
 keyboard eventは最終snapshotだけで捏造せず、pure ADB stateのpacketから読む。pointer eventも公開FIFOから読む。human focus-clickの履歴はscenario開始前に通常pollで消費し、その後pointer baselineを公開RESETで初期化する。今回のmessage経路成功を人の物理キー操作やOS shortcut全体の保証へ広げない。
 
