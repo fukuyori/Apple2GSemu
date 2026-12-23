@@ -13,6 +13,8 @@
 
 ## CPU側のlatchとIRQ
 
+3646で実媒体loaderがnative 16bit accessの後半としてC001をreadし、接続不足で停止した。Hardware Reference印刷128〜129のC000 latch/strobeを基礎とし、read aliasは固定参照MAME `tmp/3164-mame-apple2gs.cpp` の`c000_r`（C000..C00Fすべて同じkeyboard latch）に合わせる。固定source SHA256は118095CAD5E8FE5EAC2664E8B1869B53489C3ECE08869A0BA586F950A0856017。[現行sourceの同じdecode](https://github.com/mamedev/mame/blob/master/src/mame/apple/apple2gs.cpp)も照合した。一次資料が全aliasを明記したという説明にはせず、既存のMAME互換方針と区別する。readで80STORE等のwrite側softswitchは変えない。HLE側のkey-full ackと実MCU/GLU側の保持という既存差もそのまま維持する。
+
 | ポート | 契約と副作用 |
 | --- | --- |
 | C000 read | 最後のASCII下位7bit＋新しいkeyのstrobe bit7。通常readだけでstrobeを消さない |

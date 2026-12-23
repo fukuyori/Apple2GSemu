@@ -16,6 +16,8 @@ C027のCPU書込みはIEの54だけを変更する。keyboard/data/mouseの各fu
 
 `GS-ADB-ASCII! ( ascii modifiers held -- )`は論理ASCII入力の注入口。物理キーをASCIIへ変換する処理ではない。C000のASCII/strobe、C010のstrobe解除、C025のmodifier、C027のkeyboard-fullを別状態にする。一次表に従いC000/C027 readでkeyboard-fullを解除し、strobeはC010で解除する。旧MAMEのstrobe連動IRQとは区別している。
 
+C000..C00F readはkeyboard latchのMAME互換mirrorとして同じ値・副作用を持つ。実MCUを接続したGLUも同じaddress mirrorを持つが、C000既存仕様どおりstrobe/fullを保持し、C010で解除する。write側のMMU softswitchは変更しない。alias全16address・全256入力値、bank00/01/E0/E1、native16bit LDAの後半C001を検査した。
+
 flushはbufferの通知とstrobeを消し、最後のASCII・modifier・heldを保持する。keyboard MCU resetはこれらも初期化する。初回の空latch・mode0はHLEの決定的な初期方針であり、実機の全reset byteを保証しない。初期configは無効とし、setConfig/synch前のreadConfigで00固定応答を返さない。
 
 C061は外部SW0とCommand、C062はSW1とOption、C063は外部SW2からbit7を合成する。`GS-ADB-SWITCHES`はSW0..2のbitmaskで、新規時は0とする。keyboard MCU resetでは外部switchを消さず保持する。無入力は入力状態から非assertを計算し、C063へShiftを接続しない。下位7bitは一次資料ではundefinedのため、MAME互換方針でfloating値を合成する。C015等のstatus下位0ルールを流用しない。
