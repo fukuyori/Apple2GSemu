@@ -2,6 +2,9 @@
 
 担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
 
+- **17:33 GUI受入の準備と停止位置（3666/3713/3714/3715）**：倍率変更時のgeometry境界はe3fd71dで補正し、単体38/既存1188検査成功。native mouseは17:23、focus境界は17:29に専用windowを開いたが、実foregroundを取得できず60秒待機後、入力送信前に終了した。子processと試験sinkは終了済み。focus試験は全入力指紋一致。両試験の実入力結果は得られておらず、表示直後にクリックできるタイミングで再開する。試験の再表示は連発しない。
+- **3715の統合fixture/runnerを追加**：固定Git core snapshotと既存Sigmaを使い、headless boot後にnative host poll→ADB→実MCU→OSのFile menu開閉を検査する。定義コンパイル・合成runner構文・指紋比較は成功。`scripts/test-gui-os.ps1 -PrepareOnly`はwindowやROM実行を開始しない。実統合試験は3713/3714の受入後、同じクリック調整をして直列実行する。固定媒体/PRAM/SigmaをSHA256で制限し、私有媒体コピー＋RAM COWを使用。詳細はINPUT_MOUSE_NATIVE.md / INPUT_FOCUS_NATIVE.md / GUI_OS_NATIVE.md。3666の終了予定17:59はクリック可能時刻に依存するため、再開時に更新する。
+
 - **17:07 nativeキー受入完了（3701/3706）**：専用windowの実foregroundとWINDOW-FOCUSED?を確認し、22件のnative edge、98検査すべて成功。左右Ctrl/GUI/Altの集約、Shift edge、Caps保持/解除、Aのpress/releaseを照合。全入力指紋一致、既存Sigma46F3…、正常close後に専用子process終了を確認。result.json/stdout/stderrはprivate buildへ保存。人の物理キー押下やOS全体のshortcutとは別のmessage経路の受入である。下の3706確認待ち・focus失敗は過去の記録なので、方法選択や表示質問を繰り返さない。GUI全体のresize/fit/mouse受入は3666に保持する。
 
 - **16:36 native再試験（3706）**：レモンがPowerShell＋手動1clickを承認済み。改訂runnerで専用windowを検出したが60秒以内にforeground一致せず、key送信前に停止し専用子を終了。failure/stdout/stderrをprivate buildへ保存。実行desktop/input desktopは同じDefault、対話mode=true、foreground存在をread-onlyで照合。次は「小さなSigma windowが見えたか」の返答から表示位置/focusを切り分ける。手動方式の承認は引継ぎ、再度方法選択を求めない。Sigmaの再build、ComputerUse、他app操作は行っていない。

@@ -4,6 +4,8 @@
 
 ## 現在の状態
 
+3666のGUI受入を3713(mouse倍率/座標)、3714(focus解放)、3715(nativeから実OS)へ分割した。geometryのfit単独変更はe3fd71dで補正し38/1188検査成功。mouse/focusの実window試験は実foregroundを取得できず、入力前で停止・専用processを終了した。統合fixtureは定義コンパイルと合成runner構文・指紋比較が成功。次は表示直後のクリック時刻を合わせ、3713→3714→3715を直列実行する。GUI受入全体は継続中。
+
 最新：実ROM01＋実ADB MCU＋独自slot7 block機器からSystem 6.0.1のデスクトップ表示に到達した（3671）。30M命令上限でreason0/error0、READ1904/WRITE3、COW2blocks。PNGでメニュー・HARD DISK・Trashを確認し、元ZIP/baseの指紋を保持した。GUIの入力操作・ファイル操作は3112/3113/3119で続ける。左右Windows/GUI→Command、左右Alt→Optionは3664でレモンが承認した。
 
 入力はその後3699/3702で実MCU経由のFile menu開閉、Command/Option/Caps、a/Shift-Aまで検証した。host FIFO/再試行、標準US key状態、共通wireを実装し、nativeキーのmessage受入も3706で完了した。ファイル作成や保存の受入は3119に保持する。
