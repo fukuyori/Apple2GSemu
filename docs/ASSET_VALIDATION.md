@@ -50,3 +50,16 @@ ZIPをメモリ上で開き、2IMGヘッダのデータ範囲とProDOS順のブ�
 JSONとしてROM指紋、媒体指紋、ヘッダとディレクトリ一覧を標準出力へ返す。ROMバイト列や媒体内容をファイルへ複製しない。ROM・ZIPの既定位置はGit除外された `roms/`、`disks/`。ローカル専用の結果を保存する場合は除外された `tmp/` を使う。
 
 形式の数値配置は[CiderPress II TwoIMG](https://github.com/fadden/ciderpress2/blob/main/DiskArc/Disk/TwoIMG.cs)と[ProDOS実装](https://github.com/fadden/ciderpress2/blob/main/DiskArc/FS/ProDOS.cs)の定義に照らした。コードは移植せず、この調査用スクリプトを新規作成した。対応範囲はProDOS順の2IMGと39 bytes・13項目のディレクトリに限定する。
+
+
+## ROM01のADB MCU firmware（2026-12-23追加確認）
+
+レモンが追加した`roms/341s0345.bin`を読み取りで照合した。
+
+- サイズ：3072 bytes
+- SHA1：`97E421F5247C00A0CA34CD08B6209DF573101480`
+- SHA256：`3AFBE899E4B4DE8013BAC5AF45CF5EE7ED7E3513F3D303FE4AD798E318964B7C`
+
+参照MAMEの`apple2gsr1` ADB MCU定義と一致。ROM01対象のM50740 firmwareとして採用する。4096byteの`341s0632-2.bin`（SHA1 `141D18C36A617AB9DCE668445440D34354BE0672`）はROM03側の定義と一致するため、今回のROM01用へ読み替えない。
+
+firmwareはMCUの1400..1FFFへマップし、RAM0051の固定応答やsystem ROMの推測切出しの代わりに、命令・I/O・timer・GLUの実行で内部状態を生成する。firmwareファイルはGitへ登録しない。必要な実行モデルの作業はtque3592〜3595。
