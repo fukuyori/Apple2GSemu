@@ -2,6 +2,8 @@
 
 担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
 
+- **15:02 入力割当決定**：レモンが3664の選択1を承認し、左右Windows/GUI→Command、左右Alt→Optionで確定。3665を3668接続設計、3669純粋host状態、3670独立試験へ分割し、実MCUと二重応答しないtransportを設計中。入力のnative受入は3666へ保持する。
+
 - **14:37時点の最新起動結果**：3663で空きslot C0nXを浮動read/ignoredwriteへ接続し、C0B0停止を通過。独立263696/機体82成功。実ROM20M命令上限でreason0/error0、READ1533/WRITE3、COW2blocks。新exportとbaseの全byte比較はpayload block2/27だけが差分、header/trailerと元ZIP/base指紋を保持。画面はWelcome/System6.0.1と起動iconで、デスクトップは3119で続行。RGB adapterのnative受入は3666、マウス実装は3665。Command/Optionのhost割当は3664でレモンに確認し、決定後に入力を接続する。推奨はWindowsキー→Command、Alt→Option。
 
 - **最新：SHR・border・高速block転送**。SHR320/640、palette/fill、SCB割込み、legacy切替と共通RGB、時刻付きborderを接続し、実ROMから`Welcome to IIgs / System 6.0.1`を表示した。SHR作者1192/独立34814/接続48、border34204/接続22、RTC2987成功。実OSのMSLOT=C5残留でC800 ownerを失う不具合は公開入口でC7を設定する修正9ad5590により解消し、独立IRQ8585と実ROM30M命令error0で検証した。

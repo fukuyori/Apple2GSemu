@@ -77,4 +77,8 @@ focusがあるwindow内だけ受け付け、pointer capture/OS cursor warpは使
 
 Command/Optionのhost key対応はguest配線だけで決まらない。候補1はSC-LGUI/RGUIをCommand、SC-LALT/RALTをOptionとして配列に対応させる方式だが、Windows側のshortcutが優先される場合がある。候補2はAltをCommand、別の明示keyをOptionへ割り当てる方式で、host shortcutを避ける代わりに通常の配列と異なる。推奨はmappingを明示設定にして候補1を基本とし、初期のmouse経路と独立にレモンへ選択を求めること。左右modifierを物理KEY-EVENT/SCAN-HELD?で扱い、文字INKEYから推測しない。同じpressを物理入力と文字入力の両経路からguestへ二重注入しない。
 
+### キー割当の決定（3664）
+
+2026-12-23、レモンが選択1を承認した。左右Windows/GUIキー（usage227/231）はCommand、左右Alt（226/230）はOptionへ割り当てる。左右Ctrl（224/228）とShift（225/229）も各組をORし、一方を解放しても他方が押されていれば維持する。host側の状態はC025用のCommand80/Option40/Control02/Shift01として保持し、Caps/keypad/repeat等はこの割当から生成しない。Windows shortcutの抑止やkey remapを自動追加する承認ではない。
+
 物理ADBを実装する場合はdevice address/handler、Talk/Listen、SRQ、open-collector waveform、MCU pollingを通す。host論理注入はその後段のGLU互換入力であり、MCUのserial firmware・device検出・poll latencyを検証したことにはならない。既存実MCUと同じlatchへ二重に応答を発生させない。
