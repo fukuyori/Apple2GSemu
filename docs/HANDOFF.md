@@ -2,6 +2,8 @@
 
 担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
 
+- **最新：System 6.0.1デスクトップ表示に到達（3671）**。3663後の固定core snapshotを30M命令まで実ROM実行し、reason0/error0、READ1904/WRITE3/COW2。PNGでメニューバー・HARD DISK・Trashを確認した。115584049cycles/1088136970ticks、PC FE:00DC。原本ZIP/baseを保持し、export hashは20M時と同じE9A99758…。GUI操作とファイル操作は3119で続行する。入力はGUI→Command/Alt→Option承認済み、純粋状態とpoller/MCU時刻hookは完成、仮想mouseのwire実装と独立試験3684/3685を進めている。
+
 - **15:02 入力割当決定**：レモンが3664の選択1を承認し、左右Windows/GUI→Command、左右Alt→Optionで確定。3665を3668接続設計、3669純粋host状態、3670独立試験へ分割し、実MCUと二重応答しないtransportを設計中。入力のnative受入は3666へ保持する。
 - 3669/3670の純粋host入力状態は独立5181検査成功。`src/input-host-state.fs`を明示ロードし、canvas704×464から相対dx/縦半pixel残量・左buttonを256件FIFOへ保持する。左右modifierは承認済み割当で個別保持しORする。満杯時は再試行可能で、window/guestへの自動注入はしない。接続は3668設計と3676 MCU時刻hookの後に進める。
 - 3668の物理ADB設計と3676のMCU時刻hookを追加。独立193/device12600/firmware3102成功、実ROM受信routineへ36edgeを送りY131/X133を取り込んだ。command/初期化を省いた部分試験であり、自然なdevice発見・OS入力は3684/3685で続行する。ホスト出力は命令開始localtick、device期限ごとに旧levelのtimer期間を進める。hookはPOWER-ONで解除し、backendは明示接続する。

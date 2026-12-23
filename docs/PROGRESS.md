@@ -4,6 +4,12 @@
 
 ## 現在の状態
 
+最新：実ROM01＋実ADB MCU＋独自slot7 block機器からSystem 6.0.1のデスクトップ表示に到達した（3671）。30M命令上限でreason0/error0、READ1904/WRITE3、COW2blocks。PNGでメニュー・HARD DISK・Trashを確認し、元ZIP/baseの指紋を保持した。GUIの入力操作・ファイル操作は3112/3113/3119で続ける。左右Windows/GUI→Command、左右Alt→Optionは3664でレモンが承認した。
+
+SHR/時刻付きborder、MSLOT修正、高速guest転送、純粋host入力状態、MCU local ADB期限hookまで実装・検証済み。native RGBの2回提出・paint・closeも確認した。最新のGit/tqueと[引き継ぎ](HANDOFF.md)、[診断記録](ROM_DIAGNOSTIC.md)を優先する。
+
+### 以下はP1・P2初期段階の履歴
+
 P0を完了し、P1のCPU・24bitバス・抽象時刻と互換時計を実装した。レモンの選択1（高速化先行）に対応した後、命令内の転送位置を改善し、独立400ケースで状態・総cycle・有効転送位置が一致した。改善後の算術中央値は3.528M logical cycles/s、3負荷すべての5試行で固定280万基準を維持した。詳細は [CPU_CYCLE_VALIDATION.md](CPU_CYCLE_VALIDATION.md)。命令途中ABORTは未実装で、P1全体は未完了。Monitor/BASIC・OS起動には至っておらず、エミュレータ本体は完成していない。
 
 続いて、レモンが途中ABORTを後続へ回しROM起動を先行する選択1を承認。P2のMMU・shadow・速度切替とIIe互換表示・走査・Sigma出力を実装した。C015の下位bitをIIe方式で扱っていた誤りを第2版p74に従い訂正し、MMU566検査と既存回帰が成功。走査結合の静止画主体負荷は算術中央値2.862M・最小2.831Mで固定280万を通過した。[VIDEO.md](VIDEO.md) に検証範囲を記録。12月18日はROM42命令後のC039 writeでSCC未接続停止。12月23日にSCC、続いてRTCを接続した。ADBのGLU・初期synch・switch入力も接続し、board/VGC IRQとSRQ許可も接続し、現在は109909命令を完了してADB command09のMCU RAM0051要求で停止する。Monitor/BASIC・OS起動には至っていない。

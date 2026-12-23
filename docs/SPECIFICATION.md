@@ -16,7 +16,7 @@
 
 RAM設定値は高速領域の容量を示す。Hardware Reference第2版p.29〜31の区分に従い、低速RAMとDOC RAMを同じ配列への別名にはしない。高速RAMの00/01バンクと低速E0/E1の関係はMMU・shadowが制御する。ROM 01はFE/FFバンクの128 KiBを基本とし、00バンク等の互換領域への出現はP2のMMUで扱う。
 
-初期のOS媒体候補はHarddisk名ZIP。GS.OS、Finder、Synth Labのファイル存在は確認したが、実際のOS版・起動・全ファイル整合性は未検証。P4で内容と実行時の版を照合し、System 6.0.1と確認するまで、その版で動作したとは記録しない。
+選定OS媒体はHarddisk名ZIP。GS.OS、Finder、Synth Labのファイル存在を調べ、その後実ROM起動のWelcome表示でSystem 6.0.1を照合した。3671のheadless診断はデスクトップのメニュー・HARD DISK・Trashまで表示した。GUI操作・ファイル操作・Synth Labの実行は3119以降で検証する。
 
 PAL、ROM 03、拡張ステレオ、AppleTalk、外部MIDI、物理シリアル、拡張カード全般、すべてのコピー保護は初期対象外。起動に必要なレジスターやIRQの調査・実装は省略しない。
 

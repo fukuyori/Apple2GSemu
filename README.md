@@ -1,6 +1,6 @@
 # Apple2GSemu
 
-Forth Sigmaで開発するApple IIgsエミュレータです。MMU・shadow・互換表示とSHR、SCC・RTC・実ADB MCUと割り込み、独自SmartPort互換block機器を実装しています。実媒体からSystem 6.0.1の起動画面を表示する段階まで進みました。Monitor/BASICの操作とOSデスクトップの検証は継続中です。
+Forth Sigmaで開発するApple IIgsエミュレータです。MMU・shadow・互換表示とSHR、SCC・RTC・実ADB MCUと割り込み、独自SmartPort互換block機器を実装しています。実媒体からSystem 6.0.1のデスクトップ表示まで進みました。Monitor/BASIC・GUIの入力操作とファイル操作の検証は継続中です。
 
 既存の[Apple IIeエミュレータ](https://github.com/fukuyori/Apple2emu)を参考に、Sigmaのタスク管理、グラフィックス、PCM音声出力を活用します。
 
