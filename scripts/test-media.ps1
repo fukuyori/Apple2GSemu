@@ -65,7 +65,7 @@ $oversizePath=Join-Path $work 'over-limit.2mg'
 $oversize=[IO.File]::Open($oversizePath,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
 try { $oversize.Write($good,0,$good.Length); $oversize.SetLength(67108865) } finally { $oversize.Dispose() }
 $fixtures.Add($oversizePath); $invalidNames.Add($oversizePath.Replace('\','/'))
-$realSetup = ': MT-REAL ;' 
+$realSetup = ': MT-REAL ;'
 if ($Image) {
     $imagePath = (Resolve-Path -LiteralPath $Image).Path
     if ($imagePath -match '["\r\n]') { throw 'Media path cannot contain quotes or newlines.' }
