@@ -119,3 +119,10 @@ C058..DはAN0..2のlevel保持と出力hookへ接続し、readはfloating busを
 ## Speaker状態接続後
 
 speaker1659・機体68検査成功。C030 readを状態toggleと時刻付き出力へ接続した。ROMは同じFF:A0AFの16bit LDAでC030 readを成功し、後半のE1:C031 readで-4502。300043命令完了、802391cycles、8282222ticks。speaker state1、level code5、edge1、最後のedge tick8282208。次addressの例外で副作用を巻き戻さない。[SPEAKER_REFERENCE.md](SPEAKER_REFERENCE.md)にcoldresetと音量適用の互換方針を記録。可聴PCMの確認ではない。
+
+
+## C031接続後
+
+C031の原本どおりのreset00／読値low6=0、制御上位2bit保持と全write通知を接続した。disk-control2847、speaker1659、ANN138、DOC270、機体68、診断器62検査成功。固定秒3880865506の2回はCPU/RTC/ADB/MCU/IRQ/DOC/speaker/diskControl/ANN/LANGSEL記録が一致、入力指紋も前後一致。
+
+**436581命令完了**、1405268cycles、15964667ticks。命令開始FF:0309、停止時FF:030B、7F:0000 write -4502。選定fastRAM4MiBの範囲外をRAM検出処理がprobeしている。speaker edge93、state1、最後のlevelcode0／tick10739908。C031は0・write0。ドライブや媒体は追加していない。未搭載RAMの応答は3615で別に扱う。
