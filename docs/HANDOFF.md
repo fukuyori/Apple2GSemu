@@ -2,6 +2,63 @@
 
 担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
 
+## 21:52時点の引き継ぎ（ここを優先）
+
+今回の依頼は引き継ぎ作成。ここで作業を止め、新しい試験は開始しない。直前に次の3745の操作と時間を説明して開始可否を尋ねたところ、レモンから引き継ぎ作成の依頼があった。**3745の開始指示はまだ受けていない。** 再開時も画面試験の目的・窓の変化・操作・所要時間・終了と中断方法を説明し、開始指示を受けてから実行する。
+
+作業場所は`D:\home\source\forth\apple2gs`、PowerShell。引き継ぎ作成前の`main`と`origin/main`はともに`0fa22c4350d95691c460a481dcb9dd53acd03646`、作業ツリーはcleanだった。これは実装・試験準備の基準commit。今回の文書更新commitとremote確認結果はtque3755へ記録する。
+
+### 完了した範囲
+
+| tque | 結果 | 証跡 |
+|---|---|---|
+| 3714 / 3730〜3732 | 実押下保持、最小化時のキー/ボタン解放、復帰時の余計な移動無し、短A入力の再開に成功 | `build/input-focus-native-1848/result.json` |
+| 3713 / 3734 | 座標専用21段階・132検査成功。半pixel、resize、fit-only境界、letterbox、height192/200を照合 | `build/input-mouse-native-1920/result.json` |
+| 3713 / 3735 | 通常click、実押下のまま領域外へ移動した際の解放、実upで二重release無しに成功 | `build/input-button-native-2017/result.json` |
+| 3743 | 実OS統合の実押下modeを準備。既定/実押下の定義compile、合成runner構文、資産指紋、C#、help、独立reviewを通過 | `docs/GUI_OS_NATIVE.md` |
+
+上記native試験は全入力指紋一致・専用子process終了を確認した。今回も3つのresult.jsonの成功markerと指紋一致を読み直し、専用Sigmaのexecutable/試験引数を照合して稼働中の試験processが無いことを確認した。3713/3714はhost inputと純粋device状態までの受入であり、実ROM/MCU/OSを通る次の試験の成功とは別。以前のheadless実OS起動・File menu検証は既存記録にあるが、新しい3745の実押下経路へ読み替えない。
+
+### 次の実行項目：3745
+
+親3715「実windowからguest OSまでの統合受入」、さらに親3666/3113は継続中。依存する3713/3714と準備3743は完了。3745は準備済みでtque上の開始時刻なし。
+
+既存Sigmaで30M命令まで画面無しのROM/OS起動を進め、その後native windowで実押下をADB→実M50740→OSへ配送する。File menuのopen/closeを9pixel検査し、正常close、CPU/MCU/storage状態、原本と入力指紋、私有COW exportを確認する。**起動に数分〜10分程度の見込み、全体上限15分**。起動中は操作不要。
+
+レモンへ説明する操作は次のとおり。
+
+1. 窓が出たらタイトル文字付近を一度clickして離し、cursorをその位置に置いて待つ。
+2. titleが「Fileを押したまま」に変わったら、画面内のFileを左buttonで押し続ける。
+3. **menuが開いただけでは離さず**、title「ボタンを離してください」で離し、動かさず待つ。
+
+Fileを押して10秒で合図が変わらなければ離してよい。終了時に窓を閉じて結果を報告する。「停止」で中断。過去に概要説明なしの試験開始で対応できないと指摘されているため、説明と開始指示を省かない。
+
+開始指示後だけ、repo rootから実行する。
+
+```powershell
+pwsh -NoProfile -File scripts/test-gui-os.ps1 -RunWindow -PhysicalMouse `
+  -Sigma 'build/sigma-release/bin/sigma.exe' `
+  -StorageImage 'disks/System Software 6.0.1 Harddisk (1989)(Apple).zip' `
+  -Pram 'build/pram-probe-3635/PRAM-ROM01-tool-verified-20261223.bin' `
+  -TimeoutSeconds 900
+```
+
+ROMは既定`roms/ROM`、MCUは`roms/341s0345.bin`。scriptが選定済みの指紋を照合し、媒体を新規私有copy＋RAM COWへ載せる。媒体実行には128MiB heapが必要で、runnerが`-m128M`を指定する。**Sigmaを再buildしない。** 既存binary SHA256は`46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82`で、今回も一致を確認した。
+
+sourceはGit HEADの`src/`を専用`build/gui-os-<id>/`へsnapshotする。fixture/controllerも指紋を保存して比較する。`controller-process.json`に起動直後の所有PID/executableがある。停止時はこれと実processの実行ファイルを照合して専用子だけを終了させる。`native-interactions.json`、`stage-A.raw`〜`stage-E.raw`、`diagnostic/report.json`、`result.json`またはfailure類を確認する。原本ROM/ZIP/PRAM、既存exportは変更しない。
+
+### 再開時の注意
+
+- 準備だけを再検査するなら`-PrepareOnly -PhysicalMouse`。windowもROM実行も開始しない。定義compileの成功を3745の成功と表さない。
+- A/B/Cは実cursorをtitlebar外へ置いた状態でmoveだけを合成。D/Eは実押下で、早いupや実foregroundの逸脱は中断扱い。snapshot/event-emptyを偽るcallbackは使わない。D検査中はpointer pollを保留し、CPU/KEY/close/保持の監視を続ける。
+- native window試験は直列。共有mutexは`Local\Apple2gsGuiAcceptance`。他appの操作、global pointer/キー注入、fakefocus、AttachThreadInputは使わない。承認済みの方法はPowerShell＋利用者の手動操作。
+- `roms/`、`disks/`、`build/`のROM・媒体・PNG・ログはGitへ入れない。tque進捗はauto、更新/完了/Git操作はmainだけ。タグ/リリースは別途明示時のみ。
+- 詳細は[GUI_OS_NATIVE.md](GUI_OS_NATIVE.md)、[INPUT_MOUSE_NATIVE.md](INPUT_MOUSE_NATIVE.md)、[INPUT_BUTTON_NATIVE.md](INPUT_BUTTON_NATIVE.md)、[INPUT_FOCUS_NATIVE.md](INPUT_FOCUS_NATIVE.md)。3755は今回の引き継ぎ作成タスク。
+
+## 以下は作業履歴
+
+以下の「準備中」「次の試験」や当時の予定時刻は履歴であり、上の現在状態と開始指示の境界を優先する。
+
 - **3743 実OS統合の実押下mode接続を準備**：`test-gui-os.ps1 -PhysicalMouse`とGUI controllerを接続し、private flag/mode一致、既定/実押下PrepareOnly、選定ROM/MCU/ZIP/PRAM/Sigma照合、C#helper、合成runner構文/指紋/help、2名の読み取りreviewを確認。source/fixtureのみでROM/GUI actualはまだ開始していない。次の実行は`-RunWindow -PhysicalMouse -StorageImage 'disks/System Software 6.0.1 Harddisk (1989)(Apple).zip' -Pram 'build/pram-probe-3635/PRAM-ROM01-tool-verified-20261223.bin' -TimeoutSeconds 900`。起動は数分〜10分の見込み、その間操作不要。表示後titlebarを一度clickして待ち、title「Fileを押したまま」でFileを押し、title「ボタンを離してください」で離す(10秒で変わらなければ離してよい)。全体上限15分。A/B/Cは実cursor client外で合成move、D/Eは実押下と通常poll、早期up/FG逸脱は中断。bootから専用PIDを記録し停止可能。説明とレモンの開始指示後に実行。
 
 - **20:17 実click/held領域外解放に成功（3735/3713）**：native実click press/upをFIFOに保持し、dragのraw28/212/left1/focus=trueの間にhostbutton0/baselinefalse/FIFOreleaseを確認。黄cue後の実upで二重release無し。INPUT-BUTTON-NATIVE-PASS、全指紋一致・own child終了、入力注入無し、証跡build/input-button-native-2017。3734の21stage/132検査と合わせ3713を完了する。次は3715実ROM/MCU/OS統合、3743のForth実押下modeはfreeze済みでmainがPS composer/controllerを接続中。新しい画面試験は概要説明とレモンの開始指示後。
