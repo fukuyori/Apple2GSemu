@@ -59,3 +59,8 @@ ROM再実行は42命令後FF:B697→C039 writeでSCC未接続停止。SCC参照�
 Zilog UM010901-0601の公開複製とreset表・IP/IUSを照合し、reset mask、ACKでのIP保持、software-IACK A/Bのstrict境界を訂正した。SCC15765、機体接続36、MMU566、ROM診断器26、表示更新順181、bus trace28検査成功。固定revisionのCPU独立400ケースは状態・指定RAM・総cycle・有効転送位置の不一致0。同一の最適化済みSigma SHA256 `46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82` を使用した。
 
 ROMは159命令まで進み、FF:B66AからE1:C033へのRTC writeで停止した。570 cycles、4392 ticks、IRQ/NMI/ABORT=0、入力指紋は実行前後一致。Monitor/BASIC・OS起動には至っていない。新しい性能測定はこの機能変更の受入に含めず、以前の速度値をSCC接続後の測定値とは説明しない。詳細は [SCC.md](SCC.md)、[ROM_DIAGNOSTIC.md](ROM_DIAGNOSTIC.md)。
+
+
+## RTC時刻注入・byte通信：2026-12-23
+
+`src/clock.fs`を明示ロードして`tests/clock.fs`の2987検査が成功。全256byte PRAMの基本/拡張alias、WP、秒byte、有理数秒境界、32bit wrap、転送完了時点のdataと残経過時間、reset時の時刻/PRAM保持、busy/方向/command例外、MMUとvideoのC034 border共存を検証した。通常ROMへの接続は初期日時方針を3573で決定した後に行うため、この試験をRTC接続後のROM起動結果とは扱わない。API・再現手順は [RTC.md](RTC.md)。
