@@ -1,8 +1,8 @@
 # SHR 表示・時刻モデル設計案
 
-2026-12-23、タスク3647。実装前の具体案。640のgroup8/12/0/4、HBL palette latch、VBL192、palette E1は資料照合に基づく採用方針。根拠と資料差は [SHR_REFERENCE.md](SHR_REFERENCE.md) にまとめた。既存Sigmaの再buildや第三者rendererの移植を前提にしない。
+2026-12-23、タスク3647。実装開始時の設計。640のgroup8/12/0/4、HBL palette latch、VBL192、palette E1、fill先頭0の公開MAME seedモデルを採用する。根拠と資料差は [SHR_REFERENCE.md](SHR_REFERENCE.md) にまとめた。既存Sigmaの再buildや第三者rendererの移植を前提にしない。
 
-既存P3の操作確認依存は3110/3111→3109(Monitor/BASIC操作確認)。今回は承認済みblock先行による実loaderがSHRへ到達したため、SHRのdevice接続を先に具体化する。既存の操作確認を成功済みに変更する意味ではない。
+既存P3の操作確認依存は3110/3111→3109(Monitor/BASIC操作確認)。今回は承認済みblock先行による実loaderがSHRへ到達したため、計画第6節の起動依存先行方針に従い、device実装の依存を一次設計/CPU/MMUへ整理した。既存のP2/GUI操作確認の受入は別に保持し、成功済みに変更しない。
 
 ## 既存接続と出力
 
@@ -51,9 +51,9 @@ paletteもHBLで捕捉する方針を採用する。Custom ICs p39のloaded colo
 
 fillは320だけ。nonzero indexならlastを更新し、zeroならlastを出す。lastをRGB値で持つとpalette差替えとの意味が混ざるためindexで保持する。partial updateがsplitされても過去のpixel RAMを読み直してlastを再計算しない。lineをまたいでlastを継承しない。
 
-先頭0については公開MAME seedモデルを互換候補とする。primary保証ではないことをAPI説明・試験名へ残し、通常fillと独立に試験する。単純index0 seedへ変更する場合も「原本の正しい色」とは説明しない。
+先頭0については公開MAME seedモデルを互換方針として採用する。primary保証ではないことをAPI説明・試験名へ残し、通常fillと独立に試験する。比較した単純index0 seedは採用しない。
 
-RAMに保存された予約bitは破壊しない。color word上位4bitはRGB解釈から除き、SCB bit4は通常のmode/IRQ/palette意味へ加えない。先頭0のMAME seed候補だけはraw bit4を含む公開32entry契約を対象にするため、その追加挙動を有効入力のApple保証とは分ける。予約bitがRAMに立っただけでCPUや表示を常時strict停止する仕様は加えない。
+RAMに保存された予約bitは破壊しない。color word上位4bitはRGB解釈から除き、SCB bit4は通常のmode/IRQ/palette意味へ加えない。先頭0のMAME seedだけはraw bit4を含む公開32entry契約を対象にするため、その追加挙動を有効入力のApple保証とは分ける。予約bitがRAMに立っただけでCPUや表示を常時strict停止する仕様は加えない。
 
 ## floating bus とイベント時計
 

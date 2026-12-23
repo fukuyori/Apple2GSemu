@@ -48,7 +48,7 @@ Hardware p98はfill中の0を直前pixel色の継続とし、line先頭は0に�
 | MAMEの公開seedモデル | 既存エミュレーターと再現可能に比較でき、実機観測由来という帰属がある | 元の測定条件/dataを公開commitから追えない |
 | 毎line index0等の単純seed | 簡単で決定的。原本が定義しない入力へのhost側方針として説明できる | 特定の実機挙動を裏付ける根拠はなく、MAMEとも異なる |
 
-互換を重視する候補は前者。ただし有効な先頭nonzeroのfillはどちらでも同じになり、先頭0の色をApple保証の期待値にしない。reserved bitを使うsoftwareへ厳密な実機保証を広げない。
+互換を重視し、実装開始時の技術判断で前者を採用した。ただし有効な先頭nonzeroのfillはどちらでも同じになり、先頭0の色をApple保証の期待値にしない。reserved bitを使うsoftwareへ厳密な実機保証を広げない。
 
 ## SCB/paletteの時刻
 
