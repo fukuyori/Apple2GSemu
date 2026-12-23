@@ -4,6 +4,14 @@
 
 ## 現在の結果
 
+### 16:36の再試験（3706）
+
+レモンがPowerShell試験＋手動focus方式を承認し、改訂runnerを実行した。専用windowを検出し、BringWindowToTop/SetForegroundWindowを一度呼んだ後に60秒待ったが、foregroundと対象windowの一致には到達しなかった。キー送信前に停止し、専用子processを終了した。失敗JSONとstdout/stderrは`build/input-keyboard-native/`へ保存した。
+
+read-onlyの環境照合では、実行threadのdesktopとinput desktopは共にDefault、UserInteractive=true、foreground windowも存在した。windowがレモンの画面で見えたかは、返答を得てから表示位置とfocusの次の切分を決める。クリックしなかったことやWindows側の故障を、この結果だけから原因と断定しない。
+
+方式1の承認は継続する。次の再開で方法の許可を求め直さず、表示の有無を確認する。成功経路の前後入力指紋比較には到達していないため、キー送信を含む受入で比較する。以下の初回記録とは区別する。
+
 3705で改訂版をUI実行せず、PowerShell構文解析、埋込みC#型のcompile、Forth定義のみのcompileに成功した。Forthの最終KN-MAIN呼出しを除いた私有copyを使用し、この確認ではwindowを開いていない。native key受入3706の成功とは別の結果である。
 
 初回の実行で64×32のRGB画像、384×192要求の専用native windowを作成し、1000msのWINDOW-PAINT-WAIT成功後に初期ready marker `R` へ到達した。runnerは対象PIDかつclass `SigmaGraphicsWindow` の可視windowを見つけた。

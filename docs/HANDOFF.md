@@ -2,6 +2,8 @@
 
 担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
 
+- **16:36 native再試験（3706）**：レモンがPowerShell＋手動1clickを承認済み。改訂runnerで専用windowを検出したが60秒以内にforeground一致せず、key送信前に停止し専用子を終了。failure/stdout/stderrをprivate buildへ保存。実行desktop/input desktopは同じDefault、対話mode=true、foreground存在をread-onlyで照合。次は「小さなSigma windowが見えたか」の返答から表示位置/focusを切り分ける。手動方式の承認は引継ぎ、再度方法選択を求めない。Sigmaの再build、ComputerUse、他app操作は行っていない。
+
 - **最新：File menuとkeyboardの実OS配送を検証**。3699は修正版mouse+host FIFOでFile dropdownを開き、releaseで閉じる段階PNGを確認。34M+1命令error0。3702は両device自然boot後、GUI→Command、Alt→OptionをMCU生成C025 A0/E0/20で照合、Caps保持/解除24/20、a/AのASCII61/41とstrobe解除を確認。37M+1命令error0、最終keyboard TX10/queue0。原本・全入力指紋を保持し、exportは従来と同じE9A99758…。詳細はROM_DIAGNOSTIC.md。
 - host入力、mouse配送、keyboard状態と共通wireはcommit/push済み。主な検証はmouse73/10837、keyboard3131/1601、共通64/6525、host mouse1188/配送47、host key2597。native RGB提出/paint/close14も成功。native key受入は3701の初回でpaint後のforeground不一致となり、key送信前停止・専用子を終了。3705のprepared harnessはPS/C#/Forth定義compile成功だがnative入力成功とは扱わない。
 - **次のレモン確認は3706**：推奨は既存PowerShell試験を起動して専用windowを一度クリックしてもらう手動focus方式。取得後はownPID/classへの固定messageで続行する。ComputerUseを使う場合は別の専用fixtureへ分け、PowerShell UI操作と同一turnに混在させない。今回はスキル文書だけを読み、sky/CUA操作は呼んでいない。現在、試験windowとSigma子processは終了している。
