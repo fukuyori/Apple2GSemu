@@ -1,6 +1,28 @@
 #requires -Version 7.0
+
+<#
+.SYNOPSIS
+Sigmaのnativeマウス入力と表示倍率を検査する。
+.DESCRIPTION
+既定では定義のコンパイルだけを行い、ウィンドウを開かない。
+画面試験は操作説明と利用者の開始指示後にRunWindowで実行する。
+.PARAMETER RunWindow
+専用Sigmaを開いて検査する。
+.PARAMETER CoordinatesOnly
+ボタン合成を省き、座標・倍率を検査する。タイトル文字付近をクリックして離し、
+実カーソルをその位置に置いたまま待つ。
+.PARAMETER Sigma
+既存のSigma実行ファイル。既定はbuild/sigma-release/bin/sigma.exe。
+.PARAMETER TimeoutSeconds
+全体の制限秒数。既定120秒。
+.EXAMPLE
+./scripts/test-input-mouse-native.ps1 -CoordinatesOnly
+.EXAMPLE
+./scripts/test-input-mouse-native.ps1 -RunWindow -CoordinatesOnly -TimeoutSeconds 120
+#>
+
 [CmdletBinding()]
-param([switch]$RunWindow, [string]$Sigma = '', [ValidateRange(10,180)][int]$TimeoutSeconds = 120)
+param([switch]$RunWindow, [switch]$CoordinatesOnly, [string]$Sigma = '', [ValidateRange(10,180)][int]$TimeoutSeconds = 120)
 $ErrorActionPreference = 'Stop'
 if (-not $IsWindows) { throw 'This acceptance runner requires Windows.' }
 $root = Split-Path -Parent $PSScriptRoot
@@ -12,8 +34,10 @@ $ready = Join-Path $work 'ready'
 $wrapperName = if ($RunWindow) { 'run.fs' } else { 'compile.fs' }
 $wrapper = Join-Path $work $wrapperName
 $entry = if ($RunWindow) { 'NM-MAIN' } else { 'NM-COMPILE-CHECK' }
-[IO.File]::WriteAllText($wrapper, "INCLUDE tests/input-mouse-native.fs $entry BYE`n")
+$coordinateFlag=if($CoordinatesOnly){"TRUE CONSTANT NM-COORDINATES-ONLY`n"}else{''}
+$wrapperText="${coordinateFlag}INCLUDE tests/input-mouse-native.fs $entry BYE`n"
 if (-not $RunWindow) {
+    [IO.File]::WriteAllText($wrapper,$wrapperText)
     $program = (Get-Command $Sigma -ErrorAction Stop).Source
     $inputs = @(Get-ChildItem (Join-Path $root 'src') -Recurse -File -Filter '*.fs')
     $inputs += Get-Item (Join-Path $root 'tests/input-mouse-native.fs'), $PSCommandPath, $program, $wrapper
@@ -33,7 +57,7 @@ if (-not $RunWindow) {
         $afterCompile = @($inputs | Sort-Object FullName | ForEach-Object { (Get-FileHash -LiteralPath $_.FullName).Hash })
         if (($beforeCompile -join ',') -ne ($afterCompile -join ',')) { throw 'Compile-only inputs changed.' }
         if ($compileProcess.ExitCode -ne 0 -or -not $out.Contains('INPUT-MOUSE-NATIVE-COMPILE-PASS') -or $err.Trim()) { throw "Compile-only check failed.`n$out`n$err" }
-        [ordered]@{ mode='compile-only'; openedWindow=$false; fingerprintsMatch=$true; output=$out.Trim() } | ConvertTo-Json
+        [ordered]@{ mode='compile-only'; coordinatesOnly=[bool]$CoordinatesOnly; openedWindow=$false; fingerprintsMatch=$true; output=$out.Trim() } | ConvertTo-Json
     } finally { $compileProcess.Dispose() }
     return
 }
@@ -42,6 +66,7 @@ if (-not $mutex.WaitOne(0)) { $mutex.Dispose(); throw 'Another native mouse acce
 $process = $null
 $started = $false
 try {
+    [IO.File]::WriteAllText($wrapper,$wrapperText)
     foreach ($path in @($control,$ready)) { if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path } }
     Add-Type -TypeDefinition @'
 using System;
@@ -49,8 +74,10 @@ using System.Text;
 using System.Runtime.InteropServices;
 public static class Apple2gsOwnMouseNative {
     [StructLayout(LayoutKind.Sequential)] struct Point { public int x,y; }
+    [StructLayout(LayoutKind.Sequential)] struct Rect { public int left,top,right,bottom; }
     [DllImport("user32.dll")] static extern bool GetCursorPos(out Point point);
     [DllImport("user32.dll")] static extern bool ScreenToClient(IntPtr window,ref Point point);
+    [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr window,out Rect rect);
     delegate bool EnumCallback(IntPtr window, IntPtr data);
     [DllImport("user32.dll")] static extern bool EnumWindows(EnumCallback callback, IntPtr data);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
@@ -88,6 +115,11 @@ public static class Apple2gsOwnMouseNative {
         if (!GetCursorPos(out point) || !ScreenToClient(window,ref point))
             throw new InvalidOperationException("Cannot observe cursor position.");
         return new int[]{point.x,point.y};
+    }
+    public static bool CursorOutside(IntPtr window,int target) {
+        var point=CursorClient(window,target);Rect rect;
+        if(!GetClientRect(window,out rect))throw new InvalidOperationException("Cannot observe client rectangle.");
+        return point[0]<0||point[1]<0||point[0]>=rect.right||point[1]>=rect.bottom;
     }
     public static void Mouse(IntPtr window, int target, int x, int y, int buttons, int kind) {
         if (!Matches(window,target)) throw new InvalidOperationException("Refusing a message to a non-owned window.");
@@ -179,15 +211,19 @@ public static class Apple2gsOwnMouseNative {
         W=@(500,420,0,0); X=@(500,410,0,0); Y=@(502,412,0,0); Z=@(500,420,0,0)
     }
     foreach ($step in $steps.GetEnumerator()) {
+        if($CoordinatesOnly-and$step.Key-in@('D','E','F','P','R')){continue}
         Wait-NativeMarker $step.Key
         $mode=if ([int][char]$step.Key -ge [int][char]'U') {2} elseif ([int][char]$step.Key -ge [int][char]'N') {1} else {0}
         $g=Get-MouseGeometry $mode
         $x=$step.Value[0]; $y=$step.Value[1]
         $px=if ($x -lt 0) {$g[2]-1} else {$g[2]+[Math]::Ceiling($x*$g[4]/704.0)}
         $py=$g[3]+[Math]::Ceiling($y*$g[5]/464.0)
-        $observations.Add([ordered]@{stage=$step.Key; time=[DateTimeOffset]::Now.ToString('o'); fit=$mode; clientWidth=$g[0]; clientHeight=$g[1]; imageRect=$g[2..5]; rawWindowChanges=$g[6]; clientPoint=@($px,$py); imagePoint=@($x,$y); cursorClientBefore=@([Apple2gsOwnMouseNative]::CursorClient($window,$process.Id)); buttons=$step.Value[2]; messageKind=$step.Value[3]})
-        [Apple2gsOwnMouseNative]::Mouse($window,$process.Id,[int]$px,[int]$py,$step.Value[2],$step.Value[3])
+        $buttons=if($CoordinatesOnly){0}else{$step.Value[2]}
+        $observations.Add([ordered]@{stage=$step.Key; time=[DateTimeOffset]::Now.ToString('o'); fit=$mode; clientWidth=$g[0]; clientHeight=$g[1]; imageRect=$g[2..5]; rawWindowChanges=$g[6]; clientPoint=@($px,$py); imagePoint=@($x,$y); cursorClientBefore=@([Apple2gsOwnMouseNative]::CursorClient($window,$process.Id)); buttons=$buttons; messageKind=$step.Value[3]})
+        if($CoordinatesOnly-and-not[Apple2gsOwnMouseNative]::CursorOutside($window,$process.Id)){throw 'Physical cursor entered the drawing area during the coordinate test; keep it on the title bar.'}
+        [Apple2gsOwnMouseNative]::Mouse($window,$process.Id,[int]$px,[int]$py,$buttons,$step.Value[3])
         $observations[$observations.Count-1]['cursorClientAfter']=@([Apple2gsOwnMouseNative]::CursorClient($window,$process.Id))
+        if($CoordinatesOnly-and-not[Apple2gsOwnMouseNative]::CursorOutside($window,$process.Id)){throw 'Physical cursor entered the drawing area after the coordinate message.'}
         [IO.File]::WriteAllText($control,$step.Key)
     }
     $remaining = [Math]::Max(1,[int]($deadline-[DateTime]::UtcNow).TotalMilliseconds)
@@ -199,10 +235,12 @@ public static class Apple2gsOwnMouseNative {
     $after = @(Get-NativeMouseFingerprints)
     $match = ($before | ConvertTo-Json -Compress) -eq ($after | ConvertTo-Json -Compress)
     if (-not $match) { throw 'Native mouse inputs changed during execution.' }
-    if ($process.ExitCode -ne 0 -or -not $stdout.Contains('INPUT-MOUSE-NATIVE-PASS') -or $stderr.Trim()) {
+    $passMarker=if($CoordinatesOnly){'INPUT-MOUSE-COORDINATES-NATIVE-PASS'}else{'INPUT-MOUSE-NATIVE-PASS'}
+    if ($process.ExitCode -ne 0 -or -not $stdout.Contains($passMarker) -or $stderr.Trim()) {
         throw "Native mouse acceptance failed (exit=$($process.ExitCode)).`n$stdout`n$stderr"
     }
     $result = [ordered]@{
+        coordinatesOnly=[bool]$CoordinatesOnly
         sigma=$info.FileName; sha256=(Get-FileHash -LiteralPath $info.FileName).Hash
         fingerprintsMatch=$match; targetPID=$process.Id; targetHwnd=$window.ToInt64()
         foregroundConfirmed=$focused; mechanism='PostMessage to owned SigmaGraphicsWindow only'
@@ -219,7 +257,7 @@ public static class Apple2gsOwnMouseNative {
         if ($errorTask) { [IO.File]::WriteAllText((Join-Path $work 'stderr.log'),$errorTask.GetAwaiter().GetResult()) }
         $failureMatch=$null
         try { $failureMatch=(($before|ConvertTo-Json -Compress)-eq(@(Get-NativeMouseFingerprints)|ConvertTo-Json -Compress)) } catch {}
-        [ordered]@{ success=$false; error=$failure.Exception.Message; targetPID=$process.Id; fingerprintsMatch=$failureMatch
+        [ordered]@{ success=$false; coordinatesOnly=[bool]$CoordinatesOnly; error=$failure.Exception.Message; targetPID=$process.Id; fingerprintsMatch=$failureMatch
             targetHwnd=if ($window) {$window.ToInt64()} else {0}; foregroundConfirmed=[bool]$focused; coordinateObservations=$observations
             cleanup='owned child exited or was killed; no other process targeted'
         } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $work 'failure.json') -Encoding utf8

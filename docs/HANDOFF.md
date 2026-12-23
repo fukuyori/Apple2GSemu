@@ -2,6 +2,8 @@
 
 担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
 
+- **3734 座標専用のnative受入を準備**：`scripts/test-input-mouse-native.ps1 -RunWindow -CoordinatesOnly -TimeoutSeconds 120`を追加。button合成5段階を省き、Qをbutton0のletterbox座標検査へ変えた21段階でhalf-pixel/resize/fit/heightを検査する。初期1100×800→1000×700に縮小。実cursorをclient外へ置き、message前後のread-only検査で混在を中断する。Forth/C#compile・固定差分G99/49とQ/Sの境界はheadless検証成功。次の操作は「タイトル文字付近を一度clickして離し、その位置で待つ」。窓は自動resize/fit後に閉じる。約10秒見込み、全体120秒。説明とレモンの開始指示後に実行する。通常click/held領域外解放は3735へ分離。
+
 - **18:48 復帰後baseline/キー再入力も成功（3732/3714）**：実押下保持→最小化時解放→同じSigma復帰→中央click/release後、button0/mod0/REG2FFFF/FIFO空、有効baseline280/211とjump無し、短A tap0/80の配送を検査してINPUT-FOCUS-RESTORE-NATIVE-PASS。全指紋一致・own child終了、証跡build/input-focus-native-1848。3730/3731/3732により3714のfocus解放/復帰を完了する。mouse移動量・通常click配送は3713で続行し、旧全合成M/Tを通過したとは扱わない。次はタイトルバーでfocusを取り実cursorを描画領域外に置く座標専用試験を準備する。画面試験は説明とレモンの開始指示後。
 
 - **18:42 最小化時の解放に成功（3731）**：GUI/Altと実mouse保持から所有Sigmaを最小化し、native focus/capture喪失、keyboard/button解放、REG2FFFF/modifier0、baseline無効、短tap破棄、window存在を検査してINPUT-FOCUS-LOSS-NATIVE-PASS。physical左buttonの補助観測は最小化前後ともdown=true。全指紋一致・own child終了、証跡build/input-focus-native-1842。次の3732は最小化後に同じSigmaを戻し、中央の新たなclick/release後にbaselineと短キー再入力を検査するmodeを準備、headless compile成功。操作は「最初は押したまま→窓が消えたら離す→戻った中央をclickして離す」。新しい画面試験は説明とレモンの開始指示後。mouse移動量・通常click配送のnative受入は3713と区別する。

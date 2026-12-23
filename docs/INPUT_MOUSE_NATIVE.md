@@ -1,5 +1,20 @@
 # native mouse座標・倍率の受入
 
+## 座標専用modeの準備（3734）
+
+focus解放/復帰は3714で実押下により検証した。次の座標・倍率検査ではbuttonの合成を省き、通常pointer入力と固定座標の混在を避けるため、実cursorをclient外に置く。`-CoordinatesOnly`の既定compile-onlyとC#helper compile、Gの固定差分とQ/Sの領域外/再baselineを公開pure APIでheadless検証した。native座標の受入は、このmodeの画面実行結果で判断する。
+
+```powershell
+# windowを開かず追加分岐をcompile
+pwsh -NoProfile -File scripts/test-input-mouse-native.ps1 -CoordinatesOnly
+# レモンの開始指示後だけ実行
+pwsh -NoProfile -File scripts/test-input-mouse-native.ps1 -RunWindow -CoordinatesOnly -TimeoutSeconds 120
+```
+
+手順は「Sigma上部のタイトル文字付近を一度clickして離す。その位置にcursorを置いたまま操作せず待つ」。windowの大きさ/fitは自動変更する。click後約10秒の見込み、全体上限2分、終了時に閉じmainが結果を報告。「停止」で中断。固定座標messageの前後にread-only cursor位置を検査し、実cursorが描画領域へ入れば混在を避けるため中断する。global pointer操作、fakefocus、他window操作は行わない。
+
+初期clientを1100×800とし、resize検査で1000×700へ縮小する。titlebar上の実cursorを拡大後のclientが覆う状況を避けるためのfixture構成で、geometry変更検査は維持する。A/B/C/G/H/I/J/K/L/M/N/O/Q/S/T/U/V/W/X/Y/Zの21段階を実行し、buttonを使うD/E/F/P/Rは省く。GはCから99/49を期待し、Qはbutton0のままimage x=-1のletterbox座標を検査する。SはQの領域外判定後なので新baselineとし、移動を出さない。成功markerはINPUT-MOUSE-COORDINATES-NATIVE-PASS。半pixel余り、実resize、fit-only geometry境界、aspect/integer/stretch矩形、letterbox入力、active-height192/200を検査する。通常clickとheld領域外解放は3735で別に進める。旧全合成modeの成功とは扱わない。
+
 2026-12-23、3713。専用Sigmaの704×464 RGB viewportへWin32 mouse messageを送り、native client座標→Sigma image座標→host input FIFOの差分変換を確認する試験。人の物理mouse操作、ADB wire/MCU/GLU、OS desktop上のpointer操作の受入とは分ける。
 
 ## 現在の範囲
