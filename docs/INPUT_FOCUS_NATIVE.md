@@ -1,5 +1,13 @@
 # Native focus境界の受入
 
+## 18:19の試験結果と再開手順
+
+試験概要を説明し、レモンの開始指示を受けて18:19:39に実行した。PID10780/HWND40113394で実foreground取得、初回clickのpress/release、解放の250ms連続安定、stage Aの空入力検査まで成功した。次の保持待機でREG2=$FCFFとhost left-button=1が2秒以内に同時成立せず、-4822で停止した。別窓へ切り替えるstage Lには進んでいない。入力指紋一致、専用child/window終了を確認し、ログを`build/input-focus-native-1819/`へ保存する。保持指示直後の実foregroundはSigma、native focus=true、capture=falseだった。既存ログにはREG2とbuttonの個別値が無く、停止条件のどちらが満たされなかったかは、このログから確定できない。
+
+次回用にHELD-STATEを追加し、約200msごととtimeout時にnative GUI/Alt、REG2、host button/FIFO、keyboard queue/events/resync、raw MOUSEを別々に記録する。controllerも待機中の実foreground/capture変化を約100ms間隔で観測する。初回click解放待ち、残留keyboard/pointerの別診断も追加した。純粋keyboard状態で期待値FCFFが成立すること、診断wordのstack中立性、C#/Forth定義compileと入力指紋一致をheadlessで検証した。これをnative保持検査の成功とは扱わない。
+
+次の画面試験前にmainが目的・窓の変化・利用者操作・所要時間・終了/停止方法を説明し、レモンの開始指示を受ける。最初はSigmaだけを表示する。一度clickしてbuttonを離した後は操作せず待つ。保持検査を通過した後だけ専用sinkを表示し、正常な前面化を試みる。自動切替できなければ対象windowを案内する。処理時間はclick後約10秒の見込みで、完走時間はまだ測定できていない。全体上限は240秒、個別のforeground待機は60秒。終了時に試験窓を閉じmainが結果を報告する。「停止」でmainが所有対象を確認して中断する。
+
 3714、2026-12-23。対象はrunnerが起動する固定Sigmaと、runner自身が生成する専用sinkの2windowだけ。同一Sigma内の第2native windowを作る公開APIがないため、main承認の別PID sinkを使用する。利用者の他appは操作しない。
 
 ## 実行前の準備
@@ -12,7 +20,7 @@ pwsh -NoProfile -File scripts/test-input-focus-native.ps1
 pwsh -NoProfile -File scripts/test-input-focus-native.ps1 -Run
 ```
 
-runnerは`Local\Apple2gsGuiAcceptance`を排他取得し、Sigma PID/class=`SigmaGraphicsWindow`と専用sinkのPID/class=`Apple2gsFocusSinkWindow`を各操作前に照合する。sinkはDefWindowProcを使う専用top-level classで、runnerのSTA threadに作り、最初は非activate表示する。正常な`SetForegroundWindow`だけでfocusを移す。拒否時には、指定されたSigmaまたは「Apple2gs Focus Sink (test only)」を人がクリックする60秒の待機がある。全体にも有限timeoutがあり、終了時はown Sigmaとsinkだけを片付ける。
+runnerは`Local\Apple2gsGuiAcceptance`を排他取得し、Sigma PID/class=`SigmaGraphicsWindow`と専用sinkのPID/class=`Apple2gsFocusSinkWindow`を各操作前に照合する。sinkはDefWindowProcを使う専用top-level classで、保持検査後にrunnerのSTA threadへ作り、非activate表示する。生成前後のcapture/focusも観測し、window生成による変化と切替要求を区別する。正常な`SetForegroundWindow`だけでfocusを移す。拒否時には、指定されたSigmaまたは「Apple2gs Focus Sink (test only)」を人がクリックする60秒の待機がある。全体にも有限timeoutがあり、終了時はown Sigmaとsinkだけを片付ける。
 
 キーはown foreground Sigmaへの`WM_KEYDOWN/UP`・`WM_SYSKEYDOWN/UP`、pointerは同windowへの`WM_MOUSEMOVE/LBUTTONDOWN/UP`から入れる。取得側はSigmaのnative callbackと通常の`GS-INPUT-KEYBOARD-POLL`、`GS-INPUT-HOST-POLL`を使う。GLU、CPU、host stateへの直接書込みは行わない。初期化には公開RESET APIを使う。fakeの`WM_SETFOCUS/KILLFOCUS`、SendInput、SetCursorPos、AttachThreadInput、他appへのmessage、Sigma rebuildは使わない。
 

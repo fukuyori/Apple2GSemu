@@ -26,13 +26,18 @@ VARIABLE NM-CHECKS VARIABLE NM-OLD-LAYOUT VARIABLE NM-ACTIVE-HEIGHT
  NM-ONE 1 file WRITE-FILE THROW file CLOSE-FILE THROW
  stage 82 = IF 18000 ELSE 3000 THEN 0 DO
   NM-READ stage = IF UNLOOP EXIT THEN 5 MS LOOP -4815 THROW ;
-: NM-AT { x y buttons | mx my mb -- }
+: NM-AT { x y buttons | mx my mb oldx oldy oldb -- }
+ -1073741824 TO oldx -1073741824 TO oldy -1 TO oldb
  400 0 DO
   WINDOW-OPEN? TRUE NM= WINDOW-FOCUSED? TRUE NM=
   MOUSE TO mb TO my TO mx
+  mx oldx <> my oldy <> OR mb oldb <> OR IF
+   ." MOUSE-OBSERVED " mx . my . mb . CR mx TO oldx my TO oldy mb TO oldb THEN
   mx x = my y = AND mb buttons = AND IF
    ." MOUSE " mx . my . mb . ." layout " WINDOW-CHANGES . CR UNLOOP EXIT THEN
-  5 MS LOOP ." MOUSE-TIMEOUT actual " mx . my . mb . CR -4815 THROW ;
+  5 MS LOOP ." MOUSE-TIMEOUT actual " mx . my . mb . CR
+  128 0 DO MOUSE-EVENT IF ." QUEUED kind/button/y/x " . . . . CR ELSE LEAVE THEN LOOP
+  -4815 THROW ;
 : NM-POLL NM-ACTIVE-HEIGHT @ GS-INPUT-HOST-POLL TRUE NM= ;
 : NM-STAGE { stage x y buttons -- } stage NM-READY x y buttons NM-AT NM-POLL
  ." HOST-LAYOUT " GS-INPUT-HOST-LAYOUT @ . CR ;

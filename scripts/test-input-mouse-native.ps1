@@ -48,6 +48,9 @@ using System;
 using System.Text;
 using System.Runtime.InteropServices;
 public static class Apple2gsOwnMouseNative {
+    [StructLayout(LayoutKind.Sequential)] struct Point { public int x,y; }
+    [DllImport("user32.dll")] static extern bool GetCursorPos(out Point point);
+    [DllImport("user32.dll")] static extern bool ScreenToClient(IntPtr window,ref Point point);
     delegate bool EnumCallback(IntPtr window, IntPtr data);
     [DllImport("user32.dll")] static extern bool EnumWindows(EnumCallback callback, IntPtr data);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
@@ -79,8 +82,16 @@ public static class Apple2gsOwnMouseNative {
     public static bool IsForeground(IntPtr window, int target) {
         return Matches(window,target) && GetForegroundWindow() == window;
     }
+    public static int[] CursorClient(IntPtr window,int target) {
+        if (!Matches(window,target)) throw new InvalidOperationException("Not the owned Sigma window.");
+        Point point;
+        if (!GetCursorPos(out point) || !ScreenToClient(window,ref point))
+            throw new InvalidOperationException("Cannot observe cursor position.");
+        return new int[]{point.x,point.y};
+    }
     public static void Mouse(IntPtr window, int target, int x, int y, int buttons, int kind) {
         if (!Matches(window,target)) throw new InvalidOperationException("Refusing a message to a non-owned window.");
+        if (!IsForeground(window,target)) throw new InvalidOperationException("Owned Sigma window lost foreground before mouse message.");
         if (x < -32768 || x > 32767 || y < -32768 || y > 32767 || kind < 0 || kind > 2)
             throw new ArgumentOutOfRangeException("Mouse client coordinate or kind.");
         long bits = (ushort)(short)x | ((long)(ushort)(short)y << 16);
@@ -134,6 +145,8 @@ public static class Apple2gsOwnMouseNative {
         }
         if (-not $focused) { throw 'Owned Sigma window did not receive foreground focus within the finite wait.' }
     }
+    Write-Host 'NATIVE-FOCUS-CONFIRMED: release the focus click and keep the mouse still; settling for 2 seconds.'
+    Start-Sleep -Seconds 2
     [IO.File]::WriteAllText($control,'R')
     $observations = [Collections.Generic.List[object]]::new()
     function Get-MouseGeometry([int]$mode) {
@@ -172,8 +185,9 @@ public static class Apple2gsOwnMouseNative {
         $x=$step.Value[0]; $y=$step.Value[1]
         $px=if ($x -lt 0) {$g[2]-1} else {$g[2]+[Math]::Ceiling($x*$g[4]/704.0)}
         $py=$g[3]+[Math]::Ceiling($y*$g[5]/464.0)
-        $observations.Add([ordered]@{stage=$step.Key; fit=$mode; clientWidth=$g[0]; clientHeight=$g[1]; imageRect=$g[2..5]; rawWindowChanges=$g[6]; clientPoint=@($px,$py); imagePoint=@($x,$y); buttons=$step.Value[2]; messageKind=$step.Value[3]})
+        $observations.Add([ordered]@{stage=$step.Key; time=[DateTimeOffset]::Now.ToString('o'); fit=$mode; clientWidth=$g[0]; clientHeight=$g[1]; imageRect=$g[2..5]; rawWindowChanges=$g[6]; clientPoint=@($px,$py); imagePoint=@($x,$y); cursorClientBefore=@([Apple2gsOwnMouseNative]::CursorClient($window,$process.Id)); buttons=$step.Value[2]; messageKind=$step.Value[3]})
         [Apple2gsOwnMouseNative]::Mouse($window,$process.Id,[int]$px,[int]$py,$step.Value[2],$step.Value[3])
+        $observations[$observations.Count-1]['cursorClientAfter']=@([Apple2gsOwnMouseNative]::CursorClient($window,$process.Id))
         [IO.File]::WriteAllText($control,$step.Key)
     }
     $remaining = [Math]::Max(1,[int]($deadline-[DateTime]::UtcNow).TotalMilliseconds)
@@ -194,7 +208,7 @@ public static class Apple2gsOwnMouseNative {
         foregroundConfirmed=$focused; mechanism='PostMessage to owned SigmaGraphicsWindow only'
         physicalHumanInput=$false; coordinateObservations=$observations; output=$stdout.Trim()
     }
-    $json = $result | ConvertTo-Json
+    $json = $result | ConvertTo-Json -Depth 6
     [IO.File]::WriteAllText((Join-Path $work 'result.json'),$json)
     $json
 } catch {
@@ -203,10 +217,12 @@ public static class Apple2gsOwnMouseNative {
         if (-not $process.HasExited) { $process.Kill($true); [void]$process.WaitForExit(5000) }
         if ($outputTask) { [IO.File]::WriteAllText((Join-Path $work 'stdout.log'),$outputTask.GetAwaiter().GetResult()) }
         if ($errorTask) { [IO.File]::WriteAllText((Join-Path $work 'stderr.log'),$errorTask.GetAwaiter().GetResult()) }
-        [ordered]@{ success=$false; error=$failure.Exception.Message; targetPID=$process.Id
+        $failureMatch=$null
+        try { $failureMatch=(($before|ConvertTo-Json -Compress)-eq(@(Get-NativeMouseFingerprints)|ConvertTo-Json -Compress)) } catch {}
+        [ordered]@{ success=$false; error=$failure.Exception.Message; targetPID=$process.Id; fingerprintsMatch=$failureMatch
             targetHwnd=if ($window) {$window.ToInt64()} else {0}; foregroundConfirmed=[bool]$focused; coordinateObservations=$observations
             cleanup='owned child exited or was killed; no other process targeted'
-        } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $work 'failure.json') -Encoding utf8
+        } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $work 'failure.json') -Encoding utf8
     }
     throw $failure
 } finally {

@@ -2,6 +2,9 @@
 
 担当：ロク、利用者：レモン。以下の追記を優先し、後半の12月18日記録は過去の状態として読む。
 
+- **18:19のfocus試験と次の診断**：概要説明とレモンの開始指示後に3714を実行。初回clickの解放・stage Aは通過し、stage HのGUI/Alt+left保持条件が揃わず-4822で停止。別窓への切替Lには進んでいない。全入力指紋一致、own child終了。既存ログではどの保持値が違ったかを分離できないため、次回用にHELD-STATEと待機中foreground/capture記録を追加し、headless compile・期待REG2・診断stackを検証した。native再試験はまだ開始しない。レモンへ目的、窓の変化、操作、所要時間、終了/中断方法を先に説明し、開始指示を受ける。初回はSigmaだけを表示し、sinkは保持検査後に生成する。INPUT_FOCUS_NATIVE.mdを参照。
+- **18:11/18:12のmouse試験（3713/3726）**：実foreground取得後、等倍の指定座標とMOUSE値が異なり停止。座標計算/lParamは整合し、別messageによる上書きは仮説に留める。次回用に実cursor位置と変化ログを追加、compile成功。背景窓への入力を避けるため各送信前に実foregroundを照合する。3715実OS統合は3713/3714の受入後に開始する。
+
 - **17:33 GUI受入の準備と停止位置（3666/3713/3714/3715）**：倍率変更時のgeometry境界はe3fd71dで補正し、単体38/既存1188検査成功。native mouseは17:23、focus境界は17:29に専用windowを開いたが、実foregroundを取得できず60秒待機後、入力送信前に終了した。子processと試験sinkは終了済み。focus試験は全入力指紋一致。両試験の実入力結果は得られておらず、表示直後にクリックできるタイミングで再開する。試験の再表示は連発しない。
 - **3715の統合fixture/runnerを追加**：固定Git core snapshotと既存Sigmaを使い、headless boot後にnative host poll→ADB→実MCU→OSのFile menu開閉を検査する。定義コンパイル・合成runner構文・指紋比較は成功。`scripts/test-gui-os.ps1 -PrepareOnly`はwindowやROM実行を開始しない。実統合試験は3713/3714の受入後、同じクリック調整をして直列実行する。固定媒体/PRAM/SigmaをSHA256で制限し、私有媒体コピー＋RAM COWを使用。詳細はINPUT_MOUSE_NATIVE.md / INPUT_FOCUS_NATIVE.md / GUI_OS_NATIVE.md。3666の終了予定17:59はクリック可能時刻に依存するため、再開時に更新する。
 

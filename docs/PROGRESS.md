@@ -4,6 +4,8 @@
 
 ## 現在の状態
 
+18:19の3714は初回click解放と空入力検査を通過し、GUI/Alt+left保持待機で停止した。全指紋一致・専用child終了、別窓切替には到達していない。保持値を個別に記録する診断を追加し、headlessの期待REG2/stack/compileを検証した。原因確定は新しい診断によるnative採取で行う。画面試験は目的・操作・所要時間を先に説明し、レモンの開始指示後に再開する。
+
 3666のGUI受入を3713(mouse倍率/座標)、3714(focus解放)、3715(nativeから実OS)へ分割した。geometryのfit単独変更はe3fd71dで補正し38/1188検査成功。mouse/focusの実window試験は実foregroundを取得できず、入力前で停止・専用processを終了した。統合fixtureは定義コンパイルと合成runner構文・指紋比較が成功。次は表示直後のクリック時刻を合わせ、3713→3714→3715を直列実行する。GUI受入全体は継続中。
 
 最新：実ROM01＋実ADB MCU＋独自slot7 block機器からSystem 6.0.1のデスクトップ表示に到達した（3671）。30M命令上限でreason0/error0、READ1904/WRITE3、COW2blocks。PNGでメニュー・HARD DISK・Trashを確認し、元ZIP/baseの指紋を保持した。GUIの入力操作・ファイル操作は3112/3113/3119で続ける。左右Windows/GUI→Command、左右Alt→Optionは3664でレモンが承認した。

@@ -81,15 +81,27 @@ try{
  [void]$process.Start();$started=$true;$outTask=$process.StandardOutput.ReadToEndAsync();$errTask=$process.StandardError.ReadToEndAsync()
  $deadline=[DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
  function Observe-Focus([string]$stage){$observations.Add([ordered]@{time=[DateTimeOffset]::Now.ToString('o');stage=$stage;state=[Apple2gsFocusPair]::Observe($window,$process.Id)})}
- function Wait-Marker([string]$marker){while([DateTime]::UtcNow-lt $deadline){if($process.HasExited){throw "Sigma exited before $marker"};try{if([IO.File]::ReadAllText($ready)-eq $marker){return}}catch [IO.IOException] {};Start-Sleep -Milliseconds 5};throw "Marker timeout $marker"}
+ function Wait-Marker([string]$marker){
+  $lastState='';$nextObservation=[DateTime]::UtcNow
+  while([DateTime]::UtcNow-lt $deadline){
+   if($Run-and$window-ne[IntPtr]::Zero-and[DateTime]::UtcNow-ge$nextObservation){
+    $state=[Apple2gsFocusPair]::Observe($window,$process.Id)
+    if($state-ne$lastState){$observations.Add([ordered]@{time=[DateTimeOffset]::Now.ToString('o');stage="waiting-$marker";state=$state});$lastState=$state}
+    $nextObservation=[DateTime]::UtcNow.AddMilliseconds(100)
+   }
+   if($process.HasExited){throw "Sigma exited before $marker"}
+   try{if([IO.File]::ReadAllText($ready)-eq $marker){return}}catch [IO.IOException] {}
+   Start-Sleep -Milliseconds 5
+  };throw "Marker timeout $marker"
+ }
  function Ack([string]$stage){[IO.File]::WriteAllText($control,$stage)}
  function Focus-Owned([IntPtr]$target,[bool]$second,[string]$label){Observe-Focus "before-$label";$ok=[Apple2gsFocusPair]::Focus($target,$process.Id,$second);if(-not $ok){$focusWaits.Add($label);Write-Host "FOCUS-NATIVE-WAIT target=$label pid=$(if($second){$PID}else{$process.Id}) hwnd=$($target.ToInt64()) seconds=60"};$end=[DateTime]::UtcNow.AddSeconds(60);$last='';while(-not $ok-and [DateTime]::UtcNow-lt $end-and [DateTime]::UtcNow-lt $deadline){if($process.HasExited){throw 'Owned Sigma exited during focus wait'};$s=[Apple2gsFocusPair]::Observe($window,$process.Id);if($s-ne $last){Observe-Focus "waiting-$label";$last=$s};Start-Sleep -Milliseconds 20;$ok=[Apple2gsFocusPair]::Foreground($target,$process.Id,$second)};Observe-Focus "after-$label";if(-not $ok){throw "Normal focus to $label requires a click; finite wait expired"}}
  if($Run){
   Wait-Marker 'R';$window=[Apple2gsFocusPair]::Find($process.Id);if($window-eq[IntPtr]::Zero){throw 'Owned SigmaGraphicsWindow not found'}
-  $sink=[Apple2gsFocusPair]::StartSink();Focus-Owned $window $false 'sigma-initial';Ack 'R'
+  Focus-Owned $window $false 'sigma-initial';Ack 'R'
   Wait-Marker 'A';[Apple2gsFocusPair]::Mouse($window,$process.Id,0,$false,$false);Start-Sleep -Milliseconds 30;Ack 'A'
   Wait-Marker 'H';[Apple2gsFocusPair]::Key($window,$process.Id,0x5B,0x5B,$true,$false,$false);[Apple2gsFocusPair]::Key($window,$process.Id,0x12,0x38,$false,$false,$true);[Apple2gsFocusPair]::Mouse($window,$process.Id,1,$false,$false);Start-Sleep -Milliseconds 30;Observe-Focus 'held-messages';Ack 'H'
-  Wait-Marker 'L';[Apple2gsFocusPair]::Key($window,$process.Id,0x41,0x1E,$false,$false,$false);[Apple2gsFocusPair]::Key($window,$process.Id,0x41,0x1E,$false,$true,$false);Start-Sleep -Milliseconds 30;Focus-Owned $sink $true 'sink-loss';Ack 'L'
+  Wait-Marker 'L';[Apple2gsFocusPair]::Key($window,$process.Id,0x41,0x1E,$false,$false,$false);[Apple2gsFocusPair]::Key($window,$process.Id,0x41,0x1E,$false,$true,$false);Start-Sleep -Milliseconds 30;Observe-Focus 'before-sink-create';$sink=[Apple2gsFocusPair]::StartSink();Observe-Focus 'after-sink-create';Focus-Owned $sink $true 'sink-loss';Ack 'L'
   Wait-Marker 'B';Focus-Owned $window $false 'sigma-return';[Apple2gsFocusPair]::Mouse($window,$process.Id,0,$true,$false);Start-Sleep -Milliseconds 30;Ack 'B'
   Wait-Marker 'M';[Apple2gsFocusPair]::Mouse($window,$process.Id,0,$true,$true);Start-Sleep -Milliseconds 30;Ack 'M'
   Wait-Marker 'T';[Apple2gsFocusPair]::Key($window,$process.Id,0x41,0x1E,$false,$false,$false);[Apple2gsFocusPair]::Key($window,$process.Id,0x41,0x1E,$false,$true,$false);[Apple2gsFocusPair]::Mouse($window,$process.Id,1,$true,$true);[Apple2gsFocusPair]::Mouse($window,$process.Id,2,$true,$true);Start-Sleep -Milliseconds 30;Ack 'T'
@@ -106,6 +118,7 @@ try{
  $json=$result|ConvertTo-Json -Depth 6;[IO.File]::WriteAllText((Join-Path $work $(if($Run){'result.json'}else{'compile-result.json'})),$json);$json
 }catch{
  $failure=$_
+ if($Run-and$started-and-not$process.HasExited-and$window-ne[IntPtr]::Zero){try{Observe-Focus 'failure-before-cleanup'}catch{}}
  if($started){if(-not $process.HasExited){$process.Kill($true);[void]$process.WaitForExit(5000)};if($outTask){[IO.File]::WriteAllText((Join-Path $work 'stdout.log'),$outTask.GetAwaiter().GetResult())};if($errTask){[IO.File]::WriteAllText((Join-Path $work 'stderr.log'),$errTask.GetAwaiter().GetResult())}}
  $failureMatch=$null;try{$failureMatch=(($before|ConvertTo-Json -Compress)-eq(@(Get-FocusFingerprints)|ConvertTo-Json -Compress))}catch{}
  [ordered]@{success=$false;compileOnly=(-not $Run);fingerprintsMatch=$failureMatch;targetPID=$(if($started){$process.Id}else{0});targetHwnd=$window.ToInt64();sinkPID=$(if($Run){$PID}else{0});sinkHwnd=$sink.ToInt64();error=$failure.Exception.Message;observations=$observations.ToArray();cleanup='Only the owned child and dedicated sink targeted'}|ConvertTo-Json -Depth 6|Set-Content (Join-Path $work 'failure.json')

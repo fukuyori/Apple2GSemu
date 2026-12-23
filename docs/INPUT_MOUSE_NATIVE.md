@@ -4,6 +4,8 @@
 
 ## 現在の範囲
 
+18:11/18:12の再試験では実foregroundを取得した。最初はA100/100に一致後、B101/101待機中に422/79を観測して停止。2秒settle追加後はA待機中に40/206を観測して停止した。等倍704×464の送信座標/lParamは整合している。別のWM_MOUSEMOVEによる上書きは仮説で、現在の受信ログだけでは確定できない。最初の証跡を`build/input-mouse-native-1811/`へ保存した。次回用にstage時刻、read-only実cursor client座標の送信前後、MOUSEが変わったときの値、timeout時の残留edgeを追加。JSON深度6で座標配列を保持し、失敗時も入力指紋を照合する。各送信前の実foreground照合も行う。C#helper/Forth定義compileは成功。これらを使ったnative再試験は、概要説明とレモンの開始指示の後に実行する。
+
 17:23のnative実行では、専用PID16520/HWND33558724が実foregroundと一致せず、60秒待機後に座標message送信前で停止した。専用子processは終了済み。座標変換シナリオの結果を得るには、表示直後に専用Sigmaをクリックできるタイミングで再開する。停止理由とcoordinateObservations=nullは`build/input-mouse-native/failure.json`に保存している。
 
 `tests/input-mouse-native.fs` と `scripts/test-input-mouse-native.ps1` を用意した。defaultのcompile-onlyは成功し、全入力fingerprintが一致した。**実windowの開始はmainが他のGUI試験と順番を調整して通知するまで行わない。** compile-onlyの成功をnative座標受入の成功には数えない。
