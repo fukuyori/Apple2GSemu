@@ -35,6 +35,8 @@ mountのTHROWは-4710=形式または対応範囲外、-4714=allocation失敗、
 
 ## exportのファイル保護
 
+`GS-MEDIA-GENERATION`は正常なmountによる媒体交換、およびunmountで更新する。失敗したmountでは保持する。非同期controllerは受付時の世代と完了時の世代を比較し、別媒体への誤った書込みを防ぐ。
+
 media APIはhost fileをW/Oで開かない。出力handleをcallerから受け取るため、新規出力先であることはhost側の契約で保証する。標準`CREATE-FILE`は既存fileをtruncateするので、このmoduleでは使わない。
 
 host helperは専用作業場所で`FileMode.CreateNew`による新規temporaryを作り、そのfileだけをForthへ渡す。成功・close後に上書きを許さないmoveで新しいexport先へ公開する。失敗時の部分出力はこのtemporaryだけに残り、baseとCOWは保持する。既存fileやbaseへの書戻し操作をexportと呼ばない。
