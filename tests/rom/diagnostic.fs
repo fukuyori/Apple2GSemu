@@ -6,6 +6,8 @@ VARIABLE RD-NEXT VARIABLE RD-TRANSFERS
 CREATE RD-RING 256 8 * CELLS ALLOT
 VARIABLE RD-RTC-NEXT VARIABLE RD-RTC-TRANSFERS
 CREATE RD-RTC-RING 256 5 * CELLS ALLOT
+VARIABLE RD-IWM-NEXT VARIABLE RD-IWM-TRANSFERS
+CREATE RD-IWM-RING 256 5 * CELLS ALLOT
 VARIABLE RD-DOC-NEXT VARIABLE RD-DOC-TRANSFERS
 CREATE RD-DOC-RING 256 5 * CELLS ALLOT
 VARIABLE RD-ADB-NEXT VARIABLE RD-ADB-TRANSFERS
@@ -13,7 +15,18 @@ CREATE RD-ADB-RING 64 5 * CELLS ALLOT
 : RD-CLASS { address writing? class -- class }
  address RD-LAST-ADDRESS ! writing? RD-LAST-WRITING !
  address writing? class GS-MMU-ACCESS-CLASS ;
+: RD-DEVICE-ACCESS? { address writing | page -- flag }
+ address 16 RSHIFT DUP 2 < SWAP 224 226 WITHIN OR 0= IF FALSE EXIT THEN
+ address GS-PAGE TO page GS-PAGE-CLASS page + C@ 2 <> IF FALSE EXIT THEN
+ writing IF GS-WRITE-PAGES ELSE GS-READ-PAGES THEN page CELLS + @ 0= ;
 : RD-TRACE { address byte writing? cycle tick | row -- }
+ address writing? RD-DEVICE-ACCESS? IF
+ address 65535 AND 49376 49392 WITHIN IF
+  RD-IWM-RING RD-IWM-NEXT @ 5 * CELLS + TO row
+  address row ! byte row CELL+ ! writing? row 2 CELLS + !
+  cycle row 3 CELLS + ! tick row 4 CELLS + !
+  RD-IWM-NEXT @ 1+ 256 MOD RD-IWM-NEXT ! 1 RD-IWM-TRANSFERS +!
+ THEN
  address 65535 AND 49212 49216 WITHIN IF
   RD-DOC-RING RD-DOC-NEXT @ 5 * CELLS + TO row
   address row ! byte row CELL+ ! writing? row 2 CELLS + !
@@ -31,6 +44,7 @@ CREATE RD-ADB-RING 64 5 * CELLS ALLOT
   address row ! byte row CELL+ ! writing? row 2 CELLS + !
   cycle row 3 CELLS + ! tick row 4 CELLS + !
   RD-RTC-NEXT @ 1+ 256 MOD RD-RTC-NEXT ! 1 RD-RTC-TRANSFERS +!
+ THEN
  THEN
  RD-RING RD-NEXT @ 8 * CELLS + TO row
  address row ! byte row CELL+ ! writing? row 2 CELLS + !
@@ -76,4 +90,10 @@ CREATE RD-ADB-RING 64 5 * CELLS ALLOT
  RD-DOC-NEXT @ count - 256 + 256 MOD TO start
  count 0 ?DO RD-DOC-RING start I + 256 MOD 5 * CELLS + TO row
   ." ROM-DOC " 5 0 DO row I CELLS + @ . LOOP CR
+ LOOP
+ ." ROM-IWM-COUNT " RD-IWM-TRANSFERS @ . CR
+ RD-IWM-TRANSFERS @ 256 MIN TO count
+ RD-IWM-NEXT @ count - 256 + 256 MOD TO start
+ count 0 ?DO RD-IWM-RING start I + 256 MOD 5 * CELLS + TO row
+  ." ROM-IWM " 5 0 DO row I CELLS + @ . LOOP CR
  LOOP ." ROM-DIAGNOSTIC-END" CR ;

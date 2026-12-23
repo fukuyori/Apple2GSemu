@@ -83,7 +83,7 @@ $rtcInitialSeconds GS-MACHINE-RTC-POWER-ON
 $videoSetup
 ['] RD-CLASS GS-ACCESS-CLASS-XT ! ['] RD-TRACE GS-BUS-TRACE-XT !
 ['] CPU-POWER-ON CATCH DUP RD-ERROR ! IF 1 RD-REASON ! ELSE GS-MACHINE-IRQ-SYNC $MaxInstructions RD-RUN THEN
-GS-RTC-SYNC
+GS-RTC-SYNC GS-IWM-SYNC
 ." ROM-DOC-STATE " GS-DOC-CONTROL @ . GS-DOC-ADDRESS @ . GS-DOC-READ-BUFFER @ .
 GS-DOC-STATE @ . GS-DOC-IRQ @ . GS-DOC-ENABLED @ . GS-DOC-SLOT-NUMBER @ . GS-DOC-TIME @ . CR
 ." ROM-RTC-SECONDS " GS-RTC-SECONDS@ . CR
@@ -91,6 +91,10 @@ GS-DOC-STATE @ . GS-DOC-IRQ @ . GS-DOC-ENABLED @ . GS-DOC-SLOT-NUMBER @ . GS-DOC
 GS-MCU-LAST-ADDRESS @ . GS-MCU-LAST-WRITING @ . GS-MCU-CYCLES @ . GS-MCU-TIME @ .
 GS-MCU-RAM 81 + C@ . GS-MCU-RAM51-WRITES @ . GS-MCU-RAM51-WRITE-PC @ .
 GS-MCU-RESET-LINE @ . GS-MCU-RESET-ASSERTIONS @ . GS-MCU-RESET-PENDING @ . CR
+." ROM-IWM-STATE " GS-IWM-CONTROL @ . GS-IWM-PHASES @ . GS-IWM-MODE @ .
+GS-IWM-STATUS @ . GS-IWM-DATA @ . GS-IWM-HANDSHAKE @ . GS-IWM-ACTIVE @ . GS-IWM-RW @ .
+GS-IWM-TIME @ . GS-IWM-DELAY-UNTIL @ . GS-IWM-DEVSEL @ . GS-IWM-DISK-CONTROL @ .
+GS-IWM-READ-BITS @ . GS-IWM-WRITTEN-BITS @ . GS-IWM-WRITE-PULSES @ . CR
 ." ROM-EMPTY-ROM-STATE " GS-EMPTY-ROM-READS @ . GS-EMPTY-ROM-WRITES @ . GS-EMPTY-ROM-LAST-ADDRESS @ . GS-EMPTY-ROM-LAST-WRITING @ . GS-EMPTY-ROM-LAST-TICK @ . CR
 ." ROM-UNPOP-STATE " GS-UNPOP-READS @ . GS-UNPOP-WRITES @ . GS-UNPOP-LAST-ADDRESS @ . GS-UNPOP-LAST-WRITING @ . GS-UNPOP-LAST-TICK @ . CR
 ." ROM-DISK-STATE " GS-DISK-CONTROL @ . GS-DISK-CONTROL-WRITES @ . GS-DISK-CONTROL-LAST-TICK @ . CR
@@ -166,6 +170,13 @@ try {
   if($v.Count -ne 5){throw 'Unexpected DOC transfer format.'}
   [ordered]@{address=$v[0];byte=$v[1];writing=($v[2]-ne 0);cycle=$v[3];tick=$v[4]}
  })
+ $iwmCountMatch=[regex]::Match($stdout,'(?m)^ROM-IWM-COUNT (\d+)')
+ if(-not $iwmCountMatch.Success){throw 'Missing IWM transfer count.'}
+ $iwmTransfers=@([regex]::Matches($stdout,'(?m)^ROM-IWM ([^\r\n]+)') | ForEach-Object {
+  $v=@($_.Groups[1].Value.Trim() -split '\s+' | ForEach-Object {[long]$_})
+  if($v.Count-ne 5){throw 'Unexpected IWM transfer format.'}
+  [ordered]@{address=$v[0];byte=$v[1];writing=($v[2]-ne 0);cycle=$v[3];tick=$v[4]}
+ })
  function Get-StateNumbers([string]$tag,[int]$count) {
   $m=[regex]::Match($stdout,'(?m)^'+[regex]::Escape($tag)+' ([^\r\n]+)')
   if(-not $m.Success){throw "Missing $tag diagnostics."}
@@ -173,6 +184,9 @@ try {
   if($v.Count-ne $count){throw "Unexpected $tag diagnostics."}
   $v
  }
+ $iwmValues=@(Get-StateNumbers 'ROM-IWM-STATE' 15)
+ $iwmNames=@('control','phases','mode','status','data','handshake','active','rw','ticks','disableDue','devsel','diskControl','readBits','writtenBits','writePulses')
+ $iwmState=[ordered]@{};for($i=0;$i-lt$iwmNames.Count;$i++){$iwmState[$iwmNames[$i]]=$iwmValues[$i]}
  $report=[ordered]@{time=[DateTimeOffset]::Now.ToString('o');romSha256=$romHash;mcuRomSha256=$mcuHash;sigmaSha256=$binaryHash
   sourceHashes=$before;fingerprintsMatch=$true;programSha256=$programHash
   maxInstructions=$MaxInstructions;videoAttached=[bool]$Video;sccAttached=$true;rtcAttached=$true
@@ -190,6 +204,7 @@ try {
   adb=[ordered]@{backend='M50740 firmware via GLU';status=[long]$gluMatch.Groups[1].Value;irq=[long]$gluMatch.Groups[2].Value
    transferCount=[long]$adbCountMatch.Groups[1].Value;lastTransfers=$adbTransfers}
   doc=[ordered]@{attached=$true;state=$docState;adcPolicy='unconnected input requires explicit ADC hook';pcmOutput='not attached';transferCount=[long]$docCountMatch.Groups[1].Value;lastTransfers=$docTransfers}
+  iwm=[ordered]@{attached=$true;drives=0;sense=1;flux='no transitions';transferCount=[long]$iwmCountMatch.Groups[1].Value;lastTransfers=$iwmTransfers;state=$iwmState}
   unpopulatedRom=[ordered]@{policy='ROM01 F0..FD read bank byte / ignored write; FE/FF remain actual ROM';state=@(Get-StateNumbers 'ROM-EMPTY-ROM-STATE' 5)}
   unpopulatedRam=[ordered]@{policy='40..7F read bank byte / ignored write; no added RAM or card aliases';state=@(Get-StateNumbers 'ROM-UNPOP-STATE' 5)}
   diskControl=@(Get-StateNumbers 'ROM-DISK-STATE' 3)
