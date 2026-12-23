@@ -46,10 +46,16 @@ mailbox試験は合成媒体を使用し、FIFO全512byte、COWとbaseの差、�
 
 作者FW70436、slot/helper6175、独立guest417386検査が成功した段階。guest命令のstack bus writeを測定し、caller JSR frameを含む最大使用量はREAD35byte/WRITE33byteだった。FWはC800側2045byte、CFFFのRTSを除く上限2047byteに収まる。独立試験ではLCのRAM readを使ったFFFB callerの標準/拡張inline wrap、synthetic system ROM全byteの保持も検査した。旧24bit fetchと同じ意味のprivate helperでは実際にbank010000を読んだcounterexampleを採取した。これは旧binaryの再実行ではなく、独自生成firmwareだけを一時変更した機構の再現である。
 
-選定実媒体と正規Toolで保存したPRAMを使うROM起動は、block0を0800へ読み、0801へ移譲し、READ39/STATUS1まで進んだ。次の停止はSHR切替後の表示同期で、0074A4の命令がE007F7へwriteする際の`GS-VIDEO-UNSUPPORTED(-4520)`。OS画面やGS/OS一般driverによる列挙へはこの停止のため到達できていない。SHR実装の3110/3111とOS検証3119へ引き継ぐ。媒体とCOWのAPI、guest ABI、boot sector移譲、OS全体の互換性を同じ完了条件にしない。
+SHR接続前の段階では、選定実媒体と正規Tool保存PRAMを使うROM起動が、block0→0801→READ39/STATUS1まで進み、0074A4→E007F7writeの表示同期で`GS-VIDEO-UNSUPPORTED(-4520)`に停止した。その後SHRを接続してSystem6.0.1起動画面を取得したが、OSデスクトップの検証は3119で継続する。媒体とCOWのAPI、guest ABI、boot sector移譲、OS全体の互換性を同じ完了条件にしない。
 
 ### 実OS割り込みのMSLOT回帰
 
 SHR接続後、READ328/command366でC800命令取得が崩れた。初回不整合guardとCFFF専用ringにより、21795578命令/CE9C復帰直前にMSLOT=C5、C7C6の公開入口とFFBA61のROM処理がともにその値を使い、owner0になったことを記録した。public入口にMSLOT更新がなかったのが原本契約との差で、CFFF前の5byte追加で修正した。Cn内16byteに収まり、拡張ROM2045byte/最大stack35byteは変わらない。
 
 独立IRQ試験8585検査は、SP/PD・C7入口/C8入口/body要求/末尾要求・健全ISR/MSLOT準拠ISRの16ケースで正常READ512、I/S/DP/DBR/Bとowner復帰を確認する。同じ準拠ISRを修正前FW snapshotで動かすとMSLOT=C5→owner0の反例になる。CFFFだけを読み再選択しない非準拠ISRのストレス例とは分けてprivate logに保持した。実OSの修正後停止位置はROM診断で追跡する。
+
+### 転送ループの高速化（3659）
+
+COPY専用helperは、stack上のpointer wordが連続するS.low<=F4のとき65816のstack-relative indirect indexed命令を使う。F5..FFでは16bit stack wrapを保つ従来helperへ戻る。parameter/inlineの読取り契約は変えず、CPU trapやhost DMAは使わない。
+
+同じ通常stack位置で512byte READは58247命令/186876cyclesから6531命令/24050cycles、WRITEは49503/157567から6492/23925へ減った。拡張ROMは2036byte。作者869668、独立guest421276、IRQ8585検査が成功し、全256 stack位置・24bit bank carry・fast/slow境界・全転送byte・register保存を検査した。35byteの空stackという公開契約は維持する。実ROMの診断は8106351命令でREAD552へ進み、次の00:C0B0readでstrict停止した。OSデスクトップの受入は3119で継続する。
