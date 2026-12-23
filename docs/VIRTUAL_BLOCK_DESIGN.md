@@ -36,7 +36,7 @@ standard/extendedのSTATUS、READ BLOCK、WRITE BLOCKを提供し、INITIALIZE�
 
 CnFB=$80、CnFC/FD=00 00（容量はSTATUS取得）、CnFE=$07、CnFF=$80とする。ProDOS entryはC780、SmartPort entryはC783。DIB type02/subtypeA0、IDは`Virtual Block`（13byte）を16byteへspace埋め、versionは0001。readonly/online/errorは媒体状態から生成する。
 
-standard parameter pointerはbank00、extendedは4byteで受け取る。24bit物理addressを越える上位byteを黙って捨てない。buffer/parameterの不正addressはMMU境界と整合するerrorにする。特にbank末端を越える転送、ROM/I/Oへの転送、absolute zero-page、stack自身やparameter listとの重なりを試験する。実装が対応するaddress範囲を資料と試験に明示し、単純なmaskによる別address転送を避ける。
+standard parameter pointerはbank00、extendedは4byteで受け取る。24bit物理addressを越える上位byteは$27とし、黙って捨てない。原本のcaller条件に従い、buffer/parameterは有効RAM、転送で使用stackを破壊しない配置とする。独立試験はこの条件内でbank末端・parameter境界・全stack位置を検査する。初版のROM/I/O/active stack宛試験案はcaller条件の外と整理した。一般的な不正pointerを事前判定して$27へ変換する機能は提供しない。通常CPU busを使うため、条件外ではMMU例外やI/O副作用になり得る。この制限を単純なaddress maskやhost DMAで隠さない。
 
 scratchはstacklocalを用い、zero pageを固定予約しない。D/DBR/Iと隠しBを保全し、D flagはclear、carry/A/必要XYを外部ABIに合わせる。35byteの空stackというcaller側条件内で最大使用量を数える。emulation stackのpage1 wrapとstack-relative indirectのaddress計算の差を試験する。原本にnowrap条件はないので、通常起動の深度だけ通ることを全callerの互換保証に広げない。
 

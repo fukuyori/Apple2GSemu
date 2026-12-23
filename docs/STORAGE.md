@@ -24,9 +24,11 @@ busy中にcommand、parameter、FIFO data、FIFO resetを書いた場合、お�
 
 SmartPortはstandard/extendedのSTATUS/READ/WRITE、controller unit0のINIT、CONTROL0 resetを扱う。controller STATUSは常に接続device数1の8byte、unit1のSTATUS/DIBは媒体のonline/readonlyと容量を返す。媒体なしでもdevice自体は残り、online bitをclearする。DIBはtype02/subtypeA0、IDは`Virtual Block`、version0001。READ/WRITEの512byteはすべてguest命令でbusへ転送する。上位byte非zeroの32bit pointerは$27とし、黙って24bitへ切り詰めない。
 
+callerは原本の契約に従い、有効RAMのparameter/bufferと35byteの空stackを用意し、転送先が使用stackを破壊しないようにする。ROM/I/O/active stack等の不正pointerを一般的に検出して$27へ変換する機能は提供しない。通常busの例外やI/O副作用をhost側で成功に置換しない。INIT/CONTROLは作者試験、独立ABI試験は有効RAMへのSTATUS/DIB/READ/WRITEを中心とする。
+
 ProDOS unitのlow4bitは無視し、slot7/drive1を選ぶ。ProDOSのerrorはunit/offline→28、write-protect→2B、その他の失敗→27。SmartPortは各詳細errorを保つ。ProDOS16bit STATUS容量に入らない媒体は$27とし、容量を丸めたり切り捨てたりしない。SmartPortは32bit容量を扱う。
 
-scratchは空stackだけを使う。page1境界を跨ぐ全S位置を扱い、D/DBR/hidden B/Iを保全し、D flagはclearする。PLB等のwide stack操作はpage境界を避けるhelperを使う。CFFFをRTS opcode60とし、最後にJMP CFFFでopcodeを取得してlatchを解放する。CnXXのLDA CFFF後にRTSを続けるだけでは次のCnXX fetchが再獲得するため、この方法は使わない。boot内部で公開ProDOS entryを呼ぶ箇所はCnXX thunkを経由して再獲得し、最終boot成功は0801へ移譲する。
+scratchは空stackを使う。page1境界を跨ぐ全S位置を扱い、DP register/DBR/hidden B/Iを保全し、decimal D flagはclearする。PLB等のwide stack操作はpage境界を避けるhelperを使う。inline command/parameter pointerの取得はcallerのbank00内16bit wrap、data/parameterのextended転送は24bit bank carryとして分離する。inline helperはDPを一時使用して復元し、zero pageを書き換えない。CFFFをRTS opcode60とし、最後にJMP CFFFでopcodeを取得してlatchを解放する。CnXXのLDA CFFF後にRTSを続けるだけでは次のCnXX fetchが再獲得するため、この方法は使わない。boot内部で公開ProDOS entryを呼ぶ箇所はCnXX thunkを経由して再獲得し、最終boot成功は0801へ移譲する。
 
 ## 検証コマンド
 
@@ -40,6 +42,6 @@ pwsh -NoProfile -File scripts/test-storage-guest-independent.ps1
 
 mailbox試験は合成媒体を使用し、FIFO全512byte、COWとbaseの差、期限前の書込み禁止、busy中の違反、error、reset時のcancel、bank00/E0のI/O経路を検査する。guest firmwareと実OSの結果は、これらのhost側試験と区別して起動診断へ記録する。
 
-作者FW70436、slot/helper6175、独立guest154622検査が成功した段階。guest命令のstack bus writeを測定し、caller JSR frameを含む最大使用量はREAD35byte/WRITE33byteだった。FWはC800側2028byte、CFFFのRTSを除く上限2047byteに収まる。
+作者FW70436、slot/helper6175、独立guest417386検査が成功した段階。guest命令のstack bus writeを測定し、caller JSR frameを含む最大使用量はREAD35byte/WRITE33byteだった。FWはC800側2045byte、CFFFのRTSを除く上限2047byteに収まる。独立試験ではLCのRAM readを使ったFFFB callerの標準/拡張inline wrap、synthetic system ROM全byteの保持も検査した。旧24bit fetchと同じ意味のprivate helperでは実際にbank010000を読んだcounterexampleを採取した。これは旧binaryの再実行ではなく、独自生成firmwareだけを一時変更した機構の再現である。
 
 選定実媒体と正規Toolで保存したPRAMを使うROM起動は、block0を0800へ読み、0801へ移譲し、READ39/STATUS1まで進んだ。次の停止はSHR切替後の表示同期で、0074A4の命令がE007F7へwriteする際の`GS-VIDEO-UNSUPPORTED(-4520)`。OS画面やGS/OS一般driverによる列挙へはこの停止のため到達できていない。SHR実装の3110/3111とOS検証3119へ引き継ぐ。媒体とCOWのAPI、guest ABI、boot sector移譲、OS全体の互換性を同じ完了条件にしない。
