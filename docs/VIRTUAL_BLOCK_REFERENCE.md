@@ -87,7 +87,7 @@ p185はCnXXにaddress参照すると/IOSELがactiveとなりcardのlatchをset�
 
 ## 起動設定とBRAM
 
-Firmware G-8の既定はslot7=Built-in AppleTalk、Startup=Scan。G-13は電源投入時にBRAM checksumを検査し、失敗すればUS標準設定をE1のbufferへ作る。D-16のTOREADBRはchecksumだけでなく値の範囲も検査して既定値へ戻す。したがってC02D bit7だけの先行設定では、後でROMにより内蔵側へ戻る可能性を除けない。
+Firmware Beta G-8の表はslot7=Built-in AppleTalk、Startup=Scanを記載する。ただし2026-12-23の選定ROM01実行では、blank PRAMから3M命令後にRTC PRAM[$27]=1、[$28]=0、C02D=$80を観測した。実ROMの既定はこの実行ではYour Card/Scanであり、Beta表の値をROM01の既定と断定した初版説明を訂正する。G-13は電源投入時にBRAM checksumを検査し、失敗すればUS標準設定をE1のbufferへ作る。D-16のTOREADBRはchecksumだけでなく値の範囲も検査して既定値へ戻す。先行してMMU bit7を設定するだけでBRAM設定保存を代用しない。
 
 Toolbox Vol1 Table14-3はparameter $27=slot7 internal/external、$28=startup slot、$FC..FF=checksumと定義する。WriteBParam($0B03)は次bootの既定設定を変更し、現在の設定を直接変えない。ReadBParamは$0C03。WriteBRam($0903)は252byteを受け取りchecksum4byteを生成する。TN18により旧ROMの$27=0はAppleTalk、外部設定は非zeroと確認できる。今回Your Cardは1、slot指定は7として正規tool経由で設定し、再boot後にC02D/実際のslot scanを追う方法を推奨する。Scanの符号値はここで読んだ一次表に明記がないので、ROMのReadBParamで既定値を取得して維持する。
 
@@ -98,3 +98,11 @@ toolを直接呼べる初期化条件が成立した場合はnative E/M/X=0でX�
 TOWRITEBRのvector位置保証だけを理由に、内部BRAM bufferを直接変更する方法は採用しない。Firmware D-17はE1 BRAM bufferの変更をmiscellaneous tools経由だけと明記し、AppendixHもbufferの固定addressやM/X/DBR条件を公開しない。TOBRAMSETUPはcarry clearならslot設定を反映、setなら反映しないが、これも内部buffer位置保証を追加する記述ではない。
 
 system ROM改変、内蔵ROM readの外部偽装、startup処理の強制skipは採用しない。GS/OSが一般SmartPort driverを通して使うかは、実媒体boot後にdevice列挙・standard/extended call trace・read/writeを記録して検証する。ABIが一致するだけでGS/OSの起動成功を保証した扱いにはしない。
+
+### 選定ROM01での正規Tool実行結果
+
+3635で媒体なし3M命令後の実行を調べた。ROMはFE000Dからdispatcher E10000..0Fへ16write、FE0018/FE001FからTPT pointer E103C0..C3へ4writeを行った。TPTは00FE012F、dispatcher targetはFE00AF。初期化済みという判断はこのtraceによる。
+
+独自193byteのnative guest programをbank02に置き、通常CPUのJSLでTLStartUp、MMStartUp、MTStartUp、ReadBParam($27)、WriteBParam($27=1)、再Readを呼んだ。MMStartUpのみ$0207 idErr、他はcarry clear/A=0、readのresultwordは前後とも1。MMStartUpの失敗を初期化成功と扱わない。raw programはMM blockへ登録していないが、設定読書き自体は成功した。resultwordをpopした最終Sは1FFF、診断stubは88795命令/error0で独自STPに到達した。
+
+Tool成功後のPRAM256byteを新規private fileへ保存し、別processでRTC初期化直後に注入してfresh bootした。3M命令/error0、ROMのC02D write8回/最後80、$27=1/$28=0を確認。snapshot SHA256は99026725FDAECABE5364E0B5F47D23535B7CAD60638A3E09235F14A0E763E849。checksumは正規Toolが生成し、hostで式を推測していない。全src/runner/probe/ROM/MCU/Sigma/PRAMの前後指紋は一致。privateの再現手順・ログは`build/pram-probe-3635/RESULT.md`に保持する。任意のBRAM設定やOS起動全体の検証へ広げない。

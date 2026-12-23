@@ -44,7 +44,7 @@ scratchはstacklocalを用い、zero pageを固定予約しない。D/DBR/Iと�
 
 外部C7XX read/writeで、ownerがなければC800 owner7を選択する。外部C1..6XX非搭載アクセスではowner7を保持し、CFFFは旧ownerから値を返してから解除する。MMU内部ROM選択とINTC8は先に判定し、仮想cardは内蔵側を上書きしない。
 
-ROM01の既定slot7はAppleTalkなので、電源投入時にMMU bit7だけ設定する方法をboot設定の完成とはしない。Control Panel、または初期化条件を確認した正規WriteBParamで$27=1（Your Card）を保存し、Startupは既定Scanを維持し、再bootでROMが読み込む手順とする。ROM待機状態でTool Locator/Memory Managerが初期化済みと仮定しない。保存済みBRAMを使う場合は既存設定を維持し、新規のvirtual機体設定と区別する。設定後はC02DへのROM write、C700 signature scan、C800 ownership、block0 load、0801到達をtraceで確認する。
+Beta資料のslot7既定表はAppleTalkだが、選定ROM01をblank PRAMから3M命令実行した結果は$27=1（Your Card）、$28=0（Scan）、C02D=$80だった。この実観測を現在のROM01の動作として優先する。電源投入前にMMU bit7だけ設定する方法を設定保存とみなさず、ROMのBRAM検証をそのまま実行する。既存の設定が外部cardなら書換えは不要。変更する場合はControl Panel、または初期化条件を確認した正規WriteBParamを使う。保存済みBRAMの他の設定は維持する。C02DへのROM write、C700 signature scan、C800 ownership、block0 load、0801到達をtraceで確認する。
 
 boot失敗時はAutoScan/手動呼出を区別し、次slot走査またはsystemの表示/BASICへ戻す。読込失敗を成功に変えず、画像がない状態でOS起動済みとしない。
 
