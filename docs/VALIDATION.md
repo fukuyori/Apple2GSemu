@@ -64,3 +64,8 @@ ROMは159命令まで進み、FF:B66AからE1:C033へのRTC writeで停止した
 ## RTC時刻注入・byte通信：2026-12-23
 
 `src/clock.fs`を明示ロードして`tests/clock.fs`の2987検査が成功。全256byte PRAMの基本/拡張alias、WP、秒byte、有理数秒境界、32bit wrap、転送完了時点のdataと残経過時間、reset時の時刻/PRAM保持、busy/方向/command例外、MMUとvideoのC034 border共存を検証した。通常ROMへの接続は初期日時方針を3573で決定した後に行うため、この試験をRTC接続後のROM起動結果とは扱わない。API・再現手順は [RTC.md](RTC.md)。
+
+
+## RTC通常ROM接続：2026-12-23
+
+PCローカル日時の一度限りの注入を既定とし、RTCを通常ROM診断へ接続した。日時変換18、RTC2987、機体43、診断器39検査成功。通常実行と固定秒指定2回で、ROM43376命令後のFF:8504→E1:C026 read停止を確認した。固定秒反復ではCPU状態・RTC記録が一致。137068 cycles、873878 ticks、IRQ/NMI/ABORT=0、RTC転送8704件。入力指紋も一致。P4のPRAMファイル永続化はこの機能試験へ含めない。次はADBのprotocolと入力・IRQを実装する。

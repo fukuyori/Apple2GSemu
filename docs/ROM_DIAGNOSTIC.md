@@ -6,7 +6,7 @@
 pwsh -NoProfile -File scripts/trace-rom.ps1 -Rom roms/ROM -Video -MaxInstructions 100000 -TraceEntries 32
 ```
 
-選定したROM01のサイズ・SHA256を検査し、読み取り専用でロードする。SCCは機体の明示接続APIで初期化し、IRQをsourceごとにOR集約する。`-Video` はlegacy走査・floating busを接続し、windowは作成しない。省略時はvideo未接続。ROM・生成コード・ログ・結果JSONはGit登録しない。元ROM、Sigma、src、診断fixtureとrunner、生成コードの実行前後の指紋を照合する。
+選定したROM01のサイズ・SHA256を検査し、読み取り専用でロードする。SCCは機体の明示接続APIで初期化し、IRQをsourceごとにOR集約する。RTCはPCローカル日時を起動時に一度注入して接続し、その後は仮想tickだけで進める。再現試験は`-RtcSeconds <uint32>`で固定秒を指定できる。`-Video` はlegacy走査・floating busを接続し、windowは作成しない。省略時はvideo未接続。ROM・生成コード・ログ・結果JSONはGit登録しない。元ROM、Sigma、src、診断fixtureとrunner、生成コードの実行前後の指紋を照合する。
 
 出力は `build/rom-diagnostic/report.json` と `stdout.log`。停止理由は命令上限、guest/core例外、STP、WAIを区別する。guest例外は診断結果として保存し、runner自体の失敗とは区別する。上限到達やWAIを起動成功とは扱わない。
 
@@ -35,3 +35,16 @@ reportには`sccAttached=true`と初期端子policyも記録する。A CTS/DCD a
 ## 診断器の検証
 
 `scripts/test-rom-diagnostic.ps1` で26検査成功。合成RAMプログラムを使い、命令上限、STP、WAI、bus例外、リングの周回、失敗命令開始PCと未実装I/Oのaddress/方向を独立に確認した。ROM実行結果の再現は上のコマンドで行う。
+
+
+## RTC接続後の再実行（2026-12-23）
+
+レモンの選択1により、PCローカル日時を起動時に一度取得し、1904 epochの秒値としてRTCへ注入する。coreはRTCをロードし、機体側でSCC→RTC→videoの順に接続する。RTCのC034転送とborder表示を両立する。
+
+**43376命令完了**。失敗命令開始`FF:8504`、`E1:C026`のreadで`GS-UNMAPPED (-4502)`。137068 logical cycles、873878 ticks、IRQ/NMI/ABORT=0。RTC転送8704件を通過し、現在の停止点はADB data registerである。Monitor/BASIC・OS起動には至っていない。
+
+reportのrtc欄に、初期秒・取得元・PCローカル取得日時/timezone・終了秒・RTC転送総数と直近256転送を記録する。`ROM-RTC`のaddress/byte/方向/cycle/tickは全bus ringとは別に保持する。固定秒指定で2回実行し、CPU状態とRTC記録の一致を確認した。PC現在時刻による通常実行も同じADB停止点に到達した。
+
+機体接続43、RTC2987、日時変換18、診断器39検査成功。診断器にはRTC転送の選別・方向・値・tick・ring周回を追加した。入力指紋は実行前後で一致した。生成log/reportはbuildだけに保存する。
+
+`-TraceEntries 0`でbus表示を省略する場合や、RTC転送が0件の場合にも診断を終了できるよう、reportのloopを空範囲対応にした。空reportの回帰試験を追加した。`-RtcSeconds 0 -MaxInstructions 200 -TraceEntries 0`は例外なしで命令上限に到達し、reportの時刻取得元もfixed-secondsとなった。

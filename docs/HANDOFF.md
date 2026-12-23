@@ -7,9 +7,9 @@
 - SCCのreset mask、ACK時のIP保持、WR9 reset時D5、software-IACKのA/B strictを修正。core loaderにSCCと機体接続を登録したが自動attachはしない。MMU reset後に `GS-MACHINE-DEVICES-RESET`、CPU power-on後に `GS-MACHINE-IRQ-SYNC`。source IRQはOR集約し、SCCが他の要求を消さない。
 - 端子の初期値はMAME IIgs参照モデルに合わせA CTS/DCD asserted・B unasserted。物理ケーブルの測定値とは扱わない。下流deviceだけ再attachしてchainを循環させない。
 - SCC15765、機体36、MMU566、ROM診断器26、表示更新順181、bus trace28検査成功。CPU独立400ケース、不一致0。使用Sigmaは既存 `build/sigma-release/bin/sigma.exe`、SHA256 `46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82`。Sigmaの再ビルドは行っていない。
-- ROMは159命令完了、失敗命令開始FF:B66A、E1:C033 write、A=B8、570 cycles、4392 ticks、IRQ/NMI/ABORT=0。RTCデータレジスターが次の停止点。Monitor/BASIC・OS起動には至っていない。実行前後の入力指紋は一致。詳細 [ROM_DIAGNOSTIC.md](ROM_DIAGNOSTIC.md)。
-- RTCの3565資料照合、3569時刻注入・byte通信、3570独立試験を完了。2987検査成功。`src/clock.fs`は明示INCLUDE＋時刻注入で使用し、通常ROMへはまだ接続していない。資料は [RTC_REFERENCE.md](RTC_REFERENCE.md)、API・試験は [RTC.md](RTC.md)。初期日時の既定値を3573でレモンと決めて接続する。推奨はPCローカル現在日時を起動時に取り込み、その後は仮想時刻で進める。固定日時注入も選べる。PRAM永続保存はP4の計画どおり。
-- RTC CLOCKCTL bit5はHardware Reference表7-16とFirmware Reference Beta E-7の説明が逆。Firmwareと参照実装に沿い1=CE継続・0=終了を採用した。1GS tick後の転送完了と2×GS-TICKS/28,636,363Hz換算は互換モデル方針。通常ROM接続後にRTC書込列と次の停止地点を記録する。
+- RTC接続後、ROMは43376命令完了、失敗命令開始FF:8504、E1:C026 read、137068 cycles、873878 ticks、IRQ/NMI/ABORT=0。次の停止点はADB data register。Monitor/BASIC・OS起動には至っていない。実行前後の入力指紋は一致。詳細 [ROM_DIAGNOSTIC.md](ROM_DIAGNOSTIC.md)。
+- RTCの資料・通信・通常ROM接続まで完了。3573でレモンが選択1を承認し、PCローカル現在日時を起動時に一度注入、その後は仮想tickだけで進める。coreはclockをロードするが自動attachしない。SCC reset後に秒値を`GS-MACHINE-RTC-POWER-ON`へ渡し、最後にvideoをattachする。RTC2987・日時変換18・機体43・診断器39検査成功。固定秒2回はCPU/RTC記録一致。`-RtcSeconds 0`も受理し、空traceでも終了する。資料は [RTC_REFERENCE.md](RTC_REFERENCE.md)、APIと再現手順は [RTC.md](RTC.md)。PRAM永続保存はP4の計画どおり。
+- RTC CLOCKCTL bit5はHardware Reference表7-16とFirmware Reference Beta E-7の説明が逆。Firmwareと参照実装に沿い1=CE継続・0=終了を採用した。1GS tick後の転送完了と2×GS-TICKS/28,636,363Hz換算は互換モデル方針。RTC転送8704件を通過し、直近256件と総数をreportへ記録した。次は3106 ADB、3581資料照合・3582GLU/command・3583独立試験。未知のfirmware/memory応答を埋めず、実際の要求列から必要assetを判断する。
 - レモンの12月23日指示で、タスクごとの検証後commit/pushは許可済み。結果とremote一致をtqueへ記録する。タグ・リリースは別依頼。最新SHAとtask状態はGit/tqueを再読する。
 - 外部アクセスはこのセッションで許可済み。進捗はauto、tque更新はメインのみ。各task開始時に番号・名前・終了予定を示す。30分以上は子taskへ分割し、並行taskは[P]として分担。Queued follow-up inputsは禁止。
 - `roms/`・媒体・取得PDF・生成物はGitへ入れない。元ROMと媒体へ書かない。

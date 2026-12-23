@@ -1,11 +1,31 @@
+<#
+.SYNOPSIS
+Run bounded ROM01 diagnostics with SCC and RTC attached.
+.PARAMETER RtcSeconds
+Inject fixed unsigned seconds since local 1904-01-01 for reproducible tests.
+Omit to sample the PC's local calendar time once at startup. The guest RTC then
+advances only with virtual machine ticks.
+#>
+
 #requires -Version 7.0
 [CmdletBinding()]
 param([string]$Sigma='', [string]$Rom='roms/ROM',
  [switch]$Video,
+ [Nullable[uint32]]$RtcSeconds=$null,
  [ValidateRange(1,10000000)][int]$MaxInstructions=100000,
  [ValidateRange(0,256)][int]$TraceEntries=32,
  [ValidateRange(1,120)][int]$TimeoutSeconds=30)
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'rtc-time.ps1')
+$rtcHostTime=$null
+if($null -eq $RtcSeconds){
+ $rtcHostTime=[DateTimeOffset]::Now
+ $rtcInitialSeconds=ConvertTo-RtcSeconds $rtcHostTime.DateTime
+ $rtcTimeSource='host-local-once'
+}else{
+ $rtcInitialSeconds=[uint32]$RtcSeconds
+ $rtcTimeSource='fixed-seconds'
+}
 $root=Split-Path -Parent $PSScriptRoot
 if(-not $Sigma){$Sigma=Join-Path $root 'build/sigma-release/bin/sigma.exe'}
 $exe=(Get-Command $Sigma -ErrorAction Stop).Source
@@ -20,7 +40,7 @@ if((Get-Item -LiteralPath $romPath).Length -ne 131072 -or
 $work=Join-Path $root 'build/rom-diagnostic'
 [void][IO.Directory]::CreateDirectory($work)
 $files=@(Get-ChildItem (Join-Path $root 'src') -Recurse -File -Filter '*.fs')
-$files+=Get-Item (Join-Path $root 'tests/rom/diagnostic.fs'),$PSCommandPath
+$files+=Get-Item (Join-Path $root 'tests/rom/diagnostic.fs'),$PSCommandPath,(Join-Path $PSScriptRoot 'rtc-time.ps1')
 function Get-Fingerprints {
  @($files | Sort-Object FullName | ForEach-Object {
   [ordered]@{file=[IO.Path]::GetRelativePath($root,$_.FullName);sha256=(Get-FileHash $_.FullName).Hash}
@@ -37,9 +57,12 @@ GS-ROM 131072 RD-FILE @ READ-FILE THROW 131072 <> IF -4511 THROW THEN
 RD-FILE @ CLOSE-FILE THROW
 GS-MMU-RESET GS-MMU-COMPAT-CLOCK
 GS-MACHINE-DEVICES-RESET
+$rtcInitialSeconds GS-MACHINE-RTC-POWER-ON
 $videoSetup
 ['] RD-CLASS GS-ACCESS-CLASS-XT ! ['] RD-TRACE GS-BUS-TRACE-XT !
 ['] CPU-POWER-ON CATCH DUP RD-ERROR ! IF 1 RD-REASON ! ELSE GS-MACHINE-IRQ-SYNC $MaxInstructions RD-RUN THEN
+GS-RTC-SYNC
+." ROM-RTC-SECONDS " GS-RTC-SECONDS@ . CR
 $TraceEntries RD-REPORT BYE
 "@
 # IF is compile-only in standard Forth: put the generated sequence in one word.
@@ -69,9 +92,23 @@ try {
  $names=@('reason','error','instructions','instructionStart','pbr','pc','a','x','y','s','p','e','irq','nmi','abort','cycles','ticks','lastAddress','lastWriting')
  if($values.Count -ne $names.Count){throw 'Unexpected ROM state format.'}
  $state=[ordered]@{};for($i=0;$i-lt$names.Count;$i++){$state[$names[$i]]=$values[$i]}
+ $rtcTransfers=@([regex]::Matches($stdout,'(?m)^ROM-RTC ([^\r\n]+)') | ForEach-Object {
+  $v=@($_.Groups[1].Value.Trim() -split '\s+' | ForEach-Object {[long]$_})
+  if($v.Count -ne 5){throw 'Unexpected RTC transfer format.'}
+  [ordered]@{address=$v[0];byte=$v[1];writing=($v[2]-ne 0);cycle=$v[3];tick=$v[4]}
+ })
+ $rtcFinalMatch=[regex]::Match($stdout,'(?m)^ROM-RTC-SECONDS (\d+)')
+ $rtcCountMatch=[regex]::Match($stdout,'(?m)^ROM-RTC-COUNT (\d+)')
+ if(-not $rtcFinalMatch.Success -or -not $rtcCountMatch.Success){throw 'Missing RTC diagnostics.'}
  $report=[ordered]@{time=[DateTimeOffset]::Now.ToString('o');romSha256=$romHash;sigmaSha256=$binaryHash
   sourceHashes=$before;fingerprintsMatch=$true;programSha256=$programHash
-  maxInstructions=$MaxInstructions;videoAttached=[bool]$Video;sccAttached=$true
+  maxInstructions=$MaxInstructions;videoAttached=[bool]$Video;sccAttached=$true;rtcAttached=$true
+  rtc=[ordered]@{initialSeconds=$rtcInitialSeconds;source=$rtcTimeSource
+   hostLocalDateTime=$(if($rtcHostTime){$rtcHostTime.ToString('o')}else{$null})
+   hostTimeZone=$(if($rtcHostTime){[TimeZoneInfo]::Local.Id}else{$null})
+   progression='virtual GS ticks only';epoch='1904-01-01 local calendar';pram='new blank 256-byte image'
+   finalSeconds=[uint32]$rtcFinalMatch.Groups[1].Value
+   transferCount=[long]$rtcCountMatch.Groups[1].Value;lastTransfers=$rtcTransfers}
   sccPinPolicy='MAME IIgs compatibility: A CTS/DCD asserted, B unasserted; not measured cable levels';state=$state
   reasonLegend='0=instruction limit,1=guest/core exception,2=STP,3=WAI; none proves successful boot'
   log=(Join-Path $work 'stdout.log')}

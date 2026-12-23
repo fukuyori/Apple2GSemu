@@ -27,14 +27,13 @@ bit6はread/write方向、bit5は1=CE継続・0=byte完了後終了。bit7=0のw
 
 ## 接続と試験
 
-現時点ではcore loaderと通常ROM診断へ自動登録しない。明示的な利用例は次のとおり。byteを転送する前に必ず秒値を注入する。
+core loaderはRTCをロードするが、自動接続はしない。通常ROM診断はPCローカル日時を一度注入してRTCを接続する。明示的に固定秒を注入する試験例は次のとおり。
 
 ```forth
 INCLUDE src/apple2gs.fs ALSO GS DEFINITIONS DECIMAL
-INCLUDE src/clock.fs
 GS-MMU-RESET GS-MMU-COMPAT-CLOCK
 GS-MACHINE-DEVICES-RESET
-0 GS-RTC-POWER-ON GS-RTC-ATTACH
+0 GS-MACHINE-RTC-POWER-ON
 GS-VIDEO-TIMING-RESET GS-VIDEO-ATTACH
 ```
 
@@ -47,3 +46,12 @@ pwsh -NoProfile -File scripts/test-clock.ps1 -Sigma ./build/sigma-release/bin/si
 **2987 checks PASS**。全256PRAM番地の手製transaction、基本alias、WP、秒byte読書き、32bit wrap、有理数の秒境界、完了時点のdata、reset中の時刻保持、busy・方向・command例外、MMU＋videoのborder共有を検証した。Sigma SHA256は`46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82`。
 
 2026-12-23、レモンが通常起動の選択1を承認。PCのローカル現在日時を起動時に一度注入し、その後は仮想時刻だけで進める。固定値注入も再現試験用に維持する。時刻注入APIと論理通信はこの選択から独立して検証した。PRAMファイルの永続化は計画どおりP4の保存復元統合で扱い、この段階で媒体や既存設定ファイルへ書き込まない。
+
+
+## 通常ROM診断への接続（2026-12-23）
+
+`scripts/trace-rom.ps1`は既定でPCのローカル日時を一度取得する。UTCへの変換は行わず、1904-01-01からの暦上の秒差を整数で切り捨てて32bitへ丸め、`GS-MACHINE-RTC-POWER-ON`へ渡す。以後ホスト時刻をRTCへ再注入しない。経過は仮想tickだけで進める。
+
+再現試験は`-RtcSeconds <uint32>`で固定秒を指定できる。`Get-Help ./scripts/trace-rom.ps1 -Parameter RtcSeconds`で説明を確認できる。reportのrtc欄にsource、初期秒、取得日時とtimezone、終了時秒、転送総数と直近256転送を残す。固定秒指定時はhost取得日時をnullにする。
+
+通常起動と固定秒の反復実行は、いずれもROM43376命令後のADB E1:C026 readまで到達した。固定秒2回はCPU状態とRTC記録が一致。`-RtcSeconds 0`も固定値として受理され、PC日時へ置き換わらないことを確認した。RTC転送は8704件、逆のbit5解釈を使わずcommand/address/data列が成立した。機体結合43、診断器39、日時変換18検査も成功した。

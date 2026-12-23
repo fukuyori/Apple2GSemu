@@ -10,6 +10,7 @@ INCLUDE src/cpu/cpu.fs
 INCLUDE src/mmu.fs
 INCLUDE src/mmu-shadow.fs
 INCLUDE src/scc.fs
+INCLUDE src/clock.fs
 INCLUDE src/font.fs
 INCLUDE src/video.fs
 INCLUDE src/video-cache.fs

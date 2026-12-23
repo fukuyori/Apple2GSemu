@@ -3,10 +3,18 @@ VARIABLE RD-COUNT VARIABLE RD-ERROR VARIABLE RD-REASON
 VARIABLE RD-LAST-ADDRESS VARIABLE RD-LAST-WRITING VARIABLE RD-START-PC
 VARIABLE RD-NEXT VARIABLE RD-TRANSFERS
 CREATE RD-RING 256 8 * CELLS ALLOT
+VARIABLE RD-RTC-NEXT VARIABLE RD-RTC-TRANSFERS
+CREATE RD-RTC-RING 256 5 * CELLS ALLOT
 : RD-CLASS { address writing? class -- class }
  address RD-LAST-ADDRESS ! writing? RD-LAST-WRITING !
  address writing? class GS-MMU-ACCESS-CLASS ;
 : RD-TRACE { address byte writing? cycle tick | row -- }
+ address 65535 AND 49203 49205 WITHIN IF
+  RD-RTC-RING RD-RTC-NEXT @ 5 * CELLS + TO row
+  address row ! byte row CELL+ ! writing? row 2 CELLS + !
+  cycle row 3 CELLS + ! tick row 4 CELLS + !
+  RD-RTC-NEXT @ 1+ 256 MOD RD-RTC-NEXT ! 1 RD-RTC-TRANSFERS +!
+ THEN
  RD-RING RD-NEXT @ 8 * CELLS + TO row
  address row ! byte row CELL+ ! writing? row 2 CELLS + !
  cycle row 3 CELLS + ! tick row 4 CELLS + !
@@ -29,6 +37,13 @@ CREATE RD-RING 256 8 * CELLS ALLOT
  RD-LAST-ADDRESS @ . RD-LAST-WRITING @ . CR
  entries RD-TRANSFERS @ MIN 256 MIN TO count
  RD-NEXT @ count - 256 + 256 MOD TO start
- count 0 DO RD-RING start I + 256 MOD 8 * CELLS + TO row
+ count 0 ?DO RD-RING start I + 256 MOD 8 * CELLS + TO row
   ." ROM-BUS " 8 0 DO row I CELLS + @ . LOOP CR
- LOOP ." ROM-DIAGNOSTIC-END" CR ;
+ LOOP
+ ." ROM-RTC-COUNT " RD-RTC-TRANSFERS @ . CR
+ RD-RTC-TRANSFERS @ 256 MIN TO count
+ RD-RTC-NEXT @ count - 256 + 256 MOD TO start
+ count 0 ?DO RD-RTC-RING start I + 256 MOD 5 * CELLS + TO row
+  ." ROM-RTC " 5 0 DO row I CELLS + @ . LOOP CR
+ LOOP
+ ." ROM-DIAGNOSTIC-END" CR ;
