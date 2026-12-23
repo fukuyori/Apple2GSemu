@@ -50,3 +50,9 @@ VARIABLE GS-MACHINE-IRQ-SOURCES
 : GS-MACHINE-RTC-POWER-ON ( seconds -- )
  \ Call after SCC wiring and before video attaches its shared C034 observer.
  GS-RTC-POWER-ON GS-RTC-ATTACH ;
+: GS-MACHINE-STORAGE-POWER-ON ( -- )
+ \ Explicit opt-in virtual card, after normal device reset and before boot.
+ \ The ROM subsequently applies battery-backed slot settings as usual.
+ GS-STORAGE-RESET GS-SLOT-RESET GS-STORAGE-FIRMWARE-BUILD
+ GS-SLOT-ATTACH GS-STORAGE-ATTACH
+ GS-MMU-SLOT @ 128 OR GS-MMU-SLOT ! ;

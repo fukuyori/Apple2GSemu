@@ -1,0 +1,45 @@
+# 仮想block機器
+
+slot7の独自guest firmwareが通常のCPU命令とbusを通してmailboxを操作する。実CFFAカードの再現ではない。外部ABIは[VIRTUAL_BLOCK_REFERENCE.md](VIRTUAL_BLOCK_REFERENCE.md)、設計は[VIRTUAL_BLOCK_DESIGN.md](VIRTUAL_BLOCK_DESIGN.md)、媒体の保全は[MEDIA.md](MEDIA.md)を参照。
+
+## 接続
+
+coreのロード、通常の`GS-MACHINE-DEVICES-RESET`だけでは接続しない。媒体のmount後、CPUの起動前に`GS-MACHINE-STORAGE-POWER-ON`を明示して、slot ROM、C800 latch、mailboxを初期化・接続する。ROMによるslot設定の読込みはそのまま行う。選定ROM01はblank PRAMからYour Card/Scanを設定する動作を観測した。保存済みBRAMを与える場合もslot7が外部cardかを確認する。
+
+`GS-STORAGE-RESET`は実行中commandをcancelし、媒体とCOWを保持する。`GS-MEDIA-UNMOUNT`は世代番号を更新する。submit後に媒体が交換された場合、完了は$2Fとなり交換後の媒体には書かない。失敗したmountは既存媒体の世代も維持する。
+
+## Mailboxの状態遷移
+
+port表は設計書を参照。書込みはFIFO reset、512byte入力、unit/LBA設定、command2、busyが解除されるまでpoll、error確認の順。読込みはFIFO reset、unit/LBA設定、command1、poll、error確認、512byte出力の順。command0は媒体のonline状態を返し、FIFO出力は作らない。
+
+command受付時のunit/LBA/媒体世代/書込み512byteを捕捉し、1 GS tick後のscheduler eventで完了する。guest RAMへのhost DMAは使わない。guest側firmwareが512byteを転送する。commandの1tickは仮想機器の仕様で、物理driveの速度ではない。
+
+busy中にcommand、parameter、FIFO data、FIFO resetを書いた場合、およびdataを読んだ場合はprotocol違反をlatchし、完了を$27としてCOWを更新しない。short write、FIFOの方向違い、513byte目のaccessも$27。status/error等のreadはpollに使用できる。C0F8/F9はmailboxの対象にせず、既存FPI経路を通す。
+
+判定順はprotocol $27、媒体世代変化 $2F、unit $11、command $01、media結果。media結果はunmounted $2F、range $2D、locked $2B、allocation $27。scheduler slot不足はhostの例外で停止し、busyやcommandを変更しない。
+
+## Guest firmware
+
+`GS-STORAGE-FIRMWARE-BUILD`は独自コードをCnXX256byte/C8002048byteへ生成する。system ROMや既存card firmwareは取り込まない。boot entry C700、ProDOS C780、SmartPort C783。CnFC/FDは0としてSTATUSで容量を取得する。CnFE=07でread/write/statusを広告し、formatは広告しない。
+
+SmartPortはstandard/extendedのSTATUS/READ/WRITE、controller unit0のINIT、CONTROL0 resetを扱う。controller STATUSは常に接続device数1の8byte、unit1のSTATUS/DIBは媒体のonline/readonlyと容量を返す。媒体なしでもdevice自体は残り、online bitをclearする。DIBはtype02/subtypeA0、IDは`Virtual Block`、version0001。READ/WRITEの512byteはすべてguest命令でbusへ転送する。上位byte非zeroの32bit pointerは$27とし、黙って24bitへ切り詰めない。
+
+ProDOS unitのlow4bitは無視し、slot7/drive1を選ぶ。ProDOSのerrorはunit/offline→28、write-protect→2B、その他の失敗→27。SmartPortは各詳細errorを保つ。ProDOS16bit STATUS容量に入らない媒体は$27とし、容量を丸めたり切り捨てたりしない。SmartPortは32bit容量を扱う。
+
+scratchは空stackだけを使う。page1境界を跨ぐ全S位置を扱い、D/DBR/hidden B/Iを保全し、D flagはclearする。PLB等のwide stack操作はpage境界を避けるhelperを使う。CFFFをRTS opcode60とし、最後にJMP CFFFでopcodeを取得してlatchを解放する。CnXXのLDA CFFF後にRTSを続けるだけでは次のCnXX fetchが再獲得するため、この方法は使わない。boot内部で公開ProDOS entryを呼ぶ箇所はCnXX thunkを経由して再獲得し、最終boot成功は0801へ移譲する。
+
+## 検証コマンド
+
+```powershell
+pwsh -NoProfile -File scripts/test-storage.ps1
+pwsh -NoProfile -File scripts/test-storage-independent.ps1
+pwsh -NoProfile -File scripts/test-slot.ps1
+pwsh -NoProfile -File scripts/test-storage-firmware.ps1
+pwsh -NoProfile -File scripts/test-storage-guest-independent.ps1
+```
+
+mailbox試験は合成媒体を使用し、FIFO全512byte、COWとbaseの差、期限前の書込み禁止、busy中の違反、error、reset時のcancel、bank00/E0のI/O経路を検査する。guest firmwareと実OSの結果は、これらのhost側試験と区別して起動診断へ記録する。
+
+作者FW70436、slot/helper6175、独立guest154622検査が成功した段階。guest命令のstack bus writeを測定し、caller JSR frameを含む最大使用量はREAD35byte/WRITE33byteだった。FWはC800側2028byte、CFFFのRTSを除く上限2047byteに収まる。
+
+選定実媒体と正規Toolで保存したPRAMを使うROM起動は、block0を0800へ読み、0801へ移譲し、READ39/STATUS1まで進んだ。次の停止はSHR切替後の表示同期で、0074A4の命令がE007F7へwriteする際の`GS-VIDEO-UNSUPPORTED(-4520)`。OS画面やGS/OS一般driverによる列挙へはこの停止のため到達できていない。SHR実装の3110/3111とOS検証3119へ引き継ぐ。媒体とCOWのAPI、guest ABI、boot sector移譲、OS全体の互換性を同じ完了条件にしない。

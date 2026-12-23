@@ -12,6 +12,7 @@ INCLUDE src/mmu-shadow.fs
 INCLUDE src/slot.fs
 INCLUDE src/media.fs
 INCLUDE src/storage.fs
+INCLUDE src/storage-firmware.fs
 INCLUDE src/unpopulated-ram.fs
 INCLUDE src/unpopulated-rom.fs
 INCLUDE src/scc.fs

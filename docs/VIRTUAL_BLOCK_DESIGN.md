@@ -34,7 +34,7 @@ backend resultの変換は0→$00、1 unmounted→$2F、2 range→$2D、3 locked
 
 standard/extendedのSTATUS、READ BLOCK、WRITE BLOCKを提供し、INITIALIZEとCONTROL resetはtransaction状態を整理して戻る。STATUS code0と3(DIB)を提供し、DCB/newlineや未知controlは$21。format/open/close/character転送は非対応errorとし、format可・removable・SCSI・割込みをadvertiseしない。ProDOS entryはstatus/read/writeを提供し、formatを実行した扱いにしない。
 
-CnFB=$80、CnFC/FD=FE FF、CnFE=$07を初期識別値とする。DIB type02/subtypeA0を使い、独自IDを16byte ASCII space埋めにする。readonly/online/errorは媒体状態から生成する。独自ID/versionの具体byte列はfirmwareの定数を正本とする。
+CnFB=$80、CnFC/FD=00 00（容量はSTATUS取得）、CnFE=$07、CnFF=$80とする。ProDOS entryはC780、SmartPort entryはC783。DIB type02/subtypeA0、IDは`Virtual Block`（13byte）を16byteへspace埋め、versionは0001。readonly/online/errorは媒体状態から生成する。
 
 standard parameter pointerはbank00、extendedは4byteで受け取る。24bit物理addressを越える上位byteを黙って捨てない。buffer/parameterの不正addressはMMU境界と整合するerrorにする。特にbank末端を越える転送、ROM/I/Oへの転送、absolute zero-page、stack自身やparameter listとの重なりを試験する。実装が対応するaddress範囲を資料と試験に明示し、単純なmaskによる別address転送を避ける。
 
