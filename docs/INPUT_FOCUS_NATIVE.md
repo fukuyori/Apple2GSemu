@@ -31,6 +31,8 @@ keyboard eventは最終snapshotだけで捏造せず、pure ADB stateのpacket�
 
 runnerは各focus操作前後のforeground、own native threadのfocus/capture、cursorのclient内外をread-onlyで記録する。Forth側もnative focus/buttonが変わった順を`FOCUS-TRACE`へ記録する。capture喪失がfocusより先に起きた場合、buttonの解放をKILLFOCUS単独の証明としない。両者が同じ観測区間なら個別順序は判定できない。native message hookやruntime改変で因果を作らない。
 
+実foregroundの一致後、Sigma側の非同期focus callbackが反映されるまで最大2秒、`WINDOW-FOCUSED?`の収束を待つ。focusを捏造せず、期限内に収束しなければ停止する。追加後の定義コンパイルと前後指紋比較も成功した。
+
 固定binary SHA256は`46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82`。現Sigma sourceとそのbinaryの完全な対応を本試験では断定せず、実native観測を優先する。
 
 ## 記録
