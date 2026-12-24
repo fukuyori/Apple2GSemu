@@ -27,6 +27,9 @@ Host process deadline in seconds, at most 900. Default 900.
 Optional 2IMG/ZIP media copied into private storage; requires Pram as well.
 .PARAMETER Pram
 Optional existing 256-byte PRAM used with StorageImage; never overwritten.
+.PARAMETER Floppy35Image
+Optional 800KB 2MG/ZIP in drive1, alongside StorageImage and Pram.
+All three saved payloads are published in one generation after a normal exit.
 .PARAMETER RtcSeconds
 Optional fixed local-1904 epoch seconds for repeatable diagnostics.
 Omit to use the PC local calendar once at startup, then advance in guest time.
@@ -40,7 +43,7 @@ Private diagnostic exports are still produced.
 [CmdletBinding()]
 param([switch]$RunWindow,[switch]$Headless,[switch]$PrepareOnly,[string]$Sigma='',
  [string]$Rom='roms/ROM',[string]$McuRom='roms/341s0345.bin',
- [string]$StorageImage='',[string]$Pram='',
+ [string]$StorageImage='',[string]$Pram='',[string]$Floppy35Image='',
  [string]$StateDirectory='',[switch]$NoPersistence,
  [Nullable[uint32]]$RtcSeconds=$null,
  [ValidateRange(1,1000000)][int]$MaxSlices=1000000,
@@ -50,8 +53,9 @@ param([switch]$RunWindow,[switch]$Headless,[switch]$PrepareOnly,[string]$Sigma='
 $ErrorActionPreference='Stop'
 if(([int][bool]$RunWindow+[int][bool]$Headless+[int][bool]$PrepareOnly)-gt1){throw 'Choose only one execution mode.'}
 if([bool]$StorageImage-ne[bool]$Pram){throw 'Specify both StorageImage and Pram.'}
+if($Floppy35Image-and-not$StorageImage){throw 'Floppy35Image requires StorageImage and Pram; block boot is retained.'}
 $root=Split-Path -Parent $PSScriptRoot
-foreach($assetName in @('Rom','McuRom','StorageImage','Pram')){
+foreach($assetName in @('Rom','McuRom','StorageImage','Pram','Floppy35Image')){
  $assetValue=Get-Variable -Name $assetName -ValueOnly
  if($assetValue-and-not[IO.Path]::IsPathRooted($assetValue)){
   Set-Variable -Name $assetName -Value (Join-Path $root $assetValue)
@@ -64,9 +68,10 @@ $work=Join-Path $root $relative
 [void][IO.Directory]::CreateDirectory((Join-Path $work 'src'))
 $source=@(Get-ChildItem (Join-Path $root 'src') -Recurse -File -Filter '*.fs')
 $files=@($source.FullName)+@($PSCommandPath,(Join-Path $PSScriptRoot 'trace-rom.ps1'),
- (Join-Path $PSScriptRoot 'player-state.ps1'),
+ (Join-Path $PSScriptRoot 'player-state.ps1'),(Join-Path $PSScriptRoot 'player-floppy35.ps1'),
+ (Join-Path $PSScriptRoot 'rtc-time.ps1'),(Join-Path $PSScriptRoot 'storage-media.ps1'),
  (Join-Path $root 'tests/rom/diagnostic.fs'),$exe)
-foreach($asset in @($Rom,$McuRom,$StorageImage,$Pram)){
+foreach($asset in @($Rom,$McuRom,$StorageImage,$Pram,$Floppy35Image)){
  if($asset){$files+=if([IO.Path]::IsPathRooted($asset)){$asset}else{Join-Path $root $asset}}
 }
 function Get-PlayerHashes {
@@ -79,6 +84,10 @@ $before|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $work 'inputs.json')
 $privateStateHelper=Join-Path $work 'player-state.ps1'
 [IO.File]::Copy((Join-Path $PSScriptRoot 'player-state.ps1'),$privateStateHelper)
 . $privateStateHelper
+foreach($helperName in @('player-floppy35.ps1','rtc-time.ps1','storage-media.ps1')){
+ [IO.File]::Copy((Join-Path $PSScriptRoot $helperName),(Join-Path $work $helperName))
+}
+. (Join-Path $work 'player-floppy35.ps1')
 foreach($file in $source){
  $part=[IO.Path]::GetRelativePath((Join-Path $root 'src'),$file.FullName)
  $destination=Join-Path (Join-Path $work 'src') $part
@@ -87,11 +96,39 @@ foreach($file in $source){
 }
 [IO.File]::Copy((Join-Path $root 'tests/rom/diagnostic.fs'),(Join-Path $work 'diagnostic.fs'))
 $windowLiteral=if($RunWindow){'TRUE'}else{'FALSE'}
+$floppyIncludes=@()
+if($Floppy35Image){
+ $floppyIncludes=@('floppy-track.fs','gcr35.fs','floppy35-drive.fs','floppy35-media.fs','floppy35.fs','player-floppy35.fs')|
+  ForEach-Object {'INCLUDE '+$relative+'/src/'+$_}
+ $floppyDefinitions=@('VARIABLE PR-F35-SAVE-ERROR VARIABLE PR-F35-QUIESCE-ERROR',
+  'VARIABLE PR-F35-RAW-ERROR VARIABLE PR-F35-END-ERROR VARIABLE PR-F35-STARTED',
+  'CREATE PR-F35-RAW-XTS 160 CELLS ALLOT')
+ for($i=0;$i-lt160;$i++){
+  $pathWord='PR-F35-RAW-'+$i.ToString('000')
+  $floppyDefinitions+=(': '+$pathWord+' S" '+$relative+'/floppy35-raw/track-'+$i.ToString('000')+'.gsft" ;')
+  $floppyDefinitions+=("' "+$pathWord+' PR-F35-RAW-XTS '+$i+' CELLS + !')
+ }
+ $floppyBody=@'
+: PR-F35-RAW-PATH DUP 0< OVER 160 >= OR IF DROP -4970 THROW THEN CELLS PR-F35-RAW-XTS + @ EXECUTE ;
+: PR-F35-MOUNT ['] PR-F35-RAW-PATH GS-PF35-RAW-PATH-XT ! S" @@WORK@@/floppy35-input.2mg" GS-PF35-MOUNT TRUE PR-F35-STARTED ! ;
+: PR-F35-SAVE GS-PF35-QUIESCE S" @@WORK@@/floppy35-output.2mg" GS-PF35-SAVE ;
+: PR-F35-END TRUE GS-PF35-END ;
+: PR-F35-FINISH
+ ['] GS-PF35-QUIESCE CATCH PR-F35-QUIESCE-ERROR !
+ ['] GS-PF35-DUMP-RAW CATCH PR-F35-RAW-ERROR !
+ ['] PR-F35-END CATCH PR-F35-END-ERROR !
+ ." PLAYER-FLOPPY35 " PR-F35-STARTED @ . PR-F35-SAVE-ERROR @ . PR-F35-QUIESCE-ERROR @ . PR-F35-RAW-ERROR @ . PR-F35-END-ERROR @ . CR ;
+'@
+ $floppyDefinitions+=$floppyBody.Replace('@@WORK@@',$relative)
+ [IO.File]::WriteAllText((Join-Path $work 'floppy35-run.fs'),($floppyDefinitions-join[Environment]::NewLine))
+ $floppyIncludes+=('INCLUDE '+$relative+'/floppy35-run.fs')
+}
 $fixture=@'
 VARIABLE PR-CLEANUP-ERROR VARIABLE PR-OUTER-ERROR VARIABLE PR-DETACH-ERROR
 : PR-SAVE-PRAM { | file -- }
  GS-PLAYER-DRAIN-STORAGE
  GS-RTC-SYNC
+ @@F35SAVE@@
  S" @@WORK@@/pram-output.bin" W/O BIN CREATE-FILE THROW TO file
  GS-RTC-PRAM 256 file WRITE-FILE THROW file CLOSE-FILE THROW ;
 : PR-READY
@@ -101,6 +138,7 @@ VARIABLE PR-CLEANUP-ERROR VARIABLE PR-OUTER-ERROR VARIABLE PR-DETACH-ERROR
  ['] GS-PLAYER-DETACH CATCH DUP PR-DETACH-ERROR !
  error IF DROP ELSE TO error THEN error THROW ;
 : PR-RUN
+ @@F35MOUNT@@
  GS-PLAYER-RESET GS-PLAYER-ATTACH
  @@SLICE@@ GS-PLAYER-SLICE-SIZE ! @@WAIT@@ GS-PLAYER-WAIT-MS !
  @@WINDOW@@ IF GS-PLAYER-NATIVE-START PR-READY THEN
@@ -122,25 +160,29 @@ VARIABLE PR-CLEANUP-ERROR VARIABLE PR-OUTER-ERROR VARIABLE PR-DETACH-ERROR
  ." PLAYER-SNAPSHOT " 16 0 DO GS-PLAYER-SNAPSHOT I CELLS + @ . LOOP CR
  GS-PLAYER-ERROR @ PR-CLEANUP-ERROR @ OR GS-PLAYER-SECONDARY-ERROR @ OR 0=
  GS-PLAYER-REASON @ GS-PLAYER-BUDGET = GS-PLAYER-REASON @ GS-PLAYER-CLOSED = OR AND IF
-  PR-SAVE-PRAM
+  @@SAVEPRAM@@
   GS-PLAYER-CAPTURE
  THEN ;
 '@
 $fixture=$fixture.Replace('@@WORK@@',$relative).Replace('@@SLICE@@',[string]$SliceSize).
  Replace('@@WAIT@@',[string]$WaitMilliseconds).Replace('@@SLICES@@',[string]$MaxSlices).
- Replace('@@WINDOW@@',$windowLiteral)
+ Replace('@@WINDOW@@',$windowLiteral).
+ Replace('@@F35MOUNT@@',$(if($Floppy35Image){'PR-F35-MOUNT'}else{''})).
+ Replace('@@F35SAVE@@',$(if($Floppy35Image){"['] PR-F35-SAVE CATCH PR-F35-SAVE-ERROR !"}else{''})).
+ Replace('@@SAVEPRAM@@',$(if($Floppy35Image){"['] PR-SAVE-PRAM CATCH ?DUP IF DUP PR-CLEANUP-ERROR ! RD-ERROR ! 1 RD-REASON ! THEN"}else{'PR-SAVE-PRAM'}))
 [IO.File]::WriteAllText((Join-Path $work 'player-run.fs'),$fixture)
 $includes=@('INCLUDE '+$relative+'/src/apple2gs.fs ALSO GS DEFINITIONS DECIMAL',
  'INCLUDE '+$relative+'/src/mcu.fs', 'INCLUDE '+$relative+'/diagnostic.fs',
- 'INCLUDE '+$relative+'/src/player.fs','INCLUDE '+$relative+'/src/player-native.fs',
- 'INCLUDE '+$relative+'/player-run.fs')
+ 'INCLUDE '+$relative+'/src/player.fs','INCLUDE '+$relative+'/src/player-native.fs')+
+ $floppyIncludes+@('INCLUDE '+$relative+'/player-run.fs')
 $compile=Join-Path $work 'compile.fs'
 [IO.File]::WriteAllText($compile,($includes-join[Environment]::NewLine)+
  [Environment]::NewLine+': PR-COMPILE DEPTH IF -4870 THROW THEN ." PLAYER-COMPILE-PASS" CR ; PR-COMPILE BYE')
 $compileInfo=[Diagnostics.ProcessStartInfo]::new()
 $compileInfo.FileName=$exe;$compileInfo.WorkingDirectory=$root;$compileInfo.UseShellExecute=$false
 $compileInfo.CreateNoWindow=$true;$compileInfo.RedirectStandardOutput=$true;$compileInfo.RedirectStandardError=$true
-$compileInfo.ArgumentList.Add('-m128M');$compileInfo.ArgumentList.Add($compile)
+$heapArgument=if($Floppy35Image){'-m256M'}else{'-m128M'}
+$compileInfo.ArgumentList.Add($heapArgument);$compileInfo.ArgumentList.Add($compile)
 $compiler=[Diagnostics.Process]::new();$compiler.StartInfo=$compileInfo
 try {
  [void]$compiler.Start();$out=$compiler.StandardOutput.ReadToEndAsync();$err=$compiler.StandardError.ReadToEndAsync()
@@ -158,10 +200,16 @@ function Replace-PlayerOnce([string]$text,[string]$old,[string]$new){
 $extra='INCLUDE tests/rom/diagnostic.fs'+[Environment]::NewLine+
  'INCLUDE '+$relative+'/src/player.fs'+[Environment]::NewLine+
  'INCLUDE '+$relative+'/src/player-native.fs'+[Environment]::NewLine+
+ $(if($floppyIncludes.Count){($floppyIncludes-join[Environment]::NewLine)+[Environment]::NewLine}else{''})+
  'INCLUDE '+$relative+'/player-run.fs'
 $runner=Replace-PlayerOnce $runner 'INCLUDE tests/rom/diagnostic.fs' $extra
 $runner=Replace-PlayerOnce $runner 'GS-MCU-MACHINE-POWER-ON GS-GLU-ATTACH GS-MCU-SCHEDULER-START' 'GS-MCU-MACHINE-POWER-ON GS-GLU-ATTACH GS-ADB-BUS-ATTACH GS-INPUT-MOUSE-ATTACH GS-MCU-SCHEDULER-START'
 $runner=Replace-PlayerOnce $runner 'GS-MACHINE-IRQ-SYNC $MaxInstructions RD-RUN THEN' ('GS-MACHINE-IRQ-SYNC 0 RD-COUNT ! 0 RD-REASON ! THEN'+[Environment]::NewLine+'RD-ERROR @ 0= IF PR-EXECUTE THEN')
+if($Floppy35Image){
+ $runner=Replace-PlayerOnce $runner 'GS-RTC-SYNC GS-IWM-SYNC' ('GS-RTC-SYNC'+[Environment]::NewLine+'PR-F35-FINISH')
+ $runner=Replace-PlayerOnce $runner "ArgumentList.Add('-m128M')" "ArgumentList.Add('-m256M')"
+ $runner=Replace-PlayerOnce $runner "drives=0;sense=1;flux='no transitions'" "drives=1;sense=`$null;flux='explicit unit1 MFD51W 800K; detached after export'"
+}
 $waitMarker='if(-not $p.WaitForExit($TimeoutSeconds*1000)){$p.Kill($true);$p.WaitForExit();throw ''ROM diagnostic timed out.''}'
 $processRecord=@'
  [ordered]@{pid=$p.Id;executable=$p.StartInfo.FileName;work='@@WORK@@';program=$program;started=[DateTimeOffset]::Now.ToString('o')}|
@@ -170,6 +218,11 @@ $processRecord=@'
 '@
 $processRecord=$processRecord.Replace('@@WORK@@',$work.Replace("'","''"))
 $runner=Replace-PlayerOnce $runner $waitMarker ($processRecord+[Environment]::NewLine+$waitMarker)
+foreach($helperName in @('rtc-time.ps1','storage-media.ps1')){
+ $oldHelper='. (Join-Path $PSScriptRoot '+"'"+$helperName+"')"
+ $newHelper=". (Join-Path '"+$work.Replace("'","''")+"' '"+$helperName+"')"
+ $runner=Replace-PlayerOnce $runner $oldHelper $newHelper
+}
 $runner=$runner.Replace('$PSScriptRoot',("'"+$PSScriptRoot.Replace("'","''")+"'"))
 $runner=$runner.Replace("'build/rom-diagnostic'",("'"+$relative+"/diagnostic'"))
 $runner=$runner.Replace('INCLUDE src/','INCLUDE '+$relative+'/src/')
@@ -199,20 +252,29 @@ if(-not$RunWindow-and-not$Headless){
 $mutex=$null;$locked=$false;$stateSession=$null
 $persistenceEnabled=[bool]$StorageImage-and-not$NoPersistence
 $stateLoaded=$null;$statePublished=$null;$pramInputSource=$null;$pramInputHash=$null
+$floppyInput=$null;$floppyOutputs=$null;$floppyResult=$null
 try {
  if($RunWindow){
   $mutex=[Threading.Mutex]::new($false,'Local\Apple2gsGuiAcceptance')
   $locked=$mutex.WaitOne(0)
   if(-not$locked){throw 'Another native acceptance owns the UI gate.'}
  }
- $effectiveMedia=$StorageImage;$effectivePram=$Pram
+ $effectiveMedia=$StorageImage;$effectivePram=$Pram;$effectiveFloppy35=$Floppy35Image
  if($persistenceEnabled){
   if(-not$StateDirectory){$StateDirectory=Join-Path $root 'data/player-state'}
   elseif(-not[IO.Path]::IsPathRooted($StateDirectory)){$StateDirectory=Join-Path $root $StateDirectory}
-  $identity=Get-PlayerStateIdentity -RomPath $Rom -McuPath $McuRom -MediaPath $StorageImage -PramPath $Pram
+  $identityArguments=@{RomPath=$Rom;McuPath=$McuRom;MediaPath=$StorageImage;PramPath=$Pram}
+  if($Floppy35Image){$identityArguments.Floppy35Path=$Floppy35Image}
+  $identity=Get-PlayerStateIdentity @identityArguments
   $stateSession=Open-PlayerStateSession -StateDirectory $StateDirectory -Identity $identity
   $stateLoaded=$stateSession.Current
-  if($stateLoaded){$effectiveMedia=$stateLoaded.Media;$effectivePram=$stateLoaded.Pram}
+  if($stateLoaded){
+   $effectiveMedia=$stateLoaded.Media;$effectivePram=$stateLoaded.Pram
+   if($Floppy35Image){
+    if(-not$stateLoaded.Floppy35){throw 'Complete saved Floppy35 payload missing; previous generation retained.'}
+    $effectiveFloppy35=$stateLoaded.Floppy35
+   }
+  }
  }
  if($effectivePram){
   $pramInputSource=$effectivePram
@@ -222,6 +284,10 @@ try {
   if((Get-FileHash -LiteralPath $effectivePram).Hash-ne$pramInputHash){throw 'PRAM input copy changed.'}
   [ordered]@{source=$pramInputSource;copy=$effectivePram;sha256=$pramInputHash}|
    ConvertTo-Json|Set-Content -LiteralPath (Join-Path $work 'execution-inputs.json')
+ }
+ if($Floppy35Image){
+  $floppyInput=Copy-PlayerFloppy35Input -Source $effectiveFloppy35 -Work $work
+  $floppyOutputs=New-PlayerFloppy35Outputs -Work $work
  }
  Write-Host "PLAYER-WORK $work"
  $arguments=@{Sigma=$exe;Rom=$Rom;McuRom=$McuRom;Video=$true
@@ -239,6 +305,37 @@ try {
  if($values.Count-ne7-or$values[1]-ne0-or$values[2]-ne0-or$report.state.error-ne0-or$report.frame.error-ne0-or
   [long]$secondaryMatch.Groups[1].Value-ne0-or[long]$secondaryMatch.Groups[2].Value-ne0-or-not$report.fingerprintsMatch){
   throw 'Player execution or cleanup failed.'
+ }
+ if($Floppy35Image){
+  Assert-PlayerFloppy35Inputs $floppyInput
+  $floppyMatch=[regex]::Match($stdout,'(?m)^PLAYER-FLOPPY35 (-?\d+) (-?\d+) (-?\d+) (-?\d+) (-?\d+)\s*$')
+  if(-not$floppyMatch.Success-or[long]$floppyMatch.Groups[1].Value-eq0){throw 'Player Floppy35 mount/result missing; previous generation retained.'}
+  $floppyErrors=@(2..5|ForEach-Object{[long]$floppyMatch.Groups[$_].Value})
+  $rawOutputs=@(Get-ChildItem -LiteralPath $floppyOutputs.RawDirectory -File|Where-Object Length -gt 0|ForEach-Object{
+   $raw=[IO.File]::ReadAllBytes($_.FullName)
+   if($raw.Length-lt24-or[Text.Encoding]::ASCII.GetString($raw,0,8)-cne"GSFT1LE`0"){throw 'Player Floppy35 raw header is invalid.'}
+   $period=[BitConverter]::ToInt64($raw,8);$count=[BitConverter]::ToInt64($raw,16)
+   if($period-le0-or$period-ge4611686018427387904L-or$count-lt0-or$count-gt131072-or$raw.Length-ne24+$count*8){throw 'Player Floppy35 raw bounds are invalid.'}
+   $previous=-1L
+   for($i=0;$i-lt$count;$i++){
+    $offset=[BitConverter]::ToInt64($raw,24+$i*8)
+    if($offset-le$previous-or$offset-ge$period){throw 'Player Floppy35 raw offsets are invalid.'};$previous=$offset
+   }
+   [ordered]@{path=$_.FullName;period=$period;transitions=$count;sha256=(Get-FileHash -LiteralPath $_.FullName).Hash}
+  })
+  $floppyResult=[ordered]@{attachedDuringRun=$true;input=$floppyInput;export=$floppyOutputs.Image
+   saveError=$floppyErrors[0];quiesceError=$floppyErrors[1];rawError=$floppyErrors[2];endError=$floppyErrors[3]
+   rawTracks=$rawOutputs;timeoutPolicy='previous saved generation retained; forced termination cannot dump RAM overlays'}
+  $floppyFailed=@($floppyErrors|Where-Object {$_-ne0}).Count-gt0
+  if(-not$floppyFailed){
+   $floppyExport=Assert-PlayerFloppy35Image $floppyOutputs.Image
+   if($floppyExport.Length-ne$floppyInput.Length){throw 'Player Floppy35 complete export missing; previous generation retained.'}
+   $floppyResult.exportSha256=(Get-FileHash -LiteralPath $floppyOutputs.Image).Hash
+  }
+  $floppyResult|ConvertTo-Json -Depth 6|Set-Content -LiteralPath (Join-Path $work 'floppy35-result.json')
+  $report|Add-Member -NotePropertyName floppy35 -NotePropertyValue $floppyResult
+  $report|ConvertTo-Json -Depth 10|Set-Content -LiteralPath $summary.report
+  if($floppyFailed){throw "Player Floppy35 save or cleanup failed; previous generation retained. See $work"}
  }
  if(($before|ConvertTo-Json -Compress)-ne(@(Get-PlayerHashes)|ConvertTo-Json -Compress)-or
   ($privateBefore|ConvertTo-Json -Compress)-ne(@(Get-PlayerSnapshotHashes)|ConvertTo-Json -Compress)){
@@ -260,18 +357,20 @@ try {
    (Get-FileHash -LiteralPath $report.storage.export.Image).Hash-ne$report.storage.export.Sha256){
    throw 'Media base or export changed; previous generation retained.'
   }
-  $statePublished=Publish-PlayerState -Session $stateSession -Media $report.storage.export.Image -Pram $pramOutput
+  $publishArguments=@{Session=$stateSession;Media=$report.storage.export.Image;Pram=$pramOutput}
+  if($Floppy35Image){$publishArguments.Floppy35=$floppyOutputs.Image}
+  $statePublished=Publish-PlayerState @publishArguments
  }
  $result=[ordered]@{success=$true;mode=$(if($RunWindow){'native-window'}else{'headless'})
   reason=$values[0];error=$values[1];cleanupError=$values[2];steps=$values[3]
   secondaryError=[long]$secondaryMatch.Groups[1].Value;detachError=[long]$secondaryMatch.Groups[2].Value
   opportunities=$values[4];idles=$values[5];slices=$values[6];maxSlices=$MaxSlices;sliceSize=$SliceSize
-  fingerprintsMatch=$true;snapshotFingerprintsMatch=$true;report=$summary.report;work=$work
+  fingerprintsMatch=$true;snapshotFingerprintsMatch=$true;report=$summary.report;work=$work;floppy35=$floppyResult
   persistence=[ordered]@{enabled=$persistenceEnabled;directory=$(if($stateSession){$stateSession.Directory}else{$null})
    loadedGeneration=$(if($stateLoaded){$stateLoaded.Generation}else{$null})
    savedGeneration=$(if($statePublished){$statePublished.Generation}else{$null})
    saved=[bool]$statePublished;pramOutput=$(if(Test-Path -LiteralPath $pramOutput){$pramOutput}else{$null})}}
- $json=$result|ConvertTo-Json
+ $json=$result|ConvertTo-Json -Depth 10
  [IO.File]::WriteAllText((Join-Path $work 'result.json'),$json)
  $json
 } catch {

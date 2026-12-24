@@ -4,6 +4,8 @@
 
 ## 現在の状態
 
+レモンの選択1により3.5インチ3116を先行。drive/GCR/媒体/IWM実媒体の4試験が成功し、通常playerの`-Floppy35Image`と3payloadの自動保存/再開を追加した。headless2回の世代引継ぎ、100万stepsの実ROM実行に成功。3795のnative2回正常close受入は、説明と開始指示を受けてから行う。[PLAYER.md](PLAYER.md)参照。5.25固有の実媒体受入やOSファイル操作の成功へ読み替えない。
+
 3628は、レモンの選択1により合成媒体の実装を先行した。3778〜3781のIWM flux/write gate、循環トラック/COW保存、GCR codec、明示adapterが4試験464063検査と既存回帰に成功。通常起動のドライブ構成は維持。実媒体形式と機械的動作の受入は3782で、対象媒体pathの指定後に進める。[合成媒体の契約と証跡](SYNTHETIC_FLOPPY.md)を参照。
 
 2026-12-24：3745の実押下による実ROM/MCU/OS統合受入に成功した。File menuの開閉9画素検査、正常window close、CPU/storage error0、入力とcontroller指紋一致、base/export hash一致、専用process終了を確認。証跡は`build/gui-os-5e3824d402164d21865d5683a198c382/result.json`。3715・3666・3113を完了した。汎用player、ファイル作成/保存、総合等速性能の完了ではない。

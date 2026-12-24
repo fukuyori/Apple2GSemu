@@ -1,5 +1,7 @@
 # 最新の状況：2026-12-24
 
+15:48時点：レモンは3.5対応への選択1を承認。3783〜3786/3790でdrive/GCR/媒体/IWM接続と実媒体受入を完了し、各commitをpush/remote確認済み（最終b11e498）。IWM実媒体10897、drive276/GCR642306/media1675646と既存回帰が成功。3791〜3794では通常playerのoptional Floppy35Image、3payload同一世代schema2、backup/CRC/privatecopy/終了とraw退避を実装・headless検証した。従来schema1/keyは維持。保存A→再開A→保存Bと100万stepsの実ROMが全error0。根拠・証跡は[PLAYER.md](PLAYER.md)と[FLOPPY35.md](FLOPPY35.md)。次は3795の3.5付きnative2回受入で、説明と開始指示が必要。窓はこの追加試験では開いていない。通常data/player-stateも作っていない。3116は3795まで継続し、5.25固有3115/3628/3782は保留のまま。以下の15:14の選択待ちは経緯であり、判断済み。
+
 15:14、レモン指定の`disks/`を再帰・ZIP内header調査した。ZIP1175件中1173entryを読取り、5.25候補なし。主な画像はblocks1600（800KB）。2ZIPは破損し7-Zipでもerror。正常headerの800KB候補を使う3.5インチ3116への移行を推奨するが、5.25からの対象変更なので判断を求める。3782/3628/3115は完了にせず、別の5.25媒体を指定する選択肢も保持する。形式調査の限界・証跡は[MEDIA_DIRECTORY_3782.md](MEDIA_DIRECTORY_3782.md)。
 
 3628の合成媒体先行分3778〜3781を実装・検証した。optional IWM flux入力/write gate、循環timestamp trackとCOW/独自別保存、16-sector GCR codec、明示接続する合成adapter。4試験464063検査と既存回帰が成功し、入力指紋・専用process終了を確認。通常playerのドライブ構成は変更していない。根拠・MAMEとの差・各証跡は[SYNTHETIC_FLOPPY.md](SYNTHETIC_FLOPPY.md)。Git反映とremote確認の結果は各子タスクに記録する。親3628と3782は継続する。次はレモンに5.25インチ媒体のpathを指定してもらい、形式・機械モデル・別保存を実装して実媒体受入を行う。合成試験の成功を実ディスク読書きの成功へ読み替えない。

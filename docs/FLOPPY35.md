@@ -22,7 +22,7 @@ C031のbit6 clear書込みごとに`912*262*30` tick後のmotor-off猶予を設�
 
 `GS-F35A-RAW-EXPORT ( file track head -- )`でrawを独自GSFT1LE形式へ別保存できる。これはWOZ/NIBではない。normal gate終了後は、baseへ戻った書込みも含めて再保存が必要になる。保存後B→元A→再度Bを全containerで照合した。
 
-idleの`GS-F35A-DETACH`は全hookの所有権を照合し、保存前の変更があれば拒否する。`GS-F35A-DISCARD`は明示的に破棄を選ぶcaller専用。媒体handleはcallerが最後にFREEする。保存失敗時にrawを先に取り出してから破棄できる。通常playerへの明示接続と世代保存は、この基盤を使って別に組み込む。
+idleの`GS-F35A-DETACH`は全hookの所有権を照合し、保存前の変更があれば拒否する。`GS-F35A-DISCARD`は明示的に破棄を選ぶcaller専用。媒体handleはcallerが最後にFREEする。保存失敗時にrawを先に取り出してから破棄できる。通常playerは`-Floppy35Image`で明示接続し、3payloadを同一保存世代へ含める。[PLAYER.md](PLAYER.md)を参照。
 
 ## 実媒体受入
 

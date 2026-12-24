@@ -23,6 +23,28 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 
 `RunWindow`、`Headless`、`PrepareOnly`は併用しない。既定は準備のみ。媒体を使う場合はStorageImageとPramを両方指定する。ROM/MCUは既存の選定済み画像を照合する。媒体は新しい私有copyとRAM COWへ載せ、正常終了時に媒体とPRAMを同じ世代へ自動保存し、次回に引き継ぐ。元ZIP・PRAM・既存exportは上書きしない。既定保存先はGit除外済みの`data/player-state/`、変更は`-StateDirectory`、保存先を使わない診断は`-NoPersistence`。詳細は[PERSISTENCE.md](PERSISTENCE.md)。
 
+### 3.5インチ媒体の明示接続
+
+`-Floppy35Image`で標準800KBのProDOS順2MGまたは1画像入りZIPをunit1へ接続する。StorageImageとPramを併用し、既定のblock起動を維持する。3.5媒体だけからの起動を選ぶ引数ではない。指定しなければ従来の未接続構成と保存キーを使う。
+
+```powershell
+pwsh -NoProfile -File scripts/run-player.ps1 -Headless `
+  -StorageImage 'disks/System Software 6.0.1 Harddisk (1989)(Apple).zip' `
+  -Pram '<256byte PRAMのパス>' `
+  -Floppy35Image 'disks/Apple II GS [TOSEC]/Apple IIGS - Applications (TOSEC-v2011-03-25_CM)/Copy II Plus v9.1 (1989)(Central Point Software).zip' `
+  -StateDirectory build/my-player35-state -MaxSlices 2 -SliceSize 1000 -WaitMilliseconds 0
+```
+
+実行前に全source/helperを私有snapshotへ固定する。3.5媒体は全archive backupとCRC検査を行い、展開copyをread-onlyにする。実行時heapは既存Sigmaの`-m256M`（3.5無しは従来の128M）で、Sigmaは再buildしない。正常終了時はSmartPort転送をdrainし、3.5のgateを同期して閉じてから別保存する。3.5の不正sectorやclose/終了errorも保存世代の公開を止める。
+
+`src/player-floppy35.fs`はファイルの所有とclose、全dirty trackのraw退避、hook所有権付き切断を扱う。取得できたrawは私有workの`floppy35-raw/`に残す。VMを強制終了したtimeoutではRAM内overlayを取り出せないため、前の保存世代の保持までを保証する。正常な変更も、元への復元も、次の保存判定に含める。[媒体とIWMの契約](FLOPPY35.md)を参照。
+
+3791〜3794の検証は、媒体ライフサイクル586、新旧state helper102/51、従来保存統合21検査が成功。`build/player-persistence-native-da65c67820d64c51a1a0770cca3004c0/result.json`は**headless**の2回実行で、generation `a0f27d0878554a4ba473cb496e69bbed`の3payloadを2回目が読み、`90528443c2824bb5ba6265d6d8fb4886`へ保存した。原本/全backup/入力/私有snapshotを保持し、通常のdata保存先は使っていない。
+
+`build/player-b9e21dd5cab8481796411e0047f7eda8/result.json`では、3.5接続付き100万steps、主/secondary/cleanup/detachと3.5save/quiesce/raw/endのerror0、入力指紋一致を確認した。IWM access983、read shift278119bit、SmartPort read16/write0。OS上でファイルを変更する操作の証拠ではない。
+
+3795は`test-player-persistence-native.ps1 -RunWindow -Floppy35Image ...`で2窓を順に開き、各窓を利用者がtitle click・約5秒後closeして、正常終了と3payloadの再開を検証する。既定実行はprepare-only、`-Headless`は上記の短い2回実行。実画面試験は説明と開始指示を受けてから行う。
+
 通常RTCはPCローカル日時を起動時に一度取得し、以後は仮想tickで進む。`-RtcSeconds`は再現試験用の固定値。起動・進捗表示は診断用のホスト出力であり、ゲストへ文字を注入しない。
 
 `MaxSlices`は1〜1000000、`SliceSize`は1〜10000、`WaitMilliseconds`は0〜1000。slice間にだけ有限待機する。最終sliceや終了時に余分な待機をしない。外側processの期限は最大900秒。これらは処理量・待機時間の上限であり、等速性能の判定値ではない。
