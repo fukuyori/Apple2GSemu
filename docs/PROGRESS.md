@@ -12,7 +12,11 @@
 
 3108の主ループは3765〜3767で有限slice、WAI/event、close/input/paint接続、停止snapshotと私有snapshot runnerを実装。合成1195検査、選定媒体付き100万CPU steps、通常RTCの短い実ROM実行が成功した。0ecf692をpushしremote一致を確認。
 
-13:03に3768の実画面受入も成功した。開始記録から約0.262秒でwindowを観測、約5.927秒の最小化後に同じwindowへ復帰し、利用者のcloseで正常終了した。1812000 CPU steps、主/secondary/cleanup/detach error0、原本/入力/snapshot/base/exportの指紋一致、専用process終了を確認。[PLAYER.md](PLAYER.md)に起動方法と証跡を記載。3108はこの範囲で完了する。Monitor/BASIC操作3109、設定・媒体の継続保存3118、ファイル操作3119はそれぞれのタスクで扱う。以下の12月23日の「次」等は当時の履歴。
+13:03に3768の実画面受入も成功した。開始記録から約0.262秒でwindowを観測、約5.927秒の最小化後に同じwindowへ復帰し、利用者のcloseで正常終了した。1812000 CPU steps、主/secondary/cleanup/detach error0、原本/入力/snapshot/base/exportの指紋一致、専用process終了を確認。[PLAYER.md](PLAYER.md)に起動方法と証跡を記載。3108はこの範囲で完了した。Monitor/BASIC操作3109とファイル操作3119はそれぞれのタスクで扱う。
+
+3118はレモンの推奨案選択により自動保存・自動引継ぎを実装中。3769〜3771で世代store・排他・manifest検証・私有PRAM・正常終了時公開を接続し、store102検査・転送完了4207検査・実ROMのheadless再起動試験が成功した。[PERSISTENCE.md](PERSISTENCE.md)参照。次は3772でnative closeによる保存と次回引継ぎを受け入れる。実画面の操作説明後に開始指示を受ける。
+
+以下の12月23日の「次」等は当時の履歴。
 
 3743の実OS実押下modeはForthとPS接続を準備し、両modeのheadless定義/合成runner構文、選定資産指紋、helper/helpと独立reviewを通過した。実ROM/OSを起動する3715のactualは、起動待ちとtitle cueの操作説明後、レモンの開始指示を受けて実行する。
 

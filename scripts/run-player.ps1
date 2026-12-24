@@ -7,6 +7,8 @@ Run the bounded Apple IIgs player with an optional native window.
 The default compiles private source snapshots without starting the ROM or a window.
 Native mode displays from startup. Closing its window ends the run.
 Original ROM, PRAM and media remain read-only; exports use new private files.
+Media-backed runs save settings and media together after a normal exit and
+automatically load the last complete generation on the next matching run.
 .PARAMETER RunWindow
 Start a native window and deliver physical keyboard/mouse input through ADB.
 .PARAMETER Headless
@@ -28,11 +30,18 @@ Optional existing 256-byte PRAM used with StorageImage; never overwritten.
 .PARAMETER RtcSeconds
 Optional fixed local-1904 epoch seconds for repeatable diagnostics.
 Omit to use the PC local calendar once at startup, then advance in guest time.
+.PARAMETER StateDirectory
+Parent directory for private persistent sessions. Default data/player-state.
+Original media and seed PRAM identify a session; generations are retained.
+.PARAMETER NoPersistence
+Use the original inputs without reading or writing the persistent store.
+Private diagnostic exports are still produced.
 #>
 [CmdletBinding()]
 param([switch]$RunWindow,[switch]$Headless,[switch]$PrepareOnly,[string]$Sigma='',
  [string]$Rom='roms/ROM',[string]$McuRom='roms/341s0345.bin',
  [string]$StorageImage='',[string]$Pram='',
+ [string]$StateDirectory='',[switch]$NoPersistence,
  [Nullable[uint32]]$RtcSeconds=$null,
  [ValidateRange(1,1000000)][int]$MaxSlices=1000000,
  [ValidateRange(1,10000)][int]$SliceSize=1000,
@@ -42,6 +51,12 @@ $ErrorActionPreference='Stop'
 if(([int][bool]$RunWindow+[int][bool]$Headless+[int][bool]$PrepareOnly)-gt1){throw 'Choose only one execution mode.'}
 if([bool]$StorageImage-ne[bool]$Pram){throw 'Specify both StorageImage and Pram.'}
 $root=Split-Path -Parent $PSScriptRoot
+foreach($assetName in @('Rom','McuRom','StorageImage','Pram')){
+ $assetValue=Get-Variable -Name $assetName -ValueOnly
+ if($assetValue-and-not[IO.Path]::IsPathRooted($assetValue)){
+  Set-Variable -Name $assetName -Value (Join-Path $root $assetValue)
+ }
+}
 if(-not$Sigma){$Sigma=Join-Path $root 'build/sigma-release/bin/sigma.exe'}
 $exe=(Get-Command $Sigma -ErrorAction Stop).Source
 $relative='build/player-'+[guid]::NewGuid().ToString('N')
@@ -49,6 +64,7 @@ $work=Join-Path $root $relative
 [void][IO.Directory]::CreateDirectory((Join-Path $work 'src'))
 $source=@(Get-ChildItem (Join-Path $root 'src') -Recurse -File -Filter '*.fs')
 $files=@($source.FullName)+@($PSCommandPath,(Join-Path $PSScriptRoot 'trace-rom.ps1'),
+ (Join-Path $PSScriptRoot 'player-state.ps1'),
  (Join-Path $root 'tests/rom/diagnostic.fs'),$exe)
 foreach($asset in @($Rom,$McuRom,$StorageImage,$Pram)){
  if($asset){$files+=if([IO.Path]::IsPathRooted($asset)){$asset}else{Join-Path $root $asset}}
@@ -60,6 +76,9 @@ function Get-PlayerHashes {
 }
 $before=@(Get-PlayerHashes)
 $before|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $work 'inputs.json')
+$privateStateHelper=Join-Path $work 'player-state.ps1'
+[IO.File]::Copy((Join-Path $PSScriptRoot 'player-state.ps1'),$privateStateHelper)
+. $privateStateHelper
 foreach($file in $source){
  $part=[IO.Path]::GetRelativePath((Join-Path $root 'src'),$file.FullName)
  $destination=Join-Path (Join-Path $work 'src') $part
@@ -70,6 +89,11 @@ foreach($file in $source){
 $windowLiteral=if($RunWindow){'TRUE'}else{'FALSE'}
 $fixture=@'
 VARIABLE PR-CLEANUP-ERROR VARIABLE PR-OUTER-ERROR VARIABLE PR-DETACH-ERROR
+: PR-SAVE-PRAM { | file -- }
+ GS-PLAYER-DRAIN-STORAGE
+ GS-RTC-SYNC
+ S" @@WORK@@/pram-output.bin" W/O BIN CREATE-FILE THROW TO file
+ GS-RTC-PRAM 256 file WRITE-FILE THROW file CLOSE-FILE THROW ;
 : PR-READY
  S" @@WORK@@/window-ready" W/O BIN CREATE-FILE THROW CLOSE-FILE THROW ;
 : PR-CLEANUP { | error -- }
@@ -95,7 +119,12 @@ VARIABLE PR-CLEANUP-ERROR VARIABLE PR-OUTER-ERROR VARIABLE PR-DETACH-ERROR
  ." PLAYER-RESULT " GS-PLAYER-REASON @ . GS-PLAYER-ERROR @ . PR-CLEANUP-ERROR @ .
  GS-PLAYER-STEPS @ . GS-PLAYER-OPPORTUNITIES @ . GS-PLAYER-IDLES @ . GS-PLAYER-SLICES @ . CR
  ." PLAYER-SECONDARY " GS-PLAYER-SECONDARY-ERROR @ . PR-DETACH-ERROR @ . CR
- ." PLAYER-SNAPSHOT " 16 0 DO GS-PLAYER-SNAPSHOT I CELLS + @ . LOOP CR ;
+ ." PLAYER-SNAPSHOT " 16 0 DO GS-PLAYER-SNAPSHOT I CELLS + @ . LOOP CR
+ GS-PLAYER-ERROR @ PR-CLEANUP-ERROR @ OR GS-PLAYER-SECONDARY-ERROR @ OR 0=
+ GS-PLAYER-REASON @ GS-PLAYER-BUDGET = GS-PLAYER-REASON @ GS-PLAYER-CLOSED = OR AND IF
+  PR-SAVE-PRAM
+  GS-PLAYER-CAPTURE
+ THEN ;
 '@
 $fixture=$fixture.Replace('@@WORK@@',$relative).Replace('@@SLICE@@',[string]$SliceSize).
  Replace('@@WAIT@@',[string]$WaitMilliseconds).Replace('@@SLICES@@',[string]$MaxSlices).
@@ -167,18 +196,38 @@ if(-not$RunWindow-and-not$Headless){
  [ordered]@{mode='prepare-only';windowOpened=$false;fingerprintsMatch=$true;output=$compileOutput.Trim();work=$work}|ConvertTo-Json
  return
 }
-$mutex=$null;$locked=$false
+$mutex=$null;$locked=$false;$stateSession=$null
+$persistenceEnabled=[bool]$StorageImage-and-not$NoPersistence
+$stateLoaded=$null;$statePublished=$null;$pramInputSource=$null;$pramInputHash=$null
 try {
  if($RunWindow){
   $mutex=[Threading.Mutex]::new($false,'Local\Apple2gsGuiAcceptance')
   $locked=$mutex.WaitOne(0)
   if(-not$locked){throw 'Another native acceptance owns the UI gate.'}
  }
+ $effectiveMedia=$StorageImage;$effectivePram=$Pram
+ if($persistenceEnabled){
+  if(-not$StateDirectory){$StateDirectory=Join-Path $root 'data/player-state'}
+  elseif(-not[IO.Path]::IsPathRooted($StateDirectory)){$StateDirectory=Join-Path $root $StateDirectory}
+  $identity=Get-PlayerStateIdentity -RomPath $Rom -McuPath $McuRom -MediaPath $StorageImage -PramPath $Pram
+  $stateSession=Open-PlayerStateSession -StateDirectory $StateDirectory -Identity $identity
+  $stateLoaded=$stateSession.Current
+  if($stateLoaded){$effectiveMedia=$stateLoaded.Media;$effectivePram=$stateLoaded.Pram}
+ }
+ if($effectivePram){
+  $pramInputSource=$effectivePram
+  $pramInputHash=(Get-FileHash -LiteralPath $pramInputSource).Hash
+  $effectivePram=Join-Path $work 'pram-input.bin'
+  [IO.File]::Copy($pramInputSource,$effectivePram)
+  if((Get-FileHash -LiteralPath $effectivePram).Hash-ne$pramInputHash){throw 'PRAM input copy changed.'}
+  [ordered]@{source=$pramInputSource;copy=$effectivePram;sha256=$pramInputHash}|
+   ConvertTo-Json|Set-Content -LiteralPath (Join-Path $work 'execution-inputs.json')
+ }
  Write-Host "PLAYER-WORK $work"
  $arguments=@{Sigma=$exe;Rom=$Rom;McuRom=$McuRom;Video=$true
   MaxInstructions=1;TimeoutSeconds=$TimeoutSeconds;TraceEntries=32;CaptureFrame=$true}
  if($null-ne$RtcSeconds){$arguments.RtcSeconds=$RtcSeconds}
- if($StorageImage){$arguments.StorageImage=$StorageImage;$arguments.Pram=$Pram;$arguments.ExportStorage=$true}
+ if($StorageImage){$arguments.StorageImage=$effectiveMedia;$arguments.Pram=$effectivePram;$arguments.ExportStorage=$true}
  $summary=(& $privateRunner @arguments|Out-String)|ConvertFrom-Json
  $report=Get-Content -LiteralPath $summary.report -Raw|ConvertFrom-Json
  $stdout=[IO.File]::ReadAllText($report.log)
@@ -187,18 +236,41 @@ try {
  $values=@($resultMatch.Groups[1].Value.Trim()-split'\s+'|ForEach-Object{[long]$_})
  $secondaryMatch=[regex]::Match($stdout,'(?m)^PLAYER-SECONDARY (-?\d+) (-?\d+)\s*$')
  if(-not$secondaryMatch.Success){throw 'Player secondary error diagnostics missing.'}
- if($values.Count-ne7-or$values[1]-ne0-or$values[2]-ne0-or$report.state.error-ne0-or$report.frame.error-ne0-or-not$report.fingerprintsMatch){
+ if($values.Count-ne7-or$values[1]-ne0-or$values[2]-ne0-or$report.state.error-ne0-or$report.frame.error-ne0-or
+  [long]$secondaryMatch.Groups[1].Value-ne0-or[long]$secondaryMatch.Groups[2].Value-ne0-or-not$report.fingerprintsMatch){
   throw 'Player execution or cleanup failed.'
  }
  if(($before|ConvertTo-Json -Compress)-ne(@(Get-PlayerHashes)|ConvertTo-Json -Compress)-or
   ($privateBefore|ConvertTo-Json -Compress)-ne(@(Get-PlayerSnapshotHashes)|ConvertTo-Json -Compress)){
   throw 'Player source or private snapshot changed.'
  }
+ if($pramInputSource-and((Get-FileHash -LiteralPath $pramInputSource).Hash-ne$pramInputHash-or
+  (Get-FileHash -LiteralPath $effectivePram).Hash-ne$pramInputHash)){
+  throw 'Selected PRAM input changed; previous generation retained.'
+ }
+ $pramOutput=Join-Path $work 'pram-output.bin'
+ if($stateSession-and$values[0]-in@(0,1)){
+  if($report.storage.state.error-ne0-or($report.storage.state.status-band128)){
+   throw 'Media controller has an incomplete or failed command; previous generation retained.'
+  }
+  if(-not(Test-Path -LiteralPath $pramOutput)-or(Get-Item -LiteralPath $pramOutput).Length-ne256){
+   throw 'Complete PRAM output missing; previous generation retained.'
+  }
+  if((Get-FileHash -LiteralPath $report.storage.media.Image).Hash-ne$report.storage.media.ImageSha256-or
+   (Get-FileHash -LiteralPath $report.storage.export.Image).Hash-ne$report.storage.export.Sha256){
+   throw 'Media base or export changed; previous generation retained.'
+  }
+  $statePublished=Publish-PlayerState -Session $stateSession -Media $report.storage.export.Image -Pram $pramOutput
+ }
  $result=[ordered]@{success=$true;mode=$(if($RunWindow){'native-window'}else{'headless'})
   reason=$values[0];error=$values[1];cleanupError=$values[2];steps=$values[3]
   secondaryError=[long]$secondaryMatch.Groups[1].Value;detachError=[long]$secondaryMatch.Groups[2].Value
   opportunities=$values[4];idles=$values[5];slices=$values[6];maxSlices=$MaxSlices;sliceSize=$SliceSize
-  fingerprintsMatch=$true;snapshotFingerprintsMatch=$true;report=$summary.report;work=$work}
+  fingerprintsMatch=$true;snapshotFingerprintsMatch=$true;report=$summary.report;work=$work
+  persistence=[ordered]@{enabled=$persistenceEnabled;directory=$(if($stateSession){$stateSession.Directory}else{$null})
+   loadedGeneration=$(if($stateLoaded){$stateLoaded.Generation}else{$null})
+   savedGeneration=$(if($statePublished){$statePublished.Generation}else{$null})
+   saved=[bool]$statePublished;pramOutput=$(if(Test-Path -LiteralPath $pramOutput){$pramOutput}else{$null})}}
  $json=$result|ConvertTo-Json
  [IO.File]::WriteAllText((Join-Path $work 'result.json'),$json)
  $json
@@ -207,6 +279,9 @@ try {
   Set-Content -LiteralPath (Join-Path $work 'failure.json')
  throw
 } finally {
- if($locked){$mutex.ReleaseMutex()}
- if($mutex){$mutex.Dispose()}
+ try {if($stateSession){Close-PlayerStateSession -Session $stateSession}}
+ finally {
+  if($locked){$mutex.ReleaseMutex()}
+  if($mutex){$mutex.Dispose()}
+ }
 }

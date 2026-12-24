@@ -21,7 +21,7 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
   -TimeoutSeconds 120
 ```
 
-`RunWindow`、`Headless`、`PrepareOnly`は併用しない。既定は準備のみ。媒体を使う場合はStorageImageとPramを両方指定する。ROM/MCUは既存の選定済み画像を照合する。媒体は新しい私有copyとRAM COWへ載せ、終了時に新規exportへ保存する。元ZIP・PRAM・既存exportは上書きしない。PRAMの継続保存は3118の対象。
+`RunWindow`、`Headless`、`PrepareOnly`は併用しない。既定は準備のみ。媒体を使う場合はStorageImageとPramを両方指定する。ROM/MCUは既存の選定済み画像を照合する。媒体は新しい私有copyとRAM COWへ載せ、正常終了時に媒体とPRAMを同じ世代へ自動保存し、次回に引き継ぐ。元ZIP・PRAM・既存exportは上書きしない。既定保存先はGit除外済みの`data/player-state/`、変更は`-StateDirectory`、保存先を使わない診断は`-NoPersistence`。詳細は[PERSISTENCE.md](PERSISTENCE.md)。
 
 通常RTCはPCローカル日時を起動時に一度取得し、以後は仮想tickで進む。`-RtcSeconds`は再現試験用の固定値。起動・進捗表示は診断用のホスト出力であり、ゲストへ文字を注入しない。
 
@@ -52,6 +52,8 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 理由は0=有限予算終了、1=close/停止要求、2=CPU STP、3=例外。terminal状態で再度RUN/SLICEを呼んでも処理は再開せず、同じ理由を返す。再開は明示RESETから行う。実行callbackからの再入は-4870。通常状態でCPUが進まない場合は-4871。
 
 WAIは停止理由にせず、IRQ/NMI/ABORTが来るまで1回の内部clockを進める。masked IRQによるWAI解除はopcode実行と数えない。reset保持・解除もCPU step数へ加算せず、機会数へ別集計する。resetとSTPが重なった場合は、pending resetを先に処理する。[本体reset契約](HOST_RESET_DESIGN.md)も適用する。
+
+保存前の`GS-PLAYER-DRAIN-STORAGE ( -- )`はCPU命令を再開せず仮想時計とeventを進め、受付済み転送の完了を最大64内部clock機会で待つ。完了しない場合やstorage errorは-4890にする。PLAYERのstep/機会counterも増やさない。CPU STPやerror終了では正常世代を更新しない。
 
 INPUT-XT/PRESENT-XTは`( -- )`、CLOSE-XTは`( -- requested? )`、WAIT-XTは`( ms -- )`、BOUNDARY-XTは`( -- runnable? )`。inputはslice冒頭、presentは末尾。callbackは主VM上で実行する。主errorと追加の描画error、native終了error、observer解除errorを別に記録する。
 
