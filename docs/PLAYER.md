@@ -1,0 +1,73 @@
+# 有限区間で動かす主ループ
+
+2026-12-24、3108、3765〜3768。CPU実行の間に入力・描画・終了要求を処理する。coreは`src/player.fs`、native接続は`src/player-native.fs`、実行は`scripts/run-player.ps1`。ロードや既定実行だけではROMもwindowも起動しない。
+
+## 実行
+
+PowerShellでrepo rootから実行する。Sigmaは既存の専用binaryを使用する。
+
+```powershell
+# 私有snapshotの定義compileと合成PowerShell構文を検査する。
+pwsh -NoProfile -File scripts/run-player.ps1 -PrepareOnly
+
+# 実ROMを短い有限区間だけ動かす。window無し。
+pwsh -NoProfile -File scripts/run-player.ps1 -Headless `
+  -MaxSlices 10 -SliceSize 1000 -WaitMilliseconds 0 -TimeoutSeconds 30
+
+# 起動直後から窓を表示する。窓を閉じると終了する。
+pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
+  -StorageImage 'disks/System Software 6.0.1 Harddisk (1989)(Apple).zip' `
+  -Pram 'build/pram-probe-3635/PRAM-ROM01-tool-verified-20261223.bin' `
+  -TimeoutSeconds 120
+```
+
+`RunWindow`、`Headless`、`PrepareOnly`は併用しない。既定は準備のみ。媒体を使う場合はStorageImageとPramを両方指定する。ROM/MCUは既存の選定済み画像を照合する。媒体は新しい私有copyとRAM COWへ載せ、終了時に新規exportへ保存する。元ZIP・PRAM・既存exportは上書きしない。PRAMの継続保存は3118の対象。
+
+通常RTCはPCローカル日時を起動時に一度取得し、以後は仮想tickで進む。`-RtcSeconds`は再現試験用の固定値。起動・進捗表示は診断用のホスト出力であり、ゲストへ文字を注入しない。
+
+`MaxSlices`は1〜1000000、`SliceSize`は1〜10000、`WaitMilliseconds`は0〜1000。slice間にだけ有限待機する。最終sliceや終了時に余分な待機をしない。外側processの期限は最大900秒。これらは処理量・待機時間の上限であり、等速性能の判定値ではない。
+
+## 起動・表示・入力
+
+機体・MCU・RTC・任意媒体・videoを設定し、CPU reset後すぐにnative windowを表示する。旧GUI試験の固定30M命令の事前実行は行わない。表示開始までの待機とOS起動完了は別の観測として扱う。
+
+入力は既存のKEY-EVENT/host poll→FIFO→仮想ADB→実MCU→OSの経路を使う。背圧時には入力を捨てず、CPU区間へ戻って次sliceで再試行する。左右GUIはCommand、左右AltはOption。guest向けのキーを終了用に横取りせず、窓のclose要求で終了する。
+
+画像はguest frame番号が変化したときに提出し、前回提出bufferの再利用前にだけ有限paint待機する。最小化中は画像提出を省き、CPU・入力・close監視を継続する。待機中に最小化/closeへ変わってtimeoutした場合も、pending bufferを保持して次sliceへ返す。通常表示中のtimeoutはerrorとして記録する。最小化は終了扱いにしない。既存のSigma singleton windowがある場合は開始を拒否する。PID/handle所有を公開Forth APIで取得したという意味ではなく、専用processと既存window/READYの拒否による所有範囲である。
+
+## core API
+
+`src/apple2gs.fs`、`src/mcu.fs`の後、GS vocabularyで`src/player.fs`を明示includeする。native接続も一度だけ明示includeする。core loaderには自動追加しない。
+
+| API | 契約 |
+| --- | --- |
+| `GS-PLAYER-RESET ( -- )` | runtimeのcounter・終了理由・errorを初期化。RAM・時計・MCU・媒体・hookを初期化しない |
+| `GS-PLAYER-ATTACH / DETACH` | access classifierへ観測hookを接続/解除し、以前のclassifierへ委譲する。解除時のchain違反は-4870 |
+| `GS-PLAYER-SLICE ( opportunities -- reason )` | 最大10000機会の有限処理。入力、CPU/WAI/reset、描画、close確認 |
+| `GS-PLAYER-RUN ( slices -- reason )` | 最大1000000slice。SLICE-SIZE/WAIT-MSを副作用前に検査 |
+| `GS-PLAYER-STOP! ( -- )` | 終了要求。次のslice境界で処理する |
+| `GS-PLAYER-CAPTURE ( -- )` | CPU・I/O試行・IRQ・時刻を16cell snapshotへ記録 |
+| `GS-PLAYER-NATIVE-START / END` | 所有windowを開閉し、既存入力/表示hookをbind/復元する |
+
+理由は0=有限予算終了、1=close/停止要求、2=CPU STP、3=例外。terminal状態で再度RUN/SLICEを呼んでも処理は再開せず、同じ理由を返す。再開は明示RESETから行う。実行callbackからの再入は-4870。通常状態でCPUが進まない場合は-4871。
+
+WAIは停止理由にせず、IRQ/NMI/ABORTが来るまで1回の内部clockを進める。masked IRQによるWAI解除はopcode実行と数えない。reset保持・解除もCPU step数へ加算せず、機会数へ別集計する。resetとSTPが重なった場合は、pending resetを先に処理する。[本体reset契約](HOST_RESET_DESIGN.md)も適用する。
+
+INPUT-XT/PRESENT-XTは`( -- )`、CLOSE-XTは`( -- requested? )`、WAIT-XTは`( ms -- )`、BOUNDARY-XTは`( -- runnable? )`。inputはslice冒頭、presentは末尾。callbackは主VM上で実行する。主errorと追加の描画error、native終了error、observer解除errorを別に記録する。
+
+## 診断と保全
+
+私有workは`build/player-<id>/`。元sourceと私有snapshotの前後指紋、controller-process.json、result/failure、diagnostic/report.json、stdout、frame、PLAYER-SNAPSHOTを保持する。中断時は記録PID・実行ファイル・生成program引数を照合して専用子だけを終了する。native試験の排他名は`Local\Apple2gsGuiAcceptance`。
+
+snapshotの順序はcurrent24bitPC、命令開始PC、opcode、最後のaccess試行address、writing、IRQ、NMI、ABORT、cycles、ticks、next-event、WAI、STP、reason、error、opportunities。停止時のI/O診断にはATTACHしたclassifier observerを使い、device readによるackを発生させない。
+
+## 検証
+
+- 合成1195検査：`build/player-e18dc3b267f04a419329cb59bd00a1a4/result.json`。WAIのmasked/unmasked IRQ・NMI、STP、reset優先、close、例外snapshot、hook例外、主error保持、数値境界、chain、RAM/PRAM/COW保持、再入拒否が成功。
+- 選定媒体付き1000000 CPU steps：`build/player-fe410afeef0347cdab774c681fa7274a/result.json`。主error/secondary/cleanup/detachは0、元入力・snapshot指紋一致。この試験のRTCは固定3880865506。
+- 通常RTCの10000 CPU steps：`build/player-37830d1b2c5a4df7b306c1d5f21369a9/result.json`。同じerror/指紋条件で成功。
+- 実画面の起動直後表示・最小化復帰・close受入は3768で行う。操作と所要時間の説明後、レモンの開始指示を受けて実行する。上記headless結果で代用しない。
+
+```powershell
+pwsh -NoProfile -File scripts/test-player.ps1
+```

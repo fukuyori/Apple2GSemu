@@ -8,7 +8,9 @@
 
 画面表示前の待機は、固定30M命令を実行する試験手順による。OS起動完了を検出する方式ではなく、この待ち時間をOS自体の起動時間と表さない。
 
-3600（MCUからのhost reset）はレモンの進行指示を受けて限定互換モデルを実装した。合成136866検査、実resetSys25検査、診断器104検査とMMU/機体/MCU/storage回帰が成功。RAM/PRAM/COWとdevice chainを保持し、reset保持中もeventを進める。採用集合とreset sequence中の再assertの扱いは[接続設計](HOST_RESET_DESIGN.md)を参照。次は3108の主ループ。以下の12月23日の「次」等は当時の履歴。
+3600（MCUからのhost reset）はレモンの進行指示を受けて限定互換モデルを実装した。合成136866検査、実resetSys25検査、診断器104検査とMMU/機体/MCU/storage回帰が成功。RAM/PRAM/COWとdevice chainを保持し、reset保持中もeventを進める。採用集合とreset sequence中の再assertの扱いは[接続設計](HOST_RESET_DESIGN.md)を参照。6896042をpushしremote一致を確認、3600と3106を完了した。
+
+3108の主ループは3765〜3767で有限slice、WAI/event、close/input/paint接続、停止snapshotと私有snapshot runnerを実装。合成1195検査、選定媒体付き100万CPU steps、通常RTCの短い実ROM実行が成功した。[PLAYER.md](PLAYER.md)に起動方法と証跡を記載。次は3768の実画面受入で、操作説明後のレモンの開始指示を受けて行う。3108はこの受入を含むため継続中。以下の12月23日の「次」等は当時の履歴。
 
 3743の実OS実押下modeはForthとPS接続を準備し、両modeのheadless定義/合成runner構文、選定資産指紋、helper/helpと独立reviewを通過した。実ROM/OSを起動する3715のactualは、起動待ちとtitle cueの操作説明後、レモンの開始指示を受けて実行する。
 

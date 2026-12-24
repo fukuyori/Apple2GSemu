@@ -4,7 +4,9 @@
 
 **待機時間の説明を訂正**：fixtureはOS起動完了を検出するのではなく、画面なしで固定30M命令を実行してから窓を開く。今回のSigma起動からview.bin保存までは約6分23秒。OS自体の起動時間・最早desktop到達時点・総合等速性能を測定した結果ではない。
 
-3600「MCU P2 host resetとboard全体resetの接続」は、レモンの進行指示を受けて限定互換モデルを実装した。合成136866検査と通常GLU経由の実resetSys25検査、診断器104検査、MMU/機体/MCU/storage回帰が成功。採用集合・証跡・reset sequence中の再assertの扱いは[HOST_RESET_DESIGN.md](HOST_RESET_DESIGN.md)を参照。次は主ループ3108。ファイル操作3119は後続。
+3600「MCU P2 host resetとboard全体resetの接続」は、レモンの進行指示を受けて限定互換モデルを実装した。合成136866検査と通常GLU経由の実resetSys25検査、診断器104検査、MMU/機体/MCU/storage回帰が成功。6896042をpushしremote一致を確認、3600と3106を完了した。採用集合・証跡・reset sequence中の再assertの扱いは[HOST_RESET_DESIGN.md](HOST_RESET_DESIGN.md)を参照。
+
+主ループ3108は3765〜3767でcore/native接続/私有runnerを実装し、合成1195検査・選定媒体付き100万steps・通常RTCの短い実ROM実行が成功した。固定30Mの事前実行はなく、native起動時に最初のSHOWを行う。最小化中はpaint提出を省き、CPU/input/close監視を続ける。[PLAYER.md](PLAYER.md)参照。次の3768は起動直後表示・最小化復帰・終了の実画面受入。手順・時間・中断方法を説明し、レモンの開始指示後に行う。3108はこの受入の結果を記録してから完了する。ファイル操作3119は後続。
 
 以下の12月23日の開始指示待ち・Git状態は、その時点の履歴。現在のタスクとGitを再読すること。3600のGit反映結果はtqueに記録する。
 
