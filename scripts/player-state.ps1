@@ -49,9 +49,24 @@ function Get-PlayerStateFingerprint([string]$Path) {
     return [pscustomobject]@{Path=$full;Length=$length;Sha256=$hash}
 }
 
+function Get-PlayerStateSourceNames($Sources) {
+    $names=@('Rom','McuRom','Media','Pram')
+    $floppy=$Sources.PSObject.Properties['Floppy35']
+    if($null-ne$floppy){
+        if($null-eq$floppy.Value){throw 'Invalid optional floppy identity source.'}
+        $names+='Floppy35'
+    }
+    return $names
+}
+
+function Get-PlayerStateSchemaVersion($Identity) {
+    if($null-ne$Identity.Sources.PSObject.Properties['Floppy35']){return 2}
+    return 1
+}
+
 function Get-PlayerStateIdentityKey($Sources) {
     $canonical=[ordered]@{}
-    foreach($name in @('Rom','McuRom','Media','Pram')){
+    foreach($name in (Get-PlayerStateSourceNames $Sources)){
         $property=$Sources.PSObject.Properties[$name]
         if($null-eq$property-or$null-eq$property.Value){throw 'Incomplete player state identity sources.'}
         $record=$property.Value
@@ -69,7 +84,8 @@ function Get-PlayerStateIdentityKey($Sources) {
 function Get-PlayerStateIdentity {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$RomPath,[Parameter(Mandatory)][string]$McuPath,
-          [Parameter(Mandatory)][string]$MediaPath,[Parameter(Mandatory)][string]$PramPath)
+          [Parameter(Mandatory)][string]$MediaPath,[Parameter(Mandatory)][string]$PramPath,
+          [string]$Floppy35Path='')
     $sources=[pscustomobject][ordered]@{
         Rom=(Get-PlayerStateFingerprint $RomPath)
         McuRom=(Get-PlayerStateFingerprint $McuPath)
@@ -77,6 +93,9 @@ function Get-PlayerStateIdentity {
         Pram=(Get-PlayerStateFingerprint $PramPath)
     }
     if($sources.Pram.Length-ne256){throw 'Player PRAM must be exactly 256 bytes.'}
+    if($Floppy35Path){
+        $sources|Add-Member -NotePropertyName Floppy35 -NotePropertyValue (Get-PlayerStateFingerprint $Floppy35Path)
+    }
     return [pscustomobject]@{Key=(Get-PlayerStateIdentityKey $sources);Sources=$sources}
 }
 
@@ -113,9 +132,9 @@ function Read-PlayerStateJson([string]$Path) {
         Hash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))}
 }
 
-function Assert-PlayerStateSchema($Value) {
+function Assert-PlayerStateSchema($Value,[int]$ExpectedVersion=1) {
     if($null-eq$Value-or-not($Value.SchemaVersion-is[int]-or$Value.SchemaVersion-is[long])-or
-       $Value.SchemaVersion-ne1){throw 'Unsupported player state schema.'}
+       $Value.SchemaVersion-ne$ExpectedVersion){throw 'Unsupported player state schema.'}
 }
 
 function Assert-PlayerStateMedia([string]$Path) {
@@ -131,6 +150,40 @@ function Assert-PlayerStateMedia([string]$Path) {
     return $fingerprint
 }
 
+function Assert-PlayerStateFloppy35([string]$Path) {
+    $fingerprint=Get-PlayerStateFingerprint $Path
+    if($fingerprint.Length-lt819264-or$fingerprint.Length-gt64MB){throw 'Player floppy35 must contain a complete 800KB 2IMG image.'}
+    $header=[byte[]]::new(64)
+    $stream=[IO.File]::Open($fingerprint.Path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+    try {
+        $read=0
+        while($read-lt64){
+            $got=$stream.Read($header,$read,64-$read)
+            if($got-eq0){throw 'Player floppy35 header is truncated.'}
+            $read+=$got
+        }
+    } finally {$stream.Dispose()}
+    if([Text.Encoding]::ASCII.GetString($header,0,4)-cne'2IMG'-or
+       [BitConverter]::ToUInt16($header,8)-ne64-or[BitConverter]::ToUInt16($header,10)-gt1-or
+       [BitConverter]::ToUInt32($header,12)-ne1-or[BitConverter]::ToUInt32($header,20)-ne1600-or
+       [BitConverter]::ToUInt32($header,28)-ne819200){throw 'Player floppy35 requires standard 800KB ProDOS-order 2IMG.'}
+    [long]$dataOffset=[BitConverter]::ToUInt32($header,24)
+    if($dataOffset-lt64-or$dataOffset+819200-gt$fingerprint.Length){throw 'Player floppy35 data range is invalid.'}
+    $ranges=[Collections.Generic.List[object]]::new()
+    $ranges.Add([pscustomobject]@{Offset=$dataOffset;Length=819200L})
+    foreach($field in @(32,40)){
+        [long]$offset=[BitConverter]::ToUInt32($header,$field)
+        [long]$length=[BitConverter]::ToUInt32($header,$field+4)
+        if($length-eq0){if($offset-ne0){throw 'Player floppy35 empty metadata has a nonzero offset.'};continue}
+        if($offset-lt64-or$offset+$length-gt$fingerprint.Length){throw 'Player floppy35 metadata is out of range.'}
+        foreach($range in $ranges){
+            if($offset-lt$range.Offset+$range.Length-and$range.Offset-lt$offset+$length){throw 'Player floppy35 metadata overlaps a payload.'}
+        }
+        $ranges.Add([pscustomobject]@{Offset=$offset;Length=$length})
+    }
+    return $fingerprint
+}
+
 function Read-PlayerStateGeneration($Session,[string]$Generation,[string]$ManifestHash) {
     if($Generation-cnotmatch'^generation-[a-f0-9]{32}$'-or$ManifestHash-cnotmatch'^[a-fA-F0-9]{64}$'){
         throw 'Invalid player state generation or manifest hash.'
@@ -141,7 +194,8 @@ function Read-PlayerStateGeneration($Session,[string]$Generation,[string]$Manife
     $json=Read-PlayerStateJson $manifestPath
     if($json.Hash-cne$ManifestHash.ToUpperInvariant()){throw 'Player state manifest hash mismatch.'}
     $manifest=$json.Value
-    Assert-PlayerStateSchema $manifest
+    $schema=Get-PlayerStateSchemaVersion $Session.Identity
+    Assert-PlayerStateSchema $manifest $schema
     if($manifest.IdentityKey-cne$Session.Identity.Key.ToUpperInvariant()-or$manifest.Generation-cne$Generation-or
        (Get-PlayerStateIdentityKey $manifest.Sources)-cne$Session.Identity.Key.ToUpperInvariant()){
         throw 'Player state manifest identity or generation mismatch.'
@@ -159,9 +213,29 @@ function Read-PlayerStateGeneration($Session,[string]$Generation,[string]$Manife
        $pram.Length-ne256-or$pram.Sha256-cne$manifest.Pram.Sha256.ToUpperInvariant()){
         throw 'Player state payload size or hash mismatch.'
     }
-    return [pscustomobject]@{Generation=$Generation;PreviousGeneration=$null;Directory=$directory
+    $floppyProperty=$manifest.PSObject.Properties['Floppy35']
+    if(($schema-eq2)-ne($null-ne$floppyProperty)){throw 'Player state manifest optional floppy payload differs from its identity.'}
+    $floppy=$null;$floppyPath=$null
+    if($schema-eq2){
+        $metadata=$floppyProperty.Value
+        if($null-eq$metadata-or$metadata.FileName-cne'floppy35.2mg'-or
+           $metadata.Sha256-cnotmatch'^[a-fA-F0-9]{64}$'){
+            throw 'Invalid player state floppy35 metadata.'
+        }
+        $floppyPath=Get-PlayerStateChildPath $directory 'floppy35.2mg'
+        $floppy=Assert-PlayerStateFloppy35 $floppyPath
+        if($floppy.Length-ne$metadata.Length-or$floppy.Sha256-cne$metadata.Sha256.ToUpperInvariant()){
+            throw 'Player state floppy35 payload size or hash mismatch.'
+        }
+    }
+    $selection=[pscustomobject]@{Generation=$Generation;PreviousGeneration=$null;Directory=$directory
         Media=$mediaPath;Pram=$pramPath;Manifest=$manifestPath
         MediaSha256=$media.Sha256;PramSha256=$pram.Sha256;ManifestSha256=$json.Hash}
+    if($schema-eq2){
+        $selection|Add-Member -NotePropertyName Floppy35 -NotePropertyValue $floppyPath
+        $selection|Add-Member -NotePropertyName Floppy35Sha256 -NotePropertyValue $floppy.Sha256
+    }
+    return $selection
 }
 
 function Read-PlayerStatePointer($Session) {
@@ -172,7 +246,7 @@ function Read-PlayerStatePointer($Session) {
     }
     $json=Read-PlayerStateJson $path
     $pointer=$json.Value
-    Assert-PlayerStateSchema $pointer
+    Assert-PlayerStateSchema $pointer (Get-PlayerStateSchemaVersion $Session.Identity)
     if($pointer.IdentityKey-cne$Session.Identity.Key.ToUpperInvariant()-or
        $pointer.CurrentGeneration-cnotmatch'^generation-[a-f0-9]{32}$'-or
        $pointer.ManifestSha256-cnotmatch'^[a-fA-F0-9]{64}$'-or
@@ -198,7 +272,7 @@ function Open-PlayerStateSession {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$StateDirectory,[Parameter(Mandatory)]$Identity)
     Assert-PlayerStateIdentity $Identity
-    foreach($name in @('Rom','McuRom','Media','Pram')){
+    foreach($name in (Get-PlayerStateSourceNames $Identity.Sources)){
         $expected=$Identity.Sources.PSObject.Properties[$name].Value
         $actual=Get-PlayerStateFingerprint $expected.Path
         if($actual.Length-ne$expected.Length-or$actual.Sha256-cne$expected.Sha256.ToUpperInvariant()){
@@ -266,8 +340,10 @@ function Copy-PlayerStateNewFile([string]$Source,[string]$Destination,$Expected)
 function Publish-PlayerState {
     [CmdletBinding()]
     param([Parameter(Mandatory)]$Session,[Parameter(Mandatory)][string]$Media,
-          [Parameter(Mandatory)][string]$Pram,[scriptblock]$BeforePublish)
+          [Parameter(Mandatory)][string]$Pram,[scriptblock]$BeforePublish,[string]$Floppy35='')
     Assert-PlayerStateSession $Session
+    $schema=Get-PlayerStateSchemaVersion $Session.Identity
+    if(($schema-eq2)-ne[bool]$Floppy35){throw 'Player state save must provide exactly the floppy35 payload declared by its identity.'}
     $expectedPointerHash=$Session.ExpectedPointerHash
     Assert-PlayerStatePointerUnchanged $Session
     $current=Read-PlayerStatePointer $Session
@@ -275,6 +351,8 @@ function Publish-PlayerState {
     $mediaSource=Assert-PlayerStateMedia $Media
     $pramSource=Get-PlayerStateFingerprint $Pram
     if($pramSource.Length-ne256){throw 'Player PRAM must be exactly 256 bytes.'}
+    $floppySource=$null
+    if($schema-eq2){$floppySource=Assert-PlayerStateFloppy35 $Floppy35}
     $generation='generation-'+[guid]::NewGuid().ToString('N')
     $directory=Get-PlayerStateChildPath $Session.Directory $generation
     if([IO.Directory]::Exists($directory)-or[IO.File]::Exists($directory)){throw 'Player generation already exists.'}
@@ -284,10 +362,15 @@ function Publish-PlayerState {
     $manifestPath=Get-PlayerStateChildPath $directory 'manifest.json'
     Copy-PlayerStateNewFile $mediaSource.Path $mediaPath $mediaSource
     Copy-PlayerStateNewFile $pramSource.Path $pramPath $pramSource
-    $manifest=[ordered]@{SchemaVersion=1;IdentityKey=$Session.Identity.Key.ToUpperInvariant()
+    if($schema-eq2){
+        $floppyPath=Get-PlayerStateChildPath $directory 'floppy35.2mg'
+        Copy-PlayerStateNewFile $floppySource.Path $floppyPath $floppySource
+    }
+    $manifest=[ordered]@{SchemaVersion=$schema;IdentityKey=$Session.Identity.Key.ToUpperInvariant()
         Generation=$generation;CreatedAt=[DateTimeOffset]::Now.ToString('o');Sources=$Session.Identity.Sources
         Media=[ordered]@{FileName='media.2mg';Length=$mediaSource.Length;Sha256=$mediaSource.Sha256}
         Pram=[ordered]@{FileName='pram.bin';Length=256;Sha256=$pramSource.Sha256}}
+    if($schema-eq2){$manifest['Floppy35']=[ordered]@{FileName='floppy35.2mg';Length=$floppySource.Length;Sha256=$floppySource.Sha256}}
     $manifestBytes=[Text.UTF8Encoding]::new($false).GetBytes(($manifest|ConvertTo-Json -Depth 8))
     Write-PlayerStateNewFile $manifestPath $manifestBytes
     $manifestHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($manifestBytes))
@@ -301,12 +384,14 @@ function Publish-PlayerState {
     if($Session.ExpectedPointerHash-cne$expectedPointerHash){throw 'Player session publication expectation changed.'}
     $candidate=Read-PlayerStateGeneration $Session $generation $manifestHash
     $candidate.PreviousGeneration=$previousGeneration
-    foreach($source in @($mediaSource,$pramSource)){
+    $saveSources=@($mediaSource,$pramSource)
+    if($schema-eq2){$saveSources+=$floppySource}
+    foreach($source in $saveSources){
         $after=Get-PlayerStateFingerprint $source.Path
         if($after.Length-ne$source.Length-or$after.Sha256-cne$source.Sha256){throw 'Player save source changed before publication.'}
     }
     Assert-PlayerStatePointerUnchanged $Session
-    $pointer=[ordered]@{SchemaVersion=1;IdentityKey=$Session.Identity.Key.ToUpperInvariant()
+    $pointer=[ordered]@{SchemaVersion=$schema;IdentityKey=$Session.Identity.Key.ToUpperInvariant()
         CurrentGeneration=$generation;PreviousGeneration=$candidate.PreviousGeneration;ManifestSha256=$manifestHash}
     $pointerBytes=[Text.UTF8Encoding]::new($false).GetBytes(($pointer|ConvertTo-Json -Depth 4))
     $temporary=Get-PlayerStateChildPath $Session.Directory ('current-'+[guid]::NewGuid().ToString('N')+'.tmp')
