@@ -10,7 +10,9 @@
 
 13:03に3768の実画面受入も成功。専用Sigmaの開始記録から約0.262秒でwindowを観測、約5.927秒の最小化後に同じhandleへ復帰し、利用者のcloseで終了した。1812000 CPU steps、主/secondary/cleanup/detach error0。原本/入力/snapshot/base/export指紋一致・stderr空・専用process終了。証跡は`build/player-5dfbed064cf44970bf24d02a92e29098/native-acceptance.json`、同workの`result.json`と`native-observations.json`。最終PNGはWelcome/System6.0.1の進捗表示。[PLAYER.md](PLAYER.md)参照。3768と3108をこの範囲で完了する。Monitor/BASIC3109は3121にも依存し、設定・媒体の継続保存3118とファイル操作3119は後続。
 
-3118はレモンが自動保存・自動引継ぎを承認した。保存先は既存Git除外の`data/player-state/`、元ROM/MCU/媒体/seedPRAMのpath+length+hashごとに世代を対応付ける。新しい媒体とPRAMが揃ってからcurrentを置換し、旧世代を保持。状態破損時にseedへ黙って戻さない。StateDirectoryとNoPersistenceを追加し、PrepareOnlyはstoreを作らない。3769〜3771の実装・headless検証は[PERSISTENCE.md](PERSISTENCE.md)を参照。次は3772のnative close→自動保存→再起動引継ぎ。窓を2回開くため、手順/時間/停止方法を説明しレモンの開始指示後に行う。試験のStateDirectoryはunique build下へ隔離し、通常のdata保存先を使わない。
+3118はレモンが自動保存・自動引継ぎを承認した。保存先は既存Git除外の`data/player-state/`、元ROM/MCU/媒体/seedPRAMのpath+length+hashごとに世代を対応付ける。新しい媒体とPRAMが揃ってからcurrentを置換し、旧世代を保持。状態破損時にseedへ黙って戻さない。StateDirectoryとNoPersistenceを追加し、PrepareOnlyはstoreを作らない。3769〜3771の実装・headless検証は[PERSISTENCE.md](PERSISTENCE.md)を参照。cab7705をpushしremote一致を確認。
+
+13:52に3772も成功。実際に窓を2回開き、利用者の正常close→saveA→2回目loadA→正常close/saveBを検証した。証跡`build/player-persistence-native-12735e71dc3848a3842c0e04189b203a/result.json`。A=205c239d98ed4d55b5438a304bcef63c、B=dfea2e8baac149db8de64b4228f76cfc。CPUsteps725000/986000、主/追加/cleanup/detach error0、両payload実入力hash一致、元入力と旧世代保持・専用Sigma終了。試験のStateDirectoryはbuild下に隔離し、通常data保存先は作っていない。3772/3118をこの範囲で完了する。ゲストOSで設定やファイルを変更する操作受入は3119で扱う。
 
 以下の12月23日の開始指示待ち・Git状態は、その時点の履歴。現在のタスクとGitを再読すること。3600のGit反映結果はtqueに記録する。
 

@@ -69,7 +69,7 @@ data/player-state/<identity>/
 - 世代store：102検査成功。A→B→reopen、旧世代と原本保持、排他、保存途中の例外、current CAS、payload/manifest破損、size境界、reparse/出力先変更拒否を検査。証跡`build/player-state-test-ecb31f33f2f647b7bcb31799b1cd064c/result.json`。
 - 終了時の転送完了：4207検査成功。受付済WRITEのCOW反映・base不変、READ、他event保持、CPUを実行しないこと、64回目完了成功・65回目予定の有限拒否を検査。証跡`build/player-storage-drain-23620f7ea0f244a4b0532cb6162e129c/result.json`。
 - player接続：21検査成功。実ROMを短く2回起動し、自動保存・読込み、NoPersistence/PrepareOnlyのstore無変更、timeout時の旧世代保持、破損PRAM拒否を検査。証跡`build/player-persistence-a85002238292448bba17a5ee7c65f0aa/result.json`。試験用に変更した媒体/PRAMはcopyだけで、ゲストOSのファイル保存実績とは区別する。
-- 通常のnative closeによる自動保存と次回の引継ぎは3772で受け入れる。窓を2回開くため、操作・所要時間の説明後にレモンの開始指示を受けて行う。
+- 3772のnative受入も成功。レモンの開始指示後、cab7705で窓を2回開き、双方ともclose理由1・主/追加/cleanup/detach error0で正常保存した。1回目の`generation-205c239d98ed4d55b5438a304bcef63c`を2回目が読み込み、`generation-dfea2e8baac149db8de64b4228f76cfc`を保存。PRAMと媒体の実入力hash、旧世代payload保持、元入力とsource指紋を照合した。CPU stepsは725000/986000。証跡`build/player-persistence-native-12735e71dc3848a3842c0e04189b203a/result.json`と各runのreport。通常のdata保存先は使わず、試験専用storeで実行した。ゲストOS上のファイル作成・設定変更の操作受入は3119で扱う。
 
 ```powershell
 pwsh -NoProfile -File scripts/test-player-state.ps1
