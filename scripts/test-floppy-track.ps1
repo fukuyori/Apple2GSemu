@@ -46,7 +46,7 @@ $badVectors=@(
  [pscustomobject]@{name='period-zero';bytes=(New-FloppyTrackBinary 0 @())},
  [pscustomobject]@{name='period-negative';bytes=(New-FloppyTrackBinary -1 @())},
  [pscustomobject]@{name='period-never';bytes=(New-FloppyTrackBinary $never @())},
- [pscustomobject]@{name='count-capacity';bytes=(New-FloppyTrackBinary 20 @() 65537)},
+ [pscustomobject]@{name='count-capacity';bytes=(New-FloppyTrackBinary 20 @() 131073)},
  [pscustomobject]@{name='unsorted';bytes=(New-FloppyTrackBinary 20 @(11,3))},
  [pscustomobject]@{name='duplicate';bytes=(New-FloppyTrackBinary 20 @(3,3))},
  [pscustomobject]@{name='offset-negative';bytes=(New-FloppyTrackBinary 20 @(-1))},

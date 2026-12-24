@@ -24,7 +24,7 @@
 
 トラックは周期と、周期内の昇順・重複なしoffset列で表す。回転の起点はtick0、速度は一定。入力列はcopyし、原本を変更しない。NEXTは常に指定時刻より後のtransitionを返す。空トラックはGS-NEVER。
 
-BEGIN/PULSE/ENDは、旧transitionの区間`[start,end)`を消して新pulseを重ねる。end時刻の新pulseは含む。1周以上なら旧列を全消去し、最新1周の新pulseだけを採用する。0bitだけの書込みも消去となる。gate中のread/exportを拒否し、END成功時だけoverlayを確定する。失敗時はABORTでpendingを破棄できる。最大16handle、1track65536transition・pending65536pulseの有限モデルで、容量超過は停止する。
+BEGIN/PULSE/ENDは、旧transitionの区間`[start,end)`を消して新pulseを重ねる。end時刻の新pulseは含む。1周以上なら旧列を全消去し、最新1周の新pulseだけを採用する。0bitだけの書込みも消去となる。gate中のread/exportを拒否し、END成功時だけoverlayを確定する。失敗時はABORTでpendingを破棄できる。3.5インチの全surfaceと最大密度に対応するため、上限を192handle、1track131072transition・pending131072pulseへ拡張した。容量超過は停止する。旧16/65536時点の試験結果は下記の履歴として保持する。
 
 EXPORT/IMPORTはcallerのfile handleを使う独自の合成形式であり、WOZ/NIB/2MG互換ファイルではない。試験runnerはbuild下の新規ファイルへ保存する。元の媒体pathを開かない。
 

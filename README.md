@@ -18,6 +18,7 @@ Forth Sigmaで開発するApple IIgsエミュレータです。MMU・shadow・�
 - [仮想SmartPort・ProDOS block機器](docs/STORAGE.md)
 - [2IMG媒体と書込みの別保存](docs/MEDIA.md)
 - [IWMの合成磁束・GCRと読書き検証](docs/SYNTHETIC_FLOPPY.md)
+- [800KBの3.5インチ媒体とIWM接続](docs/FLOPPY35.md)
 - [参照資料と確認範囲](docs/SOURCES.md)
 - [バージョン更新チェックリスト](docs/version-update-checklist.md)
 
