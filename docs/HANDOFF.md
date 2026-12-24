@@ -1,5 +1,7 @@
 # 最新の状況：2026-12-24
 
+3628の合成媒体先行分3778〜3781を実装・検証した。optional IWM flux入力/write gate、循環timestamp trackとCOW/独自別保存、16-sector GCR codec、明示接続する合成adapter。4試験464063検査と既存回帰が成功し、入力指紋・専用process終了を確認。通常playerのドライブ構成は変更していない。根拠・MAMEとの差・各証跡は[SYNTHETIC_FLOPPY.md](SYNTHETIC_FLOPPY.md)。Git反映とremote確認の結果は各子タスクに記録する。親3628と3782は継続する。次はレモンに5.25インチ媒体のpathを指定してもらい、形式・機械モデル・別保存を実装して実媒体受入を行う。合成試験の成功を実ディスク読書きの成功へ読み替えない。
+
 3745の実押下による実ROM/MCU/OS File menu開閉・native正常終了に成功した。証跡は`build/gui-os-5e3824d402164d21865d5683a198c382/result.json`。9画素検査、CPU/storage error0、全入力/controller指紋一致、base/export hash一致、専用process終了を確認。3715・3666・3113は完了としてtqueへ記録した。ソース変更・Sigma再build・コミット・プッシュなし。最初の実行はレモンの「やり直し」で所有processを確認して中断し、上記は再試験の結果。
 
 **待機時間の説明を訂正**：fixtureはOS起動完了を検出するのではなく、画面なしで固定30M命令を実行してから窓を開く。今回のSigma起動からview.bin保存までは約6分23秒。OS自体の起動時間・最早desktop到達時点・総合等速性能を測定した結果ではない。

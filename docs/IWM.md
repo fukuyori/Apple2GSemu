@@ -24,7 +24,7 @@ C0E0..EFのphase、Q6/Q7、mode、data/status/handshake、enable/devsel、read/w
 
 odd readはcontrolを更新しread値を返すが、mode/dataへ0を書き込まない。mode/data writeはodd addressのwriteに限定する。TEST bit5は保持・再設定/status経路のみ。TEST中または8MHz指定でengine開始を要求すると-4650。bit6/7設定、Q3 hook無しの同期writeもstrict。TEST内部動作や短縮timerを通常engineへ流用していない。
 
-実drive、flux入力・PLLとGCR、回転・head/track・媒体交換・保護・永続保存は後続P4。C0E0の通過や無drive controllerの試験をfloppy読書き成功と説明しない。
+2026-12-24の合成媒体先行分では、optional flux入力・write gateと、明示接続する合成循環トラック/GCRを追加した。[SYNTHETIC_FLOPPY.md](SYNTHETIC_FLOPPY.md)参照。実drive、物理PLL/回転・head移動、実媒体形式の取込みと別保存は後続P4。C0E0の通過や合成試験を実floppy読書き成功と説明しない。
 
 ## 検証
 
