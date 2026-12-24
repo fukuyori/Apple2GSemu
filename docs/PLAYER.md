@@ -66,7 +66,7 @@ snapshotの順序はcurrent24bitPC、命令開始PC、opcode、最後のaccess�
 - 合成1195検査：`build/player-e18dc3b267f04a419329cb59bd00a1a4/result.json`。WAIのmasked/unmasked IRQ・NMI、STP、reset優先、close、例外snapshot、hook例外、主error保持、数値境界、chain、RAM/PRAM/COW保持、再入拒否が成功。
 - 選定媒体付き1000000 CPU steps：`build/player-fe410afeef0347cdab774c681fa7274a/result.json`。主error/secondary/cleanup/detachは0、元入力・snapshot指紋一致。この試験のRTCは固定3880865506。
 - 通常RTCの10000 CPU steps：`build/player-37830d1b2c5a4df7b306c1d5f21369a9/result.json`。同じerror/指紋条件で成功。
-- 実画面の起動直後表示・最小化復帰・close受入は3768で行う。操作と所要時間の説明後、レモンの開始指示を受けて実行する。上記headless結果で代用しない。
+- 3768の実画面受入：レモンの開始指示後、0ecf692で実行して成功。専用Sigmaの開始記録から約0.262秒でwindowを観測し、約5.927秒の最小化中にprocess CPU時間が3.719秒増加、同じhandleのwindowへ復帰した。close理由1、主/secondary/cleanup/detach error0、1812000 CPU steps、媒体READ113/WRITE0。入力・私有snapshot・媒体base/exportの指紋一致、stderr空、専用process終了を確認。証跡`build/player-5dfbed064cf44970bf24d02a92e29098/native-acceptance.json`と`native-observations.json`。観測は所有PID/classを照合する読取り専用Win32 APIとprocess CPU時間で、入力注入は使っていない。今回の最終PNGはSystem 6.0.1のWelcome表示であり、desktop到達の判定には使わない。
 
 ```powershell
 pwsh -NoProfile -File scripts/test-player.ps1

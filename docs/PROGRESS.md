@@ -10,7 +10,9 @@
 
 3600（MCUからのhost reset）はレモンの進行指示を受けて限定互換モデルを実装した。合成136866検査、実resetSys25検査、診断器104検査とMMU/機体/MCU/storage回帰が成功。RAM/PRAM/COWとdevice chainを保持し、reset保持中もeventを進める。採用集合とreset sequence中の再assertの扱いは[接続設計](HOST_RESET_DESIGN.md)を参照。6896042をpushしremote一致を確認、3600と3106を完了した。
 
-3108の主ループは3765〜3767で有限slice、WAI/event、close/input/paint接続、停止snapshotと私有snapshot runnerを実装。合成1195検査、選定媒体付き100万CPU steps、通常RTCの短い実ROM実行が成功した。[PLAYER.md](PLAYER.md)に起動方法と証跡を記載。次は3768の実画面受入で、操作説明後のレモンの開始指示を受けて行う。3108はこの受入を含むため継続中。以下の12月23日の「次」等は当時の履歴。
+3108の主ループは3765〜3767で有限slice、WAI/event、close/input/paint接続、停止snapshotと私有snapshot runnerを実装。合成1195検査、選定媒体付き100万CPU steps、通常RTCの短い実ROM実行が成功した。0ecf692をpushしremote一致を確認。
+
+13:03に3768の実画面受入も成功した。開始記録から約0.262秒でwindowを観測、約5.927秒の最小化後に同じwindowへ復帰し、利用者のcloseで正常終了した。1812000 CPU steps、主/secondary/cleanup/detach error0、原本/入力/snapshot/base/exportの指紋一致、専用process終了を確認。[PLAYER.md](PLAYER.md)に起動方法と証跡を記載。3108はこの範囲で完了する。Monitor/BASIC操作3109、設定・媒体の継続保存3118、ファイル操作3119はそれぞれのタスクで扱う。以下の12月23日の「次」等は当時の履歴。
 
 3743の実OS実押下modeはForthとPS接続を準備し、両modeのheadless定義/合成runner構文、選定資産指紋、helper/helpと独立reviewを通過した。実ROM/OSを起動する3715のactualは、起動待ちとtitle cueの操作説明後、レモンの開始指示を受けて実行する。
 

@@ -6,7 +6,9 @@
 
 3600「MCU P2 host resetとboard全体resetの接続」は、レモンの進行指示を受けて限定互換モデルを実装した。合成136866検査と通常GLU経由の実resetSys25検査、診断器104検査、MMU/機体/MCU/storage回帰が成功。6896042をpushしremote一致を確認、3600と3106を完了した。採用集合・証跡・reset sequence中の再assertの扱いは[HOST_RESET_DESIGN.md](HOST_RESET_DESIGN.md)を参照。
 
-主ループ3108は3765〜3767でcore/native接続/私有runnerを実装し、合成1195検査・選定媒体付き100万steps・通常RTCの短い実ROM実行が成功した。固定30Mの事前実行はなく、native起動時に最初のSHOWを行う。最小化中はpaint提出を省き、CPU/input/close監視を続ける。[PLAYER.md](PLAYER.md)参照。次の3768は起動直後表示・最小化復帰・終了の実画面受入。手順・時間・中断方法を説明し、レモンの開始指示後に行う。3108はこの受入の結果を記録してから完了する。ファイル操作3119は後続。
+主ループ3108は3765〜3767でcore/native接続/私有runnerを実装し、合成1195検査・選定媒体付き100万steps・通常RTCの短い実ROM実行が成功した。0ecf692をpushしremote一致を確認。固定30Mの事前実行はなく、native起動時に最初のSHOWを行う。
+
+13:03に3768の実画面受入も成功。専用Sigmaの開始記録から約0.262秒でwindowを観測、約5.927秒の最小化後に同じhandleへ復帰し、利用者のcloseで終了した。1812000 CPU steps、主/secondary/cleanup/detach error0。原本/入力/snapshot/base/export指紋一致・stderr空・専用process終了。証跡は`build/player-5dfbed064cf44970bf24d02a92e29098/native-acceptance.json`、同workの`result.json`と`native-observations.json`。最終PNGはWelcome/System6.0.1の進捗表示。[PLAYER.md](PLAYER.md)参照。3768と3108をこの範囲で完了する。Monitor/BASIC3109は3121にも依存し、設定・媒体の継続保存3118とファイル操作3119は後続。
 
 以下の12月23日の開始指示待ち・Git状態は、その時点の履歴。現在のタスクとGitを再読すること。3600のGit反映結果はtqueに記録する。
 
