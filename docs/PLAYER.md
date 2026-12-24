@@ -45,6 +45,10 @@ pwsh -NoProfile -File scripts/run-player.ps1 -Headless `
 
 3795は`test-player-persistence-native.ps1 -RunWindow -Floppy35Image ...`で2窓を順に開き、各窓を利用者がtitle click・約5秒後closeして、正常終了と3payloadの再開を検証する。既定実行はprepare-only、`-Headless`は上記の短い2回実行。実画面試験は説明と開始指示を受けてから行う。
 
+2026-12-24 15:53、3795も成功した。証跡は`build/player-persistence-native-59716a3a34bf4b45bbc15a886eead6ea/result.json`。2回ともreason1の正常close、420000/452000steps、主/secondary/cleanup/detachと3.5save/quiesce/raw/endのerror0。A=`a881c91af0d34c6faa0b69321671a32e`を2回目が3payloadとも読み、B=`42591bf0e92a472c901a4fba8d87a968`へ保存した。Aと元入力・全backup・私有snapshotを保持し、owned PID53220/44764の終了、通常data/player-state無しを確認した。OS上でのファイル変更は3119で扱う。
+
+最初の試験は手動close前に60秒の期限で終了した。`build/player-persistence-native-1becfbf69f5343ffae509acd47a9cb16/failure.json`を保持し、成功とは区別する。初回も入力hash/3.5source・backup・private一致、owned PID21256終了、公開pointer0、3.5export0byteを確認した。レモンの報告を受けて120秒で再開し上記に成功したため、controllerの既定期限も120秒へ揃えた。これは操作時間を確保する上限であり、固定の起動待機ではない。
+
 通常RTCはPCローカル日時を起動時に一度取得し、以後は仮想tickで進む。`-RtcSeconds`は再現試験用の固定値。起動・進捗表示は診断用のホスト出力であり、ゲストへ文字を注入しない。
 
 `MaxSlices`は1〜1000000、`SliceSize`は1〜10000、`WaitMilliseconds`は0〜1000。slice間にだけ有限待機する。最終sliceや終了時に余分な待機をしない。外側processの期限は最大900秒。これらは処理量・待機時間の上限であり、等速性能の判定値ではない。

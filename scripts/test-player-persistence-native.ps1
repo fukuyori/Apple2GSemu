@@ -15,7 +15,7 @@ Run two short headless rounds to check the same save/load assertions.
 .PARAMETER Floppy35Image
 Optional 800KB 2MG/ZIP saved with the SmartPort image and PRAM.
 .PARAMETER TimeoutSeconds
-Deadline for each child, at most 120 seconds; default 60.
+Deadline for each child, at most 120 seconds; default 120.
 #>
 [CmdletBinding()]
 param([switch]$RunWindow,[switch]$Headless,[string]$Sigma='',[string]$Rom='roms/ROM',
@@ -23,7 +23,7 @@ param([switch]$RunWindow,[switch]$Headless,[string]$Sigma='',[string]$Rom='roms/
  [string]$StorageImage='disks/System Software 6.0.1 Harddisk (1989)(Apple).zip',
  [string]$Pram='build/pram-probe-3635/PRAM-ROM01-tool-verified-20261223.bin',
  [string]$Floppy35Image='',
- [ValidateRange(10,120)][int]$TimeoutSeconds=60)
+ [ValidateRange(10,120)][int]$TimeoutSeconds=120)
 $ErrorActionPreference='Stop'
 if($RunWindow-and$Headless){throw 'Choose RunWindow or Headless.'}
 $root=Split-Path -Parent $PSScriptRoot
