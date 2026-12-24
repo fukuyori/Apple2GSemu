@@ -4,13 +4,13 @@
 
 ## 実行順とslice
 
-既存trace-romと同じ機体初期化、ROM/MCU/media copy、compat clock、video、IRQ、slot guardを維持する。`RD-BEFORE-STEP-XT`は既存`GS-MCU-HOST-GUARD`を保ち、入力用に上書きしない。30Mでerror0/WAI無しという観測はこの固定ROM経路の事実であり、その後の全OS codeでWAIが出ない保証ではない。
+既存trace-romと同じ機体初期化、ROM/MCU/media copy、compat clock、video、IRQ、slot guardを維持する。2026-12-24の3600で、host resetは`RD-BOUNDARY-XT`の`GS-MCU-HOST-BOUNDARY`へ接続した。入力用にこのhookや`RD-BEFORE-STEP-XT`を上書きしない。30Mでerror0/WAI無しという観測は固定ROM経路の事実であり、その後の全OS codeでWAIが出ない保証ではない。
 
 初回はRGB OPEN→SHOW→有限PAINT-WAIT→実windowとforegroundの確認→input reset/attach済み状態で最初のpoll、という順とする。`GS-RGB-HOST-READY`は設定済みflagで、実windowの存在とは別。初SHOW前のREADYだけを入力可否にしない。
 
 以後は概ね1000stepの`RD-RUN`、close/open確認、mouse DELIVERとhost poll、keyboard poll、必要な画面提出の有限反復とする。DELIVERで既存FIFOを先に空け、poll後もDELIVERして入力を進める。次のCPU sliceがMCUとdevice deadlineを進める。描画はframe進行や操作後checkpointで提出し、各sliceごとの無条件描画は必須にしない。
 
-`RD-RUN`は呼ぶたびにCOUNT/ERROR/REASONをresetする。総step数はfixture側でRD-COUNTを加算する。reason0はslice上限、1は例外、2はSTP、3はWAI。IRQ entry等もCPU-STEP単位に含まれるため、集計を実行opcodeの厳密個数と呼び替えない。ring/counterを都度消して操作traceを失わない。
+`RD-RUN`は呼ぶたびにCOUNT/ERROR/REASONをresetする。総step数はfixture側でRD-COUNTを加算する。reason0は有限の境界処理回数の上限、1は例外、2はSTP、3はWAI。reset保持・解除の処理はRD-COUNTへ加算せず、RD-OPPORTUNITIESへ別集計する。IRQ entry等もCPU-STEP単位に含まれるため、集計を実行opcodeの厳密個数と呼び替えない。ring/counterを都度消して操作traceを失わない。
 
 ## WAIと無進行
 

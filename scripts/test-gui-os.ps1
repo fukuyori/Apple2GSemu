@@ -155,7 +155,7 @@ $runner=$runner.Replace('$PSScriptRoot',("'"+$PSScriptRoot.Replace("'","''")+"'"
 $runner=$runner.Replace("'build/rom-diagnostic'",("'"+$workRelative+"/diagnostic'"))
 $runner=$runner.Replace('INCLUDE src/','INCLUDE '+$sourcePrefix)
 $runner=$runner.Replace("Join-Path " + '$root ' + "'src'",("Join-Path "+'$root '+"'"+$workRelative+"/src'"))
-$runner=$runner.Replace('0=instruction limit,1=guest/core exception,2=STP,3=WAI; none proves successful boot','0=bounded boot followed by GUI close,1=fixture/core exception,2=STP,3=WAI')
+$runner=$runner.Replace('0=bounded opportunity limit,1=guest/core exception,2=STP,3=WAI; none proves successful boot','0=bounded boot followed by GUI close,1=fixture/core exception,2=STP,3=WAI')
 $runner=Replace-GuiOnce $runner 'No ADB peripherals; IIe keyboard disconnected; external ADB line high; disconnected R-port input=00 (MAME compatibility)' 'Virtual ADB mouse/keyboard attached before boot; owned native window input via public host poll and device delivery; IIe keyboard disconnected'
 $runner=Replace-GuiOnce $runner '$ErrorActionPreference=''Stop''' ('$ErrorActionPreference=''Stop'''+[Environment]::NewLine+". '"+$helper.Replace("'","''")+"'")
 $privateRunner=Join-Path $work 'trace-gui.ps1'

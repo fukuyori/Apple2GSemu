@@ -8,7 +8,9 @@ Inject fixed unsigned seconds since local 1904-01-01 for reproducible tests.
 Omit to sample the PC's local calendar time once at startup. The guest RTC then
 advances only with virtual machine ticks.
 .PARAMETER MaxInstructions
-Maximum number of completed guest instructions to attempt (default 1000000).
+Maximum number of bounded CPU boundary opportunities (default 1000000).
+Reset/hold opportunities advance events without counting a CPU step.
+The report records CPU steps and boundary opportunities separately.
 Reaching the bound does not prove successful boot.
 .PARAMETER Video
 Attach headless legacy video timing and floating bus. Does not open a window.
@@ -140,7 +142,7 @@ RD-FILE @ CLOSE-FILE THROW
 GS-MMU-RESET GS-MMU-COMPAT-CLOCK
 GS-MACHINE-DEVICES-RESET
 GS-MCU-MACHINE-POWER-ON GS-GLU-ATTACH GS-MCU-SCHEDULER-START
-['] GS-MCU-HOST-GUARD RD-BEFORE-STEP-XT !
+['] GS-MCU-HOST-BOUNDARY RD-BOUNDARY-XT !
 $rtcInitialSeconds GS-MACHINE-RTC-POWER-ON
 $pramSetup
 $storageSetup
@@ -162,6 +164,7 @@ GS-DOC-STATE @ . GS-DOC-IRQ @ . GS-DOC-ENABLED @ . GS-DOC-SLOT-NUMBER @ . GS-DOC
 GS-MCU-LAST-ADDRESS @ . GS-MCU-LAST-WRITING @ . GS-MCU-CYCLES @ . GS-MCU-TIME @ .
 GS-MCU-RAM 81 + C@ . GS-MCU-RAM51-WRITES @ . GS-MCU-RAM51-WRITE-PC @ .
 GS-MCU-RESET-LINE @ . GS-MCU-RESET-ASSERTIONS @ . GS-MCU-RESET-PENDING @ . CR
+." ROM-HOST-RESET " GS-MCU-HOST-RESET-ACTIVE @ . GS-MCU-HOST-RESET-COUNT @ . GS-MCU-HOST-RESET-RELEASES @ . CR
 ." ROM-IWM-STATE " GS-IWM-CONTROL @ . GS-IWM-PHASES @ . GS-IWM-MODE @ .
 GS-IWM-STATUS @ . GS-IWM-DATA @ . GS-IWM-HANDSHAKE @ . GS-IWM-ACTIVE @ . GS-IWM-RW @ .
 GS-IWM-TIME @ . GS-IWM-DELAY-UNTIL @ . GS-IWM-DEVSEL @ . GS-IWM-DISK-CONTROL @ .
@@ -221,6 +224,12 @@ try {
  $mcuNames=@('pc','instructionStart','opcode','lastAddress','lastWriting','cycles','ticks','ram0051','ram0051Writes','ram0051LastWritePc','hostResetAsserted','hostResetAssertions','hostResetPending')
  if($mcuValues.Count -ne $mcuNames.Count){throw 'Unexpected MCU diagnostics.'}
  $mcuState=[ordered]@{};for($i=0;$i-lt$mcuNames.Count;$i++){$mcuState[$mcuNames[$i]]=$mcuValues[$i]}
+ $resetMatch=[regex]::Match($stdout,'(?m)^ROM-HOST-RESET (-?\d+) (\d+) (\d+)\s*$')
+ if(-not $resetMatch.Success){throw 'Missing host reset diagnostics.'}
+ $resetState=[ordered]@{active=[long]$resetMatch.Groups[1].Value
+  applied=[long]$resetMatch.Groups[2].Value;released=[long]$resetMatch.Groups[3].Value}
+ $opportunities=[regex]::Match($stdout,'(?m)^ROM-BOUNDARY-OPPORTUNITIES (\d+)\s*$')
+ if(-not $opportunities.Success){throw 'Missing host boundary opportunity count.'}
  $gluMatch=[regex]::Match($stdout,'(?m)^ROM-GLU-STATE (\d+) (-?\d+)')
  if(-not $gluMatch.Success){throw 'Missing GLU diagnostics.'}
  $intMatch=[regex]::Match($stdout,'(?m)^ROM-INT-STATE ([^\r\n]+)')
@@ -310,7 +319,10 @@ try {
  }
  $report=[ordered]@{time=[DateTimeOffset]::Now.ToString('o');romSha256=$romHash;mcuRomSha256=$mcuHash;sigmaSha256=$binaryHash
   sourceHashes=$before;fingerprintsMatch=$true;programSha256=$programHash
-  maxInstructions=$MaxInstructions;videoAttached=[bool]$Video;sccAttached=$true;rtcAttached=$true
+  maxInstructions=$MaxInstructions;initialBoundaryBudget=$MaxInstructions
+  boundaryOpportunities=[long]$opportunities.Groups[1].Value
+  budgetPolicy='bounded boundary opportunities; reset/hold opportunities do not count as CPU steps'
+  videoAttached=[bool]$Video;sccAttached=$true;rtcAttached=$true
   rtc=[ordered]@{initialSeconds=$rtcInitialSeconds;source=$rtcTimeSource
    hostLocalDateTime=$(if($rtcHostTime){$rtcHostTime.ToString('o')}else{$null})
    hostTimeZone=$(if($rtcHostTime){[TimeZoneInfo]::Local.Id}else{$null})
@@ -319,7 +331,8 @@ try {
    transferCount=[long]$rtcCountMatch.Groups[1].Value;lastTransfers=$rtcTransfers}
   mcu=[ordered]@{model='M50740 ROM01';state=$mcuState
    initialStatePolicy='RAM zero; A/X/Y zero; S=FF; P=14; reset 7 cycles. Unspecified silicon state uses deterministic model values.'
-   hostResetPolicy='strict at host instruction boundary until board-wide reset is implemented'
+   hostResetPolicy='bounded host boundary; documented LC/Shadow/Speed reset and explicit MAME compatibility latches; RAM/MCU/RTC/media COW preserved'
+   hostReset=$resetState
    inputPolicy='No ADB peripherals; IIe keyboard disconnected; external ADB line high; disconnected R-port input=00 (MAME compatibility)'
    clockPolicy='16 GS ticks per CPU cycle; timer input oscillator/16';firmwareSha256=$mcuHash}
   adb=[ordered]@{backend='M50740 firmware via GLU';status=[long]$gluMatch.Groups[1].Value;irq=[long]$gluMatch.Groups[2].Value
@@ -343,7 +356,7 @@ try {
   interrupts=[ordered]@{boardEnable=$intValues[0];boardPending=$intValues[1];boardIrq=$intValues[2]
    vgcEnable=$intValues[3];vgcPending=$intValues[4];vgcIrq=$intValues[5]}
   sccPinPolicy='MAME IIgs compatibility: A CTS/DCD asserted, B unasserted; not measured cable levels';state=$state
-  reasonLegend='0=instruction limit,1=guest/core exception,2=STP,3=WAI; none proves successful boot'
+  reasonLegend='0=bounded opportunity limit,1=guest/core exception,2=STP,3=WAI; none proves successful boot'
   log=(Join-Path $work 'stdout.log')}
  $report|ConvertTo-Json -Depth 6|Set-Content (Join-Path $work 'report.json')
  [ordered]@{state=$state;report=(Join-Path $work 'report.json')}|ConvertTo-Json -Depth 4

@@ -1,8 +1,14 @@
 # 進捗と対象構成の判断項目
 
-更新日：2026-12-23。担当：ロク。
+更新日：2026-12-24。担当：ロク。
 
 ## 現在の状態
+
+2026-12-24：3745の実押下による実ROM/MCU/OS統合受入に成功した。File menuの開閉9画素検査、正常window close、CPU/storage error0、入力とcontroller指紋一致、base/export hash一致、専用process終了を確認。証跡は`build/gui-os-5e3824d402164d21865d5683a198c382/result.json`。3715・3666・3113を完了した。汎用player、ファイル作成/保存、総合等速性能の完了ではない。
+
+画面表示前の待機は、固定30M命令を実行する試験手順による。OS起動完了を検出する方式ではなく、この待ち時間をOS自体の起動時間と表さない。
+
+3600（MCUからのhost reset）はレモンの進行指示を受けて限定互換モデルを実装した。合成136866検査、実resetSys25検査、診断器104検査とMMU/機体/MCU/storage回帰が成功。RAM/PRAM/COWとdevice chainを保持し、reset保持中もeventを進める。採用集合とreset sequence中の再assertの扱いは[接続設計](HOST_RESET_DESIGN.md)を参照。次は3108の主ループ。以下の12月23日の「次」等は当時の履歴。
 
 3743の実OS実押下modeはForthとPS接続を準備し、両modeのheadless定義/合成runner構文、選定資産指紋、helper/helpと独立reviewを通過した。実ROM/OSを起動する3715のactualは、起動待ちとtitle cueの操作説明後、レモンの開始指示を受けて実行する。
 

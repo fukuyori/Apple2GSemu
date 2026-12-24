@@ -4,6 +4,8 @@
 
 ## 実行方法と現在の結果
 
+2026-12-24：3745の`-RunWindow -PhysicalMouse`に成功した。証跡`build/gui-os-5e3824d402164d21865d5683a198c382/result.json`、`GUI-RESULT 0 0 31464000 1464 9 0 0`。File実down、release cue発行中の保持、実upをforeground=trueで記録し、menuの9画素検査・正常closeを確認。CPU/storage error0、MCU reset pending/asserted0、全入力/controller指紋一致、base/export hash一致、専用process終了を確認した。3715・3666・3113を完了。以下の準備記録は12月23日時点の履歴。
+
 3743のPS接続も準備した。`-PhysicalMouse`をprivate fixtureのpresence flagへ結び、definition compileでGO-PHYSICAL?の一致も検査する。既定/実押下両modeのPrepareOnly、資産指定付き実押下PrepareOnly、C#helper、合成runner構文、入力指紋比較、Get-Helpのparameter表示に成功した。独立reviewのtitlebar up-armとE cue区間の監視を補正した。ROM/OS起動と画面操作は開始していない。
 
 ```powershell
@@ -58,7 +60,7 @@ title更新は所有PID/classを照合し、[SendMessageTimeoutW](https://learn.
 
 `controller-process.json`をSigma起動直後に保存し、boot中でも所有PIDを特定して停止できる。`native-interactions.json`はtitle click、physical File down、cue発行、upの時刻/実FG/physical button/cursorを記録する。ROM/MCU/元ZIP/PRAMもcontroller指紋へ加え、成功時と例外時に前後比較する。資産パスをPrepareOnlyへ渡すと、選定ROM/MCU/ZIP/PRAM/Sigmaの照合だけを行い、ROM実行もCOW作成も開始しない。
 
-開始説明には起動待ちを含める。画面無しで30M命令のROM/OS起動を進めるため数分〜10分程度の見込みで、起動中は操作不要。窓が出たらtitle文字付近を一度clickして待つ。titleのFile cueでFileを押し、release cueまで保持し、離したら動かさず待つ。全体はSigma起動から最大900秒。UIの各gesture待機は60秒。終了時に閉じmainが結果を報告し、「停止」なら記録された所有PIDと実行ファイルを照合して中断する。
+開始説明には画面表示までの待機を含める。画面無しで固定30M命令を実行してから窓を開くため、OSが先に起動していても窓は出ない。この待ち時間はOS自体の起動時間ではない。2026-12-24の実行ではSigma起動12:25:40からview.bin保存12:32:03まで約6分23秒だった。窓が出たらtitle文字付近を一度clickして待つ。titleのFile cueでFileを押し、release cueまで保持し、離したら動かさず待つ。全体はSigma起動から最大900秒。UIの各gesture待機は60秒。終了時に閉じmainが結果を報告し、「停止」なら記録された所有PIDと実行ファイルを照合して中断する。
 
 D ready後はCPU sliceとKEY poll、native close/focus監視だけを継続し、HOST pointer pollとmouse DELIVERを止める。public MOUSEのcanvas x70〜115/y32〜60でleft1、かつcontrolDを観測した時だけ押下を受け付ける。mainも実foreground/physical cursor/leftdownをgateし、D admissionからE readyまで保持を継続監視する。この範囲とbaseline再設定はfixtureの境界であり、physical座標の全mappingを保証する試験ではない。
 

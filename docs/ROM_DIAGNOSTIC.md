@@ -8,7 +8,9 @@ pwsh -NoProfile -File scripts/trace-rom.ps1 -Rom roms/ROM -Video -MaxInstruction
 
 選定したROM01のサイズ・SHA256を検査し、読み取り専用でロードする。SCCは機体の明示接続APIで初期化し、IRQをsourceごとにOR集約する。RTCはPCローカル日時を起動時に一度注入して接続し、その後は仮想tickだけで進める。再現試験は`-RtcSeconds <uint32>`で固定秒を指定できる。`-Video` はlegacy走査・floating busを接続し、windowは作成しない。省略時はvideo未接続。ROM・生成コード・ログ・結果JSONはGit登録しない。元ROM、Sigma、src、診断fixtureとrunner、生成コードの実行前後の指紋を照合する。
 
-出力は `build/rom-diagnostic/report.json` と `stdout.log`。停止理由は命令上限、guest/core例外、STP、WAIを区別する。guest例外は診断結果として保存し、runner自体の失敗とは区別する。上限到達やWAIを起動成功とは扱わない。
+出力は `build/rom-diagnostic/report.json` と `stdout.log`。停止理由は有限の境界処理回数の上限、guest/core例外、STP、WAIを区別する。guest例外は診断結果として保存し、runner自体の失敗とは区別する。上限到達やWAIを起動成功とは扱わない。
+
+2026-12-24、3600：host resetは命令境界で本体latchを適用し、保持中もMCU等のeventを進め、解除後にCPU resetを実行する。`MaxInstructions`は境界処理機会の上限で、reset/hold区間は`state.instructions`に含めない。`boundaryOpportunities`と`mcu.hostReset`に別集計する。採用集合とsequence内部の再assertの扱いは[HOST_RESET_DESIGN.md](HOST_RESET_DESIGN.md)。合成136866検査、通常GLUの実resetSys25検査、診断器104検査が成功した。10000機会の実ROM診断は10000 CPU steps・reason0/error0・入力指紋一致で、resetの発生回数は0だった。この短い診断をOS起動試験へ読み替えない。
 
 ## 仮想slot7の診断
 
