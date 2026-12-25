@@ -83,6 +83,10 @@ WAIは停止理由にせず、IRQ/NMI/ABORTが来るまで1回の内部clockを�
 
 INPUT-XT/PRESENT-XTは`( -- )`、CLOSE-XTは`( -- requested? )`、WAIT-XTは`( ms -- )`、BOUNDARY-XTは`( -- runnable? )`。inputはslice冒頭、presentは末尾。callbackは主VM上で実行する。主errorと追加の描画error、native終了error、observer解除errorを別に記録する。
 
+### 速い経路で動かすslice
+
+`GS-PLAYER-FAST-TICKS`(初期値0)に14M tick数を入れると、1 sliceはその時間だけ[高速な65C816コア](FAST_CPU.md)で進む。sliceの機会数の引数は使わない。境界確認、入力、描画、終了要求の順は変わらない。境界確認がFALSEを返し、時刻も進まない時は、そのsliceを終える。runnerでは`-FastTicks`、比較用に従来のコアで同じ区間を動かす時は`-ReferenceCore`を指定する。
+
 ## 診断と保全
 
 私有workは`build/player-<id>/`。元sourceと私有snapshotの前後指紋、controller-process.json、result/failure、diagnostic/report.json、stdout、frame、PLAYER-SNAPSHOTを保持する。中断時は記録PID・実行ファイル・生成program引数を照合して専用子だけを終了する。native試験の排他名は`Local\Apple2gsGuiAcceptance`。

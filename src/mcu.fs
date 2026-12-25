@@ -2,6 +2,7 @@
 INCLUDE src/mcu/cpu.fs
 INCLUDE src/adb-glu.fs
 INCLUDE src/mcu/machine.fs
+INCLUDE src/mcu/fast.fs
 \ Board reset needs a machine-wide reset contract. Stop at the next host
 \ instruction boundary rather than silently running through an asserted line.
 -4623 CONSTANT GS-MCU-HOST-RESET-REQUIRED

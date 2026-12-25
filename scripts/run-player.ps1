@@ -42,12 +42,18 @@ Private diagnostic exports are still produced.
 .PARAMETER ExactMouseMotion
 Keep each accepted motion sample in native mode. By default native input
 coalesces compatible unsent motion while preserving button edges and the head.
+.PARAMETER FastTicks
+Run each slice for this many 14M ticks on the fast 65C816 core. 0 keeps one opcode
+for each opportunity. SliceSize is then ignored, and executed steps are not counted.
+.PARAMETER ReferenceCore
+With FastTicks, run the same slices on the reference core, to compare the results.
 #>
 [CmdletBinding()]
 param([switch]$RunWindow,[switch]$Headless,[switch]$PrepareOnly,[string]$Sigma='',
  [string]$Rom='roms/ROM',[string]$McuRom='roms/341s0345.bin',
  [string]$StorageImage='',[string]$Pram='',[string]$Floppy35Image='',
  [string]$StateDirectory='',[switch]$NoPersistence,[switch]$ExactMouseMotion,
+ [ValidateRange(0,143181815)][int]$FastTicks=0,[switch]$ReferenceCore,
  [Nullable[uint32]]$RtcSeconds=$null,
  [ValidateRange(1,1000000)][int]$MaxSlices=1000000,
  [ValidateRange(1,10000)][int]$SliceSize=1000,
@@ -57,6 +63,7 @@ $ErrorActionPreference='Stop'
 if(([int][bool]$RunWindow+[int][bool]$Headless+[int][bool]$PrepareOnly)-gt1){throw 'Choose only one execution mode.'}
 if([bool]$StorageImage-ne[bool]$Pram){throw 'Specify both StorageImage and Pram.'}
 if($Floppy35Image-and-not$StorageImage){throw 'Floppy35Image requires StorageImage and Pram; block boot is retained.'}
+if($ReferenceCore-and-not$FastTicks){throw 'ReferenceCore requires FastTicks.'}
 $root=Split-Path -Parent $PSScriptRoot
 foreach($assetName in @('Rom','McuRom','StorageImage','Pram','Floppy35Image')){
  $assetValue=Get-Variable -Name $assetName -ValueOnly
@@ -197,6 +204,7 @@ VARIABLE PR-OBS-POINTER-MAX VARIABLE PR-OBS-MOUSE-MAX VARIABLE PR-OBS-KEY-MAX
 : PR-RUN
  @@F35MOUNT@@
  GS-PLAYER-RESET GS-PLAYER-ATTACH
+ @@FAST@@ GS-PLAYER-FAST-TICKS ! @@FASTCORE@@ N.ON !
  @@SLICE@@ GS-PLAYER-SLICE-SIZE ! @@WAIT@@ GS-PLAYER-WAIT-MS !
  @@WINDOW@@ IF GS-PLAYER-NATIVE-START @@MOUSEPOLICY@@ PR-READY THEN
  PR-OBS-START
@@ -224,6 +232,7 @@ VARIABLE PR-OBS-POINTER-MAX VARIABLE PR-OBS-MOUSE-MAX VARIABLE PR-OBS-KEY-MAX
  THEN ;
 '@
 $fixture=$fixture.Replace('@@WORK@@',$relative).Replace('@@SLICE@@',[string]$SliceSize).
+ Replace('@@FAST@@',[string]$FastTicks).Replace('@@FASTCORE@@',$(if($ReferenceCore){'FALSE'}else{'TRUE'})).
  Replace('@@WAIT@@',[string]$WaitMilliseconds).Replace('@@SLICES@@',[string]$MaxSlices).
  Replace('@@WINDOW@@',$windowLiteral).
  Replace('@@MOUSEPOLICY@@',$(if($ExactMouseMotion){'FALSE GS-INPUT-MOUSE-COALESCE !'}else{''})).

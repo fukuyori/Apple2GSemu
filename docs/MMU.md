@@ -69,3 +69,7 @@ vector選択は境界ABORTも試験するが、初期構成の外部ABORT生成�
 単位はlogical cycles/s。初回は固定280万基準を下回り、分類・shadow転送先・slow条件の再計算を減らして回復した。5試行すべてが固定基準を通過。算術のモデル仮想時間比は中央値0.919から1.144へ改善。変更前後で5負荷すべてのlogical cycle/tick値は一致した。
 
 入力・表示・音源・OSを含む統合等速ではない。特定カードのalias、open busの実画面由来値、ROMBANK非推奨機能、全電気的pin精度は未検証または未対応。
+
+## 配置表の保存
+
+切替えの設定ごとに、作成済みの配置表を32組まで保存する。同じ設定へ戻った時は、作り直さずに写す。`FALSE GS-MMU-MAPS-ON !`で毎回作り直す。全bank shadow(C036 bit4)の間は保存しない。照合は`scripts/test-mmu-maps.ps1`、概要は[FAST_CPU.md](FAST_CPU.md)。
