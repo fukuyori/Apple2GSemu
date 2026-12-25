@@ -1,3 +1,11 @@
+## 2026-12-24 19:27 更新（この項目を優先）
+
+レモンの選択1により、native入力の未送信移動集約とTalk0受動観測を実装した。既存ENQUEUEは非集約のまま、native既定は集約、`-ExactMouseMotion`で従来方式を選べる。wire独立96,235検査、方式切替・復元237検査、関連17本回帰が成功。合成1,000移動＋押下・解放はpacket 1,002→19、最大queue 128→4、button別移動合計とedge順序一致。実画面の操作感の改善率には転用しない。
+
+新準備先は`build/os-file-acceptance-1d458a21ff9a4c1d87114e308656ea36/`。Prepare/CopyTeachコンパイル・先行コピーなしSaveText拒否を確認した。窓はまだ開いていない。次は目的・操作・時間を説明して開始指示を受け、反応をレモンが判断する。操作できる場合だけTeachコピーへ進む。各段階上限15分、操作が難しければ中断してログを調べる。過去contextは証跡として保持し、再起動に使わない。コミット・プッシュは行っていない。
+
+以下は各時点の記録。選択待ち・旧contextの案内はこの更新で置き換える。
+
 # 有限区間で動かす主ループ
 
 2026-12-24、3108、3765〜3768。CPU実行の間に入力・描画・終了要求を処理する。coreは`src/player.fs`、native接続は`src/player-native.fs`、実行は`scripts/run-player.ps1`。ロードや既定実行だけではROMもwindowも起動しない。
@@ -23,6 +31,8 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 
 `RunWindow`、`Headless`、`PrepareOnly`は併用しない。既定は準備のみ。媒体を使う場合はStorageImageとPramを両方指定する。ROM/MCUは既存の選定済み画像を照合する。媒体は新しい私有copyとRAM COWへ載せ、正常終了時に媒体とPRAMを同じ世代へ自動保存し、次回に引き継ぐ。元ZIP・PRAM・既存exportは上書きしない。既定保存先はGit除外済みの`data/player-state/`、変更は`-StateDirectory`、保存先を使わない診断は`-NoPersistence`。詳細は[PERSISTENCE.md](PERSISTENCE.md)。
 
+3799で操作遅延が報告されたため、OSファイル試験controllerは`WaitMilliseconds=0`で再準備した。通常playerの既定は1のまま。[待機の実測と比較](PLAYER_LATENCY.md)参照。runnerは100000 opportunitiesごととcleanup前に、入力・描画・待機の累計時間とFIFO件数を`PLAYER-OBSERVE`へ記録する。timeoutでも専用process終了後にstdout/stderrを保持する。観測はゲスト時刻や入力を追加しない。
+
 ### 3.5インチ媒体の明示接続
 
 `-Floppy35Image`で標準800KBのProDOS順2MGまたは1画像入りZIPをunit1へ接続する。StorageImageとPramを併用し、既定のblock起動を維持する。3.5媒体だけからの起動を選ぶ引数ではない。指定しなければ従来の未接続構成と保存キーを使う。
@@ -31,7 +41,7 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 pwsh -NoProfile -File scripts/run-player.ps1 -Headless `
   -StorageImage 'disks/System Software 6.0.1 Harddisk (1989)(Apple).zip' `
   -Pram '<256byte PRAMのパス>' `
-  -Floppy35Image 'disks/Apple II GS [TOSEC]/Apple IIGS - Applications (TOSEC-v2011-03-25_CM)/Copy II Plus v9.1 (1989)(Central Point Software).zip' `
+  -Floppy35Image 'disks/Apple II GS [TOSEC]/Apple IIGS - Applications (TOSEC-v2011-03-25_CM)/DiscQuest v1.2 (1993)(Sequential Systems).zip' `
   -StateDirectory build/my-player35-state -MaxSlices 2 -SliceSize 1000 -WaitMilliseconds 0
 ```
 

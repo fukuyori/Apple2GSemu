@@ -1,4 +1,204 @@
+# 2026-12-25 引き継ぎ(ここだけを優先)
+
+担当はクロ、利用者はレモン。作業場所は`D:\home\source\forth\apple2gs`、PowerShell。確認時点は2026-12-25 22時ごろ。この節と以下の古い節が食い違う時は、この節を正とする。`PLAYER.md`と`PROGRESS.md`の先頭にある12月24日の「この項目を優先」も当時の記録である。
+
+## 今の状態
+
+- 実機の速度で動き、音も出る。窓で操作でき、System 6の起動、Finderの操作、Teachでのコピー・保存・読み直しまで確認済み。
+- `src`・`tests`・`scripts`の最新の変更は`6f1ba48`。その後はこの引き継ぎを含む文書だけ。タグとリリースはない。
+- 速度の問題は解決済み。主因はCPU、音源、画面の細かい単位の処理で、#3855で改善を組み込んだ。12月24日の節の「約0.18倍」「調査は途中」は改善前の話。
+- 進行中の作業はない。最後の作業F10(#3883)は、レモンの指示で一旦中止。コードは変更していない。
+
+## 起動方法
+
+```powershell
+pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
+  -StorageImage 'disks/System Software 6.0.1 Harddisk (1989)(Apple).zip' `
+  -Pram 'build/pram-probe-3635/PRAM-ROM01-tool-verified-20261223.bin'
+```
+
+- F9: 早送りの切替え。Ctrl+F11: Control-Reset。F12: 終了。左Alt: Command。右Alt: Option。割当ての全体は[INPUT_KEYBOARD.md](INPUT_KEYBOARD.md)。
+- 1回の実行は最長900秒(runnerの上限)。
+- 正常に終了すると、設定とディスクの変更が`data/player-state/`に保存され、次回に引き継がれる。試験では`-NoPersistence`を付け、ここへ試験の状態を入れない。
+
+## 12月25日に入れたもの
+
+| 内容 | コミット | 参照 |
+|---|---|---|
+| 高速なCPUコアとMCUコア。元のコアは比較用に残す(レモンの決定) | `74d9c02` | [FAST_CPU.md](FAST_CPU.md) |
+| 窓を実機の速度と音で動かす | `4b330d7` | `src/player-native.fs` |
+| BASIC・Monitorの試験 | `aa426b0` | `tests/monitor-basic.fs` |
+| Reset・終了のキー、左AltをCommandにする | `2196e1a` | [INPUT_KEYBOARD.md](INPUT_KEYBOARD.md) |
+| IIgsのカーソルをPCのカーソルに合わせる | `f5c39a4` | [INPUT_MOUSE.md](INPUT_MOUSE.md) |
+| C02Cの読出し(Finderのコピーが止まる原因) | `cf881c0` | [C02C_READ.md](C02C_READ.md) |
+| F9の早送り。起動約84秒分が46.5秒(約1.8倍) | `65cd16d` | [INPUT_KEYBOARD.md](INPUT_KEYBOARD.md) |
+| ファイル操作の試験とProDOSの検査 | `bfef7dc` | [OS_FILE_OPERATIONS.md](OS_FILE_OPERATIONS.md) |
+| Finderのメニューの試験の案内を改善 | `6f1ba48` | [GUI_OS_NATIVE.md](GUI_OS_NATIVE.md) |
+
+## 試験の状態
+
+- 自動試験89本と`player-persistence`は`65cd16d`の内容で合格。その後の変更は試験用スクリプトと文書だけ。
+- 窓を使う試験(キーボード、フォーカス、マウス座標、ボタン、保存、ファイル操作、Finderのメニュー)は、レモンの操作で合格。
+- 保存の試験は、レモンの承認で条件を1つ変えて合格とした。詳細は[OS_FILE_OPERATIONS.md](OS_FILE_OPERATIONS.md)。
+- まだ測っていないもの: ディスクのコピー中の早送りの倍率。F9を使ってコピーし、IIgsの時間と実時間を比べれば測れる。
+
+## 残っているタスク
+
+| tque | 内容と状態 |
+|---|---|
+| 3883 | F10でControl Panelを開く。**一旦中止。レモンの指示があるまで再開しない** |
+| 3881 | キー割当ての詳細。MacとLinuxの確認には、それぞれの実機が必要 |
+| 3877 | 時刻精度の残り。ROM01実機の位相は、一次資料か実機の測定がないと確認できない |
+| 3165 | 命令途中のABORT。着手の時期はレモンが決める |
+| 3782、3629 | 5.25インチ。3782は実媒体の指定が必要。`disks`に該当する媒体はなかった |
+| 3120〜3124 | 音源とPCM。登録は0%のままだが、発音と実時間の再生は組み込み済み。着手前に備考の残項目と`src/doc.fs`・`src/player-native.fs`を照合し、済んだ分を整理する |
+| 3125〜3134 | タスク化、性能評価、状態の保存、配布。3127なども速度改善の結果と照合してから始める |
+
+## レモンの判断が必要なこと
+
+次に進める作業。
+
+## 守ること
+
+- Sigmaは変更しない。PATHの`sigma`を使い、版を固定しない(確認時は0.15.7)。音と画像は、共通の仕組みとしての拡張なら検討できる。変更が必要な時は別途相談する。
+- `D:\home\source\zig\forthz`は読み取り専用。
+- ROM、ゲーム、私有の媒体はGitHubへ登録せず、原本も変更しない。
+- GPLなどの参照コードは移植しない。
+- 質問にはまず答え、修正は指示を受けてから行う。タグ、リリース、配布物の作成も同じで、配布物はレモンが`-Sign`付きで作る。
+
+## 作業上の注意
+
+- **コード領域:** 上限は65,535 opで、空きは7,544 op(22時ごろに測定)。5,000を下回りそうなら止めて相談する。`REQUIRE-EXTENSION`は約1,400 opを使うので避ける。
+- **tque:** `tque edit -n`は備考を追記せず**置き換える**。`tque show`で元の備考を読み、追記した全文を`--note-file`で渡す。
+- **改行:** CRLFとLFが混在しているので、編集時は元の改行を保つ。
+- **Git Bash:** 出力の先頭が欠けることがある。ファイルへ書いてから読む。
+- **窓の試験:** 開く前にレモンへ手順を伝え、合図を受けてから開く。Finderのメニューの試験は、別の窓が前面に出ると止まる。止まった時は、前面に出たプログラム名がエラーに残る。
+- **作業用の道具:** Git対象外の`build/proto-65816/fix/`にある。消すと失われる。
+  - `tree.sh <新しい名前> 7 - "<試験名の一覧>"`: ステージした内容だけを取り出して試験する。
+  - `s9-tests.txt`: 自動試験89本の一覧。
+  - `s6win.ps1 -Slices <数> -Timeout <900以下> -Out <名前>`: 確認用の窓を開く。
+  - `s1size.fs`: コード領域の空きを測る。`sigma -m256M`で実行する。
+
+---
+
+以下は過去の時点の記録。
+
+# 2026-12-24 20:45 引き継ぎ（最優先）
+
+担当はロク、利用者はレモン。作業場所は`D:\home\source\forth\apple2gs`、PowerShell。今回の依頼は引き継ぎ作成のみ。ここで止め、コード修正・性能調査・GUI試験を自動再開しない。
+
+## 最も重要な訂正：速度調査は途中
+
+レモンの指摘は速度低下の原因についてであり、コピー途中の例外とは別の話である。ロクは両者を取り違えたうえ、速度の主因を絞り込む前に中止を判断した。この判断は早計だった。
+
+**「十分に調査したが原因不明」ではない。入力・描画・待機の時間とマウス滞留を測ったところで止まっており、残る約666秒の処理別内訳をまだ調べていない。** CPU命令処理、MCU、bus、event dispatch、trace/log、loopのどれが最大の費用かを判定する計測は行っていない。
+
+現在が約0.18倍という事実はあるが、実機相当まで改善可能か・不可能かを判断する材料は不足している。「実機並みを達成できない」「速度の原因を調査済み」と説明してはならない。「約5.6倍必要」は今回の測定値を等速へ換算した値で、改善不能の根拠ではない。以前の「実用速度を前提に続ける根拠がない」という記述は、この訂正を優先して読む。
+
+レモンの直近の確認に対し、ロクは「調査して不明ではなく、必要な調査をまだ行っていない」と回答済み。その後の依頼は引き継ぎ作成であり、性能調査の再開許可には読み替えない。
+
+## 測った事実と証跡
+
+最新実画面の基点：`build/os-file-acceptance-1d458a21ff9a4c1d87114e308656ea36/`。
+実行work：同基点の`project/build/player-2ea1bd474ee642219bbd003ea60ef963/`。以下はこのwork内。
+
+| 観測 | 値・意味 |
+|---|---|
+| 記録数 | PLAYER-OBSERVEとPLAYER-MOUSE-OBSERVE各586件 |
+| 観測区間の実時間 | 705.967727秒 |
+| 同区間のゲスト時間 | 126.630644秒、実時間比0.179372 |
+| 入力処理 | 0.922719秒 |
+| 描画処理 | 38.855925秒 |
+| 待機処理 | 0.030340秒 |
+| 残余 | 666.158743秒。CPU単体時間ではなく、上記以外の処理とscheduling等を含む |
+| mouse queue | 最大17・終了0、旧非集約試験は最大128・終了94 |
+| 集約・Talk0 | 集約1,549件、開始5,769・応答準備720・commit720・abort0 |
+| 最後の約21秒 | queueは空、Talk0開始は459回増加。送信件数が増えないことだけで停止と判定しない |
+| 利用者の判定 | 「早くなったが、まだ操作可能とは言えない」 |
+
+`latency-summary.json`が集計、`latency-observations.json`が全観測、`diagnostic/stdout.log`が元ログ、`diagnostic/report.json`が機器状態と入力指紋。入力操作と区間が違うため、旧試験との比を制御された高速化率として扱わない。新ログのschema30値は[PLAYER_LATENCY.md](PLAYER_LATENCY.md)を参照。
+
+## 保持している実装と検証
+
+- イベント検索索引を`src/timing.fs`へ採用。固定32M命令headlessの単発比較444.155→389.724秒、機器状態・RAM・画像・媒体・PRAM・event予定一致。独立5,118,797検査と19本回帰成功。[EVENT_TIMING_PERFORMANCE.md](EVENT_TIMING_PERFORMANCE.md)。DOC私有試作は効果が小さく、本体へ採用していない。
+- マウス移動集約を`src/adb-mouse.fs`、bridge、native、runnerへ実装。native既定は集約、`-ExactMouseMotion`で従来方式。直接の従来ENQUEUEとheadless既定は非集約。独立wire96,235検査、方式切替・終了復元237検査、関連17本回帰成功。合成packet1,002→19は実OSの速度測定ではない。[MOUSE_RESPONSE_PLAN.md](MOUSE_RESPONSE_PLAN.md)。
+- 関連証跡は`build/mouse-regression-5b98926cebbd41b7805d6a1b5b5cb77c/summary.json`、`build/adb-mouse-coalescing-34b76e17370341e789c3aecb35da57cb/result.json`、`build/player-mouse-policy-c92cb18b554d450499c2c9afcd63b309/result.json`。
+- 原本ROM・媒体は変更せず、RAM COWと私有コピーだけを使う。保護対象20件を引き継ぎ作成時にも再照合し一致。
+
+## コピー中の例外停止（速度調査とは分ける）
+
+20:10:30起動、20:22:18に58,535,231命令後、命令開始03:4104からE0:C02C readでGS-UNMAPPED (-4502)。15分期限や通常closeではない。最終PNGは「Reading: Teach」「Items remaining to be copied: 1」。診断HDD exportはFS整合性検査成功だが`/HARDDISK/TEACH`なし、通常の保存世代を公開していない。`copy-interruption-inspection.json`に記録。診断exportを成功世代へ昇格させない。
+
+レモンの「必要です」を受け、C02C readだけ既存FLOAT hookへ渡す1行を`src/mmu.fs`に加えた。一次FW Beta E-5では文字ROMのtest read口だが通常値の規定はなく、MAME互換の浮動値を選ぶ限定方針。KEGSは通常0と異なる。実機値とは断定しない。書込み、未知IO、test mode範囲は広げない。[C02C_READ.md](C02C_READ.md)。
+
+この修正は中止時点の途中状態で保持している。既存12本回帰は成功（`build/c02c-regression-d3801b56fb1f4cf184c07f568f1cd47f/summary.json`）だが、専用fixture`tests/c02c-read.fs`は作成されていない。`scripts/test-c02c-read.ps1`だけがあるため、現状そのwrapperを実行しても専用検証はできない。C02C専用検証や実コピー成功へ読み替えない。レビューagentの読取り確認は終了、fixture担当はinterrupt済み。
+
+## タスク状態と、再開指示があった場合の順序
+
+| tque | 状態 |
+|---|---|
+| 3119、3799 | 実操作の受入は成功しておらず、停止したまま保持 |
+| 3800 / 3801 | SaveText / ReadBack。前段コピー成功がないため進めない |
+| 3831〜3835 | 診断拡充と集約の実装・自動検証を記録済み |
+| 3841 | 定期観測の集計だけを完了。速度主因の特定を完了したタスクではない |
+| 3842 / 3843 | 中止で管理上閉鎖。C02C修正・専用試験の完了を意味しない |
+| 3844 | C02C差分の読取りレビューのみ終了 |
+| 3847 | 【保留】速度低下の主因を処理別計測で調査。再開指示を受けるまで開始しない |
+| 3846 | 今回の引き継ぎ作成 |
+
+再開を依頼された場合、最初に依頼が「速度の原因調査」なのか、別の作業なのかを確認する。速度調査なら3847を対象とし、既存ログと実行経路を読んだ後、残余の処理別費用を測る。計測追加が必要なら私有headless比較で観測費用を測り、guest clock・入力・実行内容を変えていないことと最終状態一致を検証する。まず原因と改善余地を示し、C02C修正やGUIコピーを速度調査の代替にしない。調査が30分以上になる見込みなら、開始前に子タスクへ分割する。
+
+## Git・資産・実行状態
+
+20:42時点のHEADとローカルorigin/mainはいずれも`c72e4c8da3a36052321ec8511738ac24f13af52b`。リモートサーバーへの照会は今回行っていないため、これを最新リモート一致と説明しない。最新AGENTSに従いコミット・プッシュ・タグ・リリースは行わない。作業ツリーには上記変更と前段のOSファイル受入準備が残る。引き継ぎ作成時の`git status --short`を`build/handoff-3846/git-status.txt`へ保存した。
+
+`roms/`、`disks/`、`build/`、`tmp/`、`data/`は既存のGit除外。ROM・ゲーム・私有媒体を公開しない。保護manifestは`build/player35-assets-7788562c2dd444da8446605aeded8103/os-file-input-guards.json`。媒体選定と読取り検証は[OS_FILE_OPERATIONS.md](OS_FILE_OPERATIONS.md)、[PRODOS_READ.md](PRODOS_READ.md)を参照。
+
+SigmaはPATH上の`sigma`を使い、版を固定しない(2026-12-24、レモンの指示)。以前の記録にある`build/sigma-release/bin/sigma.exe`(0.15.3、SHA256 `46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82`)は過去の測定に使った版で、今後の指定には使わない。引き継ぎ時点でSigma processは稼働していない。通常の`data/player-state/`へ試験状態を持ち込まない。
+
+---
+
+以下は過去の時点の記録。判断や再開の案内が食い違う場合は、この引き継ぎを優先する。
+
+## 2026-12-24 20:40：実用速度を前提とする作業を中止
+
+レモンから「実機レベルの速度が出ないのであれば、対応は中止するので早めに言って」と指示があった。現状の実画面測定は実時間705.968秒でゲスト126.631秒、約0.179倍。等速には約5.6倍の高速化が必要だが、達成を裏付ける測定や見通しはない。実現不可能と証明したわけではないものの、実用速度を前提に作業を続ける根拠がないため中止する。
+
+3842のC02C対応と3843独立fixture作成を停止し、追加GUI・性能試験・修正を行わない。C02Cの1行変更と説明文書・試験wrapperは途中の状態で保持する。独立fixtureは停止時点では作成されていない。停止前に12本の既存回帰は成功したが、C02C専用検証や実コピーの成功を意味しない。専用Sigmaの稼働なし。原本媒体と既存証跡は保持し、コミット・プッシュは行わない。以下の「続行」「終了予定」「次試験」は中止前の経緯であり、自動再開しない。
+
+## 2026-12-24 20:27 更新：集約版も操作困難、コピー中に例外停止
+
+レモンの開始指示で20:10:30に3799を起動した。レモンは「早くなったが、まだ操作可能とは言えない」と報告。コピーを中断する案内後、レモンから「コピー途中で終了した」と報告があった。終了は20:22:18、15分期限より前の`GS-UNMAPPED (-4502)`であり、通常closeではない。58,535,231命令後、命令開始`03:4104`から`E0:C02C`を読取り停止した。cleanup/secondary/detachは0、専用PID19944は終了した。
+
+最終画像はFinderの「Reading: Teach」「Items remaining to be copied: 1」。診断HDD exportの全ファイルシステム検査は成功したが`/HARDDISK/TEACH`は存在しない。CopyTeach受入は失敗、通常保存世代の公開なし。copy-storeにはlock記録だけがあり、異常終了時の診断exportを次の受入seedへ昇格させない。原本・backup等20guardと実行source指紋は一致。元媒体は保持されている。
+
+586件の定期観測では集約有効、1,549入力を集約し、最大mouse queue17・最終0、pointer最大0、Talk0開始5,769/準備720/commit720/abort0。最終約21秒もTalk0開始は459回増え、queueは空だった。旧試験の最大128/最終94という滞留は今回繰り返していない。ただし入力操作と期間が異なり、制御された速度比較ではない。実時間705.968秒に対しゲスト126.631秒（0.179372倍）、入力0.923秒、描画38.856秒、待機0.030秒、残余666.159秒。残余はCPU/MCU/bus/events/trace/loop/logging/schedulingを含み、CPU単体の費用ではない。集約だけで操作可能とは判定しない。
+
+証跡は`build/os-file-acceptance-1d458a21ff9a4c1d87114e308656ea36/project/build/player-2ea1bd474ee642219bbd003ea60ef963/diagnostic/report.json`、同`stdout.log`・最終PNG、`build/os-file-acceptance-1d458a21ff9a4c1d87114e308656ea36/project/build/player-2ea1bd474ee642219bbd003ea60ef963/latency-summary.json`、`build/os-file-acceptance-1d458a21ff9a4c1d87114e308656ea36/project/build/player-2ea1bd474ee642219bbd003ea60ef963/latency-observations.json`、`build/os-file-acceptance-1d458a21ff9a4c1d87114e308656ea36/project/build/player-2ea1bd474ee642219bbd003ea60ef963/copy-interruption-inspection.json`。controller失敗記録は`build/os-file-acceptance-1d458a21ff9a4c1d87114e308656ea36/copyteach-failure-db7a1c729f094757872b70f701f7e9d5.json`。
+
+3841へ分析結果を記録した。3842でC02CのI/O接続と仕様根拠を調査する。現行MMUとdevice chainにはC02Cの応答処理がない。ローカル参照MAME（BSD-3-Clause）は既定floating bus、KEGS（GPLv3）は通常0、test mode40ではvideo dataとし、参照間で応答値が違う。これだけで実機の応答値を断定せず、修正前に一次資料と採用範囲を確定する。参照コードは移植しない。今回コード修正・追加GUI起動・Sigma再build・Git操作は行っていない。3799/3119は継続、SaveText/ReadBackへは進めない。旧「窓はまだ開いていない」「新contextで開始」の記述はこの結果で置き換える。
+
+## 2026-12-24 19:27 更新（この項目を優先）
+
+レモンの選択1により、native入力の未送信移動集約とTalk0受動観測を実装した。既存ENQUEUEは非集約のまま、native既定は集約、`-ExactMouseMotion`で従来方式を選べる。wire独立96,235検査、方式切替・復元237検査、関連17本回帰が成功。合成1,000移動＋押下・解放はpacket 1,002→19、最大queue 128→4、button別移動合計とedge順序一致。実画面の操作感の改善率には転用しない。
+
+新準備先は`build/os-file-acceptance-1d458a21ff9a4c1d87114e308656ea36/`。Prepare/CopyTeachコンパイル・先行コピーなしSaveText拒否を確認した。窓はまだ開いていない。次は目的・操作・時間を説明して開始指示を受け、反応をレモンが判断する。操作できる場合だけTeachコピーへ進む。各段階上限15分、操作が難しければ中断してログを調べる。過去contextは証跡として保持し、再起動に使わない。コミット・プッシュは行っていない。
+
+以下は各時点の記録。選択待ち・旧contextの案内はこの更新で置き換える。
+
 # 最新の状況：2026-12-24
+
+次の入力試験前の受動観測拡充は3831へ登録済み。レモンの入力方針選択後、新Prepare前にTalk0開始/command/address/TXphase/commit/abort/reset/SRQ/GLU mousefull/CPU IRQ maskを追加し、過去ログでは区別できない報告停止理由を切り分ける。過去のcontext・保存世代を修復や置換で再利用しない。
+
+**19:04の優先事項：入力方針の判断が必要。** rootはイベント検索のactive索引＋24枠以上の全走査fallbackを本体`src/timing.fs`へ採用した。32M headlessは444.155→389.724秒、CPU/MCU/機器状態・RAM・HDD/3.5/PRAM/画像・event予定一致。新`test-timing-index.ps1`の5118797検査、19本回帰も成功。DOC試作はprivate oracle185808ケース成功だが効果が小さく不採用。詳細[EVENT_TIMING_PERFORMANCE.md](EVENT_TIMING_PERFORMANCE.md)。**GUIは開かない。** [MOUSE_RESPONSE_PLAN.md](MOUSE_RESPONSE_PLAN.md)の1=未送信連続motion集約（推奨、button/head保護、軌跡・加速が変わり得る）と2=非集約を維持して速度調査継続について、レモンの選択を受ける。集約コードは実装していない。source採用により過去contextのroot source指紋とは変わっているため、旧contextを次の起動に使わず、判断と実装後に新Prepareを作る。タグ・リリース・Sigma再build・コミット・プッシュは行っていない。
+
+**18:28以降：実画面を再開しない。** 3799のWait0再試験でもレモンが操作困難と報告し、中断した。正常close/error全0で世代66c4a217e1f14c5fa21a59380ccd551fを保存したが、TeachはHDDに存在せずCopyTeach失敗。350定期観測を解析し、実時間693.964秒でゲスト83.810秒、入力0.988秒/描画32.037秒/待機0.026秒/残余660.913秒、mouse FIFO最大128/最終94・最終36秒TX763固定を確認。source/input guards一致、owned PID54788終了。詳細[PLAYER_LATENCY.md](PLAYER_LATENCY.md)。3820〜3823で解析・実ROM診断比較を継続し、3824/3825でevent NEXTの全64枠走査をactive索引へ置換する私有試作/独立差分fixtureを準備している。原本srcは採用前に変更しない。動作と効果を検証するまで次の手動試験へ進めない。下記の「開始指示後に再開」は再試験前の記録。
+
+再試験用の最新contextは **`build/os-file-acceptance-f95e91a9ed924a78bff1b02528c93f4a/context.json`**。待機0に加え、INPUT/PRESENT/WAIT計時とFIFOの定期観測、timeout時のstdout/stderr保存を追加済み。計時付き100万命令はerror0・計時なしとCPU/MCU/画像/PRAM/3.5出力一致。意図的な3秒timeoutでも4観測を保存した。Prepare/CopyTeachcompile/先行段階gateも通過。次の実画面は開始指示後に、このcontextでポインターとclickの反応を確認してからTeachコピーを行う。まだ操作困難なら停止し、保存した定期ログを解析する。追加後の実画面はまだ開いていない。
+
+3799の初回実画面は17:26:24開始、17:37:43前にdesktop/HARDDISK/SystemTools2表示を観測。その後レモンが応答遅延で操作困難と報告し、17:41:24に900秒期限で終了。GuardFailures=[]、コピー成功なし、current公開なし、owned PID28440終了。3810で1MSの実測中央値15.569msと、同じ実ROM100万命令の待機1/0比較21.142秒/10.639秒・終了状態一致を確認した。試験controllerの待機だけ0へ変更し、新context `build/os-file-acceptance-f95e91a9ed924a78bff1b02528c93f4a/context.json` のPrepare/CopyTeachcompile/段階gateを検証済み。旧contextは証跡として保持。次は再度説明・開始指示後に、まず実画面の応答を確認してからTeachコピーへ進む。操作感改善やコピー成功はまだ判定していない。[PLAYER_LATENCY.md](PLAYER_LATENCY.md)と[手順](OS_FILE_OPERATIONS.md)参照。以下の「まだ開始していない」は初回前の記録。
+
+3119を継続し、依存見直し・媒体調査・読取り検証器・私有受入controllerを準備した。詳細と次のコマンドは[OS_FILE_OPERATIONS.md](OS_FILE_OPERATIONS.md)。合成54検査、全3媒体の整合性、Prepare/CopyTeachコンパイル、先行コピーなしのSaveText拒否を確認。現行contextは`build/os-file-acceptance-25e9549521ed4e4e83ad163d8fade10f/context.json`。6M/12Mのheadlessはerror0だが最終画面はWelcomeで、今回の3.5構成のデスクトップ到達とは数えない。3799の実画面はまだ開始しておらず、操作説明と開始指示が必要。次はSYSTEMTOOLS2のTEACHをHARDDISKルートへコピーし、完了後に窓を閉じる。各段階の上限15分。前の短い試験の「約5秒でclose」は適用しない。最新AGENTSのGit条件に従い、この作業の変更はコミット・プッシュせず保持する。
 
 15:53、3795の3.5付きnative2回受入も成功した。2回とも正常close/error全0、3payload saveA→loadA/saveB、元/旧A/入力/backup保持、専用Sigma終了。証跡`build/player-persistence-native-59716a3a34bf4b45bbc15a886eead6ea/result.json`。3116はこの範囲で完了する。初回は手動close前に60秒期限で終了したため成功へ数えず、原本保持と公開pointer0を確認して120秒で再開した。controller既定も120秒に揃える。[PLAYER.md](PLAYER.md)に詳細。Git反映・remote一致は3795/3116へ記録する。以下の3795開始指示待ちは経緯であり、受入済み。
 

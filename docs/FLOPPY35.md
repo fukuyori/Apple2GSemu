@@ -2,6 +2,8 @@
 
 2026-12-24、3116、3783〜3786/3790。レモンが指定した`disks/`の800KB媒体を使い、5.25インチ実媒体受入より先行した。5.25固有の3115/3628/3782は完了にしない。
 
+3119のファイル走査で、下記の低水準試験に用いたCopy II Plusのディレクトリ参照異常を検出した。既存のflux・GCR・別保存試験とは別の条件であり、この画像をOS文書保存先には採用しない。整合性を検査したDISCQUESTへ変更する。[選定根拠](OS_FILE_OPERATIONS.md)を参照。
+
 ## モジュールと接続
 
 coreはoptionalな`GS-IWM-SENSE-XT ( tick -- level )`を持ち、status readの同期後に呼ぶ。hook0なら従来の`GS-IWM-SENSE`を使用する。resetはhookを保持する。GS-TICKをcallbackから再入しない。
