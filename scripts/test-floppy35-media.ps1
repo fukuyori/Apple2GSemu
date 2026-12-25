@@ -136,7 +136,7 @@ $lines.Add(': F35T-BAD-PATH CASE')
 for($i=0;$i-lt$badVectors.Count;$i++){$lines.Add($i.ToString()+' OF S" '+$badVectors[$i].path.Replace('\','/')+'" ENDOF')}
 $lines.Add('-4959 THROW ENDCASE ;');$lines.Add('INCLUDE tests/floppy35-media.fs')
 [IO.File]::WriteAllText($program,($lines-join[Environment]::NewLine))
-if(-not$Sigma){$Sigma=Join-Path $root 'build/sigma-release/bin/sigma.exe'}
+if(-not$Sigma){$Sigma='sigma'}
 $Sigma=(Get-Command $Sigma -ErrorAction Stop).Source
 $files=@(Get-ChildItem (Join-Path $root 'src') -Recurse -File -Filter '*.fs')
 $files+=Get-Item (Join-Path $root 'tests/floppy35-media.fs'),$PSCommandPath,$Sigma,$program,$synthetic,$realCopy,$protectedCopy,$expectedPayload,$mediaSource

@@ -39,8 +39,8 @@ busyは常時0ではなく、request、capture、転送、解除のphaseを持�
 ```powershell
 pwsh -NoProfile -File scripts/test-doc.ps1
 pwsh -NoProfile -File scripts/test-doc-batch.ps1
-pwsh -NoProfile -File scripts/test-machine.ps1 -Sigma build/sigma-release/bin/sigma.exe
-pwsh -NoProfile -File scripts/test-rom-diagnostic.ps1 -Sigma build/sigma-release/bin/sigma.exe
+pwsh -NoProfile -File scripts/test-machine.ps1
+pwsh -NoProfile -File scripts/test-rom-diagnostic.ps1
 pwsh -NoProfile -File scripts/trace-rom.ps1 -Video -RtcSeconds 3880865506
 ```
 

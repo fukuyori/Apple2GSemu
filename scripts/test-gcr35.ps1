@@ -9,7 +9,7 @@ Uses the existing Sigma with private logs. No ROM, disk image or window is used.
 param([string]$Sigma='', [ValidateRange(1,300)][int]$TimeoutSeconds=180)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
-if(-not$Sigma){$Sigma=Join-Path $root 'build/sigma-release/bin/sigma.exe'}
+if(-not$Sigma){$Sigma='sigma'}
 $Sigma=(Get-Command $Sigma -ErrorAction Stop).Source
 $work=Join-Path $root ('build/gcr35-'+[guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($work)

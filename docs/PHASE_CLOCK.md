@@ -41,7 +41,7 @@ P=100、R=40、L=10、FAST=10、EPOCH=0ならnow=35はend=60、now=30はend=40�
 ## 独立試験と実行結果
 
 ```powershell
-pwsh -NoProfile -File scripts/test-phase-clock.ps1 -Sigma .\build\sigma-release\bin\sigma.exe
+pwsh -NoProfile -File scripts/test-phase-clock.ps1
 ```
 
 最適化済みSigmaのSHA256は `46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82`。2026-12-18に終了コード0、`34 PHASE-CLOCK-PASS` を確認した。各プロセスの既定期限は15秒。

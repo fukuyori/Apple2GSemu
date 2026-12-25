@@ -41,7 +41,7 @@ $validateAssets=[bool]($RunWindow-or$StorageImage-or$Pram)
 if($validateAssets-and(-not$StorageImage-or-not$Pram)){throw 'Specify both -StorageImage and -Pram for asset validation.'}
 if(-not $IsWindows){throw 'This GUI acceptance requires Windows.'}
 $root=Split-Path -Parent $PSScriptRoot
-if(-not $Sigma){$Sigma=Join-Path $root 'build/sigma-release/bin/sigma.exe'}
+if(-not $Sigma){$Sigma='sigma'}
 $Sigma=(Get-Command $Sigma -ErrorAction Stop).Source
 . (Join-Path $PSScriptRoot 'gui-os-driver.ps1')
 Initialize-GuiOsNative
@@ -121,9 +121,6 @@ if($validateAssets) {
     if(-not[IO.Path]::IsPathRooted($Pram)){$Pram=Join-Path $root $Pram}
     if((Get-FileHash -LiteralPath $Pram).Hash-ne'99026725FDAECABE5364E0B5F47D23535B7CAD60638A3E09235F14A0E763E849'){
         throw 'Menu assertions require the selected tool-verified ROM01 PRAM.'
-    }
-    if((Get-FileHash -LiteralPath $Sigma).Hash-ne'46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82'){
-        throw 'Native assertions require the selected Sigma binary.'
     }
 }
 $runner=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'trace-rom.ps1'))

@@ -12,7 +12,7 @@ Sigmaのnativeマウス入力と表示倍率を検査する。
 ボタン合成を省き、座標・倍率を検査する。タイトル文字付近をクリックして離し、
 実カーソルをその位置に置いたまま待つ。
 .PARAMETER Sigma
-既存のSigma実行ファイル。既定はbuild/sigma-release/bin/sigma.exe。
+既存のSigma実行ファイル。既定はPATH上のsigma。
 .PARAMETER TimeoutSeconds
 全体の制限秒数。既定120秒。
 .EXAMPLE
@@ -26,7 +26,7 @@ param([switch]$RunWindow, [switch]$CoordinatesOnly, [string]$Sigma = '', [Valida
 $ErrorActionPreference = 'Stop'
 if (-not $IsWindows) { throw 'This acceptance runner requires Windows.' }
 $root = Split-Path -Parent $PSScriptRoot
-if (-not $Sigma) { $Sigma = Join-Path $root 'build/sigma-release/bin/sigma.exe' }
+if (-not $Sigma) { $Sigma = 'sigma' }
 $work = Join-Path $root 'build/input-mouse-native'
 [void][IO.Directory]::CreateDirectory($work)
 $control = Join-Path $work 'control'

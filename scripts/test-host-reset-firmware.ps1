@@ -14,7 +14,7 @@ param([string]$Sigma='', [string]$Rom='roms/ROM',
       [ValidateRange(1,180)][int]$TimeoutSeconds=60)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
-if(-not $Sigma){$Sigma=Join-Path $root 'build/sigma-release/bin/sigma.exe'}
+if(-not $Sigma){$Sigma='sigma'}
 $exe=(Get-Command $Sigma -ErrorAction Stop).Source
 function Resolve-ResetAsset([string]$Path,[long]$Size,[string]$Hash) {
     $full=if([IO.Path]::IsPathRooted($Path)){$Path}else{Join-Path $root $Path}

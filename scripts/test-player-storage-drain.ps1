@@ -9,7 +9,7 @@ ROM・OS・windowは使わない。既存Sigmaと全入力の指紋、専用子p
 param([string]$Sigma='', [ValidateRange(1,180)][int]$TimeoutSeconds=60)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
-if(-not$Sigma){$Sigma=Join-Path $root 'build/sigma-release/bin/sigma.exe'}
+if(-not$Sigma){$Sigma='sigma'}
 $exe=(Get-Command $Sigma -ErrorAction Stop).Source
 $work=Join-Path $root ('build/player-storage-drain-'+[guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($work)

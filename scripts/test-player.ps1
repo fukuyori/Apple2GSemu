@@ -9,7 +9,7 @@ ROM・OS・windowは使わない。実行前後のsource・fixture・runner・Si
 param([string]$Sigma='', [ValidateRange(1,180)][int]$TimeoutSeconds=90)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
-if(-not $Sigma){$Sigma=Join-Path $root 'build/sigma-release/bin/sigma.exe'}
+if(-not $Sigma){$Sigma='sigma'}
 $Sigma=(Get-Command $Sigma -ErrorAction Stop).Source
 $work=Join-Path $root ('build/player-'+[Guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($work)

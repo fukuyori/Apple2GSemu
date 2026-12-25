@@ -82,7 +82,7 @@ GS-RTC-PRAM 256 RD-FILE @ READ-FILE THROW 256 <> IF -4732 THROW THEN
 RD-FILE @ CLOSE-FILE THROW
 "@
 }
-if(-not $Sigma){$Sigma=Join-Path $root 'build/sigma-release/bin/sigma.exe'}
+if(-not $Sigma){$Sigma='sigma'}
 $exe=(Get-Command $Sigma -ErrorAction Stop).Source
 $romPath=if([IO.Path]::IsPathRooted($Rom)){$Rom}else{Join-Path $root $Rom}
 $romPath=(Resolve-Path -LiteralPath $romPath).Path

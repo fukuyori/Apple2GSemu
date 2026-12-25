@@ -33,7 +33,7 @@ odd readはcontrolを更新しread値を返すが、mode/dataへ0を書き込ま
 ```powershell
 pwsh -NoProfile -File scripts/test-iwm-clock.ps1
 pwsh -NoProfile -File scripts/test-iwm.ps1
-pwsh -NoProfile -File scripts/test-machine.ps1 -Sigma build/sigma-release/bin/sigma.exe
+pwsh -NoProfile -File scripts/test-machine.ps1
 pwsh -NoProfile -File scripts/trace-rom.ps1 -Video -RtcSeconds 3880865506 -MaxInstructions 3000000 -TimeoutSeconds 90
 ```
 

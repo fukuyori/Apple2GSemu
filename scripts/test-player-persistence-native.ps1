@@ -31,7 +31,7 @@ foreach($name in @('Rom','McuRom','StorageImage','Pram','Floppy35Image')){
  $value=Get-Variable -Name $name -ValueOnly
  if($value-and-not[IO.Path]::IsPathRooted($value)){Set-Variable -Name $name -Value (Join-Path $root $value)}
 }
-if(-not$Sigma){$Sigma=Join-Path $root 'build/sigma-release/bin/sigma.exe'}
+if(-not$Sigma){$Sigma='sigma'}
 $Sigma=(Get-Command $Sigma -ErrorAction Stop).Source
 $playerScript=Join-Path $PSScriptRoot 'run-player.ps1'
 $helper=Join-Path $PSScriptRoot 'player-state.ps1'

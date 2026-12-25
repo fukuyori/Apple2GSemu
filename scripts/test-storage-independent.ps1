@@ -22,7 +22,7 @@ $forth=@"
 INCLUDE tests/storage-independent.fs
 "@
 [IO.File]::WriteAllText($program,$forth)
-if (-not $Sigma) { $Sigma = Join-Path $root 'build/sigma-release/bin/sigma.exe' }
+if (-not $Sigma) { $Sigma = 'sigma' }
 $info = [Diagnostics.ProcessStartInfo]::new()
 $info.FileName = (Get-Command $Sigma -ErrorAction Stop).Source
 $info.WorkingDirectory = $root

@@ -8,7 +8,7 @@ if($MinimizeAfterHold-and-not$PhysicalMouse){throw '-MinimizeAfterHold requires 
 if($RestoreAfterMinimize-and-not$MinimizeAfterHold){throw '-RestoreAfterMinimize requires -Run -HeldOnly -PhysicalMouse -MinimizeAfterHold.'}
 if(-not $IsWindows){throw 'Windows native acceptance only.'}
 $root=Split-Path -Parent $PSScriptRoot
-if(-not $Sigma){$Sigma=Join-Path $root 'build/sigma-release/bin/sigma.exe'}
+if(-not $Sigma){$Sigma='sigma'}
 $work=Join-Path $root 'build/input-focus-native'
 [void][IO.Directory]::CreateDirectory($work)
 $control=Join-Path $work 'control'; $ready=Join-Path $work 'ready'

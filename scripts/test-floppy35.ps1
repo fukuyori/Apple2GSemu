@@ -120,7 +120,7 @@ try {
  }
  $lines.Add('INCLUDE tests/floppy35.fs')
  [IO.File]::WriteAllText($program,($lines-join[Environment]::NewLine))
- if(-not$Sigma){$Sigma=Join-Path $root 'build/sigma-release/bin/sigma.exe'}
+ if(-not$Sigma){$Sigma='sigma'}
  $Sigma=(Get-Command $Sigma -ErrorAction Stop).Source
  $files=@(Get-ChildItem (Join-Path $root 'src') -Recurse -File -Filter '*.fs')
  $files+=Get-Item (Join-Path $root 'tests/floppy35.fs'),$PSCommandPath,$Sigma,$program,$sourceZip,$backup,$private

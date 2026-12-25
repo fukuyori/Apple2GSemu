@@ -40,7 +40,7 @@ GS-VIDEO-TIMING-RESET GS-VIDEO-ATTACH
 0はこの例で明示した検証用秒値であり、通常起動の既定値ではない。RTCはvideoより先にattachして下流に置く。videoがC034のborderを更新してからRTCへ委譲する。chain構築後に下流deviceだけを再attachしない。
 
 ```powershell
-pwsh -NoProfile -File scripts/test-clock.ps1 -Sigma ./build/sigma-release/bin/sigma.exe
+pwsh -NoProfile -File scripts/test-clock.ps1
 ```
 
 **2987 checks PASS**。全256PRAM番地の手製transaction、基本alias、WP、秒byte読書き、32bit wrap、有理数の秒境界、完了時点のdata、reset中の時刻保持、busy・方向・command例外、MMU＋videoのborder共有を検証した。Sigma SHA256は`46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82`。

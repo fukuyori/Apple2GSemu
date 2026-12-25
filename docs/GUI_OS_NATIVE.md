@@ -1,6 +1,6 @@
 # 実ROM GUIのnative入力fixture
 
-3715。`tests/gui-os.fs`は定義のみを追加し、ロードでwindowを開かない。main所有の`scripts/test-gui-os.ps1`が私有snapshotへコピーし、`@@WORK@@`を専用work directoryへ置換して実行する。固定Sigmaを再buildせず、ROM/MCU/媒体原本は変更しない。
+3715。`tests/gui-os.fs`は定義のみを追加し、ロードでwindowを開かない。main所有の`scripts/test-gui-os.ps1`が私有snapshotへコピーし、`@@WORK@@`を専用work directoryへ置換して実行する。PATH上の`sigma`を使い、ROM/MCU/媒体原本は変更しない。
 
 ## 実行方法と現在の結果
 

@@ -33,7 +33,7 @@ mouse C024、keyCode commandのキーマップ変換、charset/layoutのwire fra
 ## 試験とROM実行
 
 ```powershell
-pwsh -NoProfile -File scripts/test-adb.ps1 -Sigma ./build/sigma-release/bin/sigma.exe
+pwsh -NoProfile -File scripts/test-adb.ps1
 pwsh -NoProfile -File scripts/trace-rom.ps1 -Video -MaxInstructions 1000000 -TraceEntries 64
 ```
 

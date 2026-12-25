@@ -4,7 +4,7 @@ param([string]$Sigma = '', [ValidateRange(3,15)][int]$Trials = 5,
       [ValidateRange(1,120)][int]$TimeoutSeconds = 30)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-if (-not $Sigma) { $Sigma = Join-Path $root 'build/sigma-release/bin/sigma.exe' }
+if (-not $Sigma) { $Sigma = 'sigma' }
 $exe = (Get-Command $Sigma -ErrorAction Stop).Source
 function Get-SourceHashes {
     Get-ChildItem (Join-Path $root 'src') -Recurse -File -Filter '*.fs' |

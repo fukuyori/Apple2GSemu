@@ -10,7 +10,7 @@ tque 3141。2026-12-18。CPU実装・独立試験の完了後、最適化済みS
 pwsh -NoProfile -File scripts/measure-cpu.ps1
 ```
 
-既定は `build/sigma-release/bin/sigma.exe`。`scripts/build-sigma-test.ps1` で作った最適化済みバイナリを使う。`-Sigma` で変更できる。1プロセスをウォームアップとして除外し、続く5プロセスの測定値・中央値・最小・最大を保存する。各プロセスの期限は30秒。JSON報告はGit除外対象の `build/cpu-performance.json` に書き、同じ内容を標準出力にも出す。
+既定はPATH上の `sigma`。版は固定しない。`-Sigma` で変更できる。1プロセスをウォームアップとして除外し、続く5プロセスの測定値・中央値・最小・最大を保存する。各プロセスの期限は30秒。JSON報告はGit除外対象の `build/cpu-performance.json` に書き、同じ内容を標準出力にも出す。
 
 ## 測定条件と期待値
 

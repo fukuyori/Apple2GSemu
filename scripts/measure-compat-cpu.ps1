@@ -6,7 +6,7 @@ param([string]$Sigma = '', [ValidateRange(3,15)][int]$Trials = 5,
       [ValidatePattern('^[a-z0-9-]+$')][string]$ReportName='compat-cpu-performance')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-if (-not $Sigma) { $Sigma = Join-Path $root 'build/sigma-release/bin/sigma.exe' }
+if (-not $Sigma) { $Sigma = 'sigma' }
 $exe = (Get-Command $Sigma -ErrorAction Stop).Source
 $outDir = Join-Path $root "build/$ReportName"
 New-Item -ItemType Directory -Force $outDir | Out-Null

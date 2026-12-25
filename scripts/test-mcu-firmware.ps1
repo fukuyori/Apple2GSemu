@@ -4,7 +4,7 @@ param([string]$Sigma='', [string]$Rom='roms/341s0345.bin',
       [ValidateRange(1,120)][int]$TimeoutSeconds=30)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
-if(-not $Sigma){$Sigma=Join-Path $root 'build/sigma-release/bin/sigma.exe'}
+if(-not $Sigma){$Sigma='sigma'}
 $exe=(Get-Command $Sigma -ErrorAction Stop).Source
 $romPath=if([IO.Path]::IsPathRooted($Rom)){$Rom}else{Join-Path $root $Rom}
 $romPath=(Resolve-Path -LiteralPath $romPath).Path

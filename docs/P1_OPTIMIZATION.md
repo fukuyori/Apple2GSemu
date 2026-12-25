@@ -44,8 +44,8 @@ emulation負荷だけへの最適化になっていないことも確認した�
 ## 再実行
 
 ```powershell
-./scripts/test-cpu.ps1 -Sigma ./build/sigma-release/bin/sigma.exe
-./scripts/test-compat-clock.ps1 -Sigma ./build/sigma-release/bin/sigma.exe
+./scripts/test-cpu.ps1
+./scripts/test-compat-clock.ps1
 ./scripts/test-optimization.ps1 -Candidate tmp/3150-baseline-ec315b3
 ./scripts/measure-compat-cpu.ps1
 ```

@@ -27,7 +27,7 @@ callbackは診断用であり、スタック効果を守って戻る観測処理
 ## 比較手順
 
 ```powershell
-pwsh -NoProfile -File scripts/test-cpu-cycles.ps1 -Sigma .\build\sigma-release\bin\sigma.exe
+pwsh -NoProfile -File scripts/test-cpu-cycles.ps1
 ```
 
 既定は20ファイルの先頭各20件、計400件。`-SamplesPerFile` と `-Files` で小さい集合を選べる。配列はPowerShellから直接呼び出す（例：`./scripts/test-cpu-cycles.ps1 -Files @('06.n.json','04.n.json','14.n.json')`）。通常の失敗は終了コードを失敗にし、調査用 `-AllowMismatch` では不一致を報告して継続できる。診断28検査は先に別プロセスで実行する。各プロセスに期限を設ける。

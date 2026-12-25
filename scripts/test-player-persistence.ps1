@@ -18,7 +18,7 @@ foreach($name in @('Rom','McuRom','StorageImage','Pram')){
  $value=Get-Variable -Name $name -ValueOnly
  if(-not[IO.Path]::IsPathRooted($value)){Set-Variable -Name $name -Value (Join-Path $root $value)}
 }
-if(-not$Sigma){$Sigma=Join-Path $root 'build/sigma-release/bin/sigma.exe'}
+if(-not$Sigma){$Sigma='sigma'}
 $Sigma=(Get-Command $Sigma -ErrorAction Stop).Source
 $work=Join-Path $root ('build/player-persistence-'+[guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($work)

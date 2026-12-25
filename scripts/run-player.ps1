@@ -64,7 +64,7 @@ foreach($assetName in @('Rom','McuRom','StorageImage','Pram','Floppy35Image')){
   Set-Variable -Name $assetName -Value (Join-Path $root $assetValue)
  }
 }
-if(-not$Sigma){$Sigma=Join-Path $root 'build/sigma-release/bin/sigma.exe'}
+if(-not$Sigma){$Sigma='sigma'}
 $exe=(Get-Command $Sigma -ErrorAction Stop).Source
 $relative='build/player-'+[guid]::NewGuid().ToString('N')
 $work=Join-Path $root $relative

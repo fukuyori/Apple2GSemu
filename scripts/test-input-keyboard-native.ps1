@@ -4,7 +4,7 @@ param([string]$Sigma = '', [ValidateRange(10,180)][int]$TimeoutSeconds = 120)
 $ErrorActionPreference = 'Stop'
 if (-not $IsWindows) { throw 'This acceptance runner requires Windows.' }
 $root = Split-Path -Parent $PSScriptRoot
-if (-not $Sigma) { $Sigma = Join-Path $root 'build/sigma-release/bin/sigma.exe' }
+if (-not $Sigma) { $Sigma = 'sigma' }
 $work = Join-Path $root 'build/input-keyboard-native'
 [void][IO.Directory]::CreateDirectory($work)
 $control = Join-Path $work 'control'

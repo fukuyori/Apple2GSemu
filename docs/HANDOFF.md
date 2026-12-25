@@ -63,13 +63,12 @@ Fileを押して10秒で合図が変わらなければ離してよい。終了�
 
 ```powershell
 pwsh -NoProfile -File scripts/test-gui-os.ps1 -RunWindow -PhysicalMouse `
-  -Sigma 'build/sigma-release/bin/sigma.exe' `
   -StorageImage 'disks/System Software 6.0.1 Harddisk (1989)(Apple).zip' `
   -Pram 'build/pram-probe-3635/PRAM-ROM01-tool-verified-20261223.bin' `
   -TimeoutSeconds 900
 ```
 
-ROMは既定`roms/ROM`、MCUは`roms/341s0345.bin`。scriptが選定済みの指紋を照合し、媒体を新規私有copy＋RAM COWへ載せる。媒体実行には128MiB heapが必要で、runnerが`-m128M`を指定する。**Sigmaを再buildしない。** 既存binary SHA256は`46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82`で、今回も一致を確認した。
+ROMは既定`roms/ROM`、MCUは`roms/341s0345.bin`。scriptが選定済みの指紋を照合し、媒体を新規私有copy＋RAM COWへ載せる。媒体実行には128MiB heapが必要で、runnerが`-m128M`を指定する。SigmaはPATH上の`sigma`を使う。当時の使用binaryのSHA256は`46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82`。
 
 sourceはGit HEADの`src/`を専用`build/gui-os-<id>/`へsnapshotする。fixture/controllerも指紋を保存して比較する。`controller-process.json`に起動直後の所有PID/executableがある。停止時はこれと実processの実行ファイルを照合して専用子だけを終了させる。`native-interactions.json`、`stage-A.raw`〜`stage-E.raw`、`diagnostic/report.json`、`result.json`またはfailure類を確認する。原本ROM/ZIP/PRAM、既存exportは変更しない。
 
@@ -277,13 +276,11 @@ pwsh -NoProfile -File scripts/trace-rom.ps1 -Rom roms/ROM -Video -MaxInstruction
 
 ## 実行環境と再検証
 
-性能比較には`build/sigma-release/bin/sigma.exe`を使用した。Sigma 0.15.3、元ソース`77fd3a7`、Zig 0.17.1の`-Doptimize=fast`。SHA256は`46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82`。通常PATH上の`sigma`と同一とは限らない。
-
-生成物がなければ [SIGMA_RELEASE_VALIDATION.md](SIGMA_RELEASE_VALIDATION.md) と`scripts/build-sigma-test.ps1`を読む。既存参照repoを変更せず、出力とcacheをこのworkspaceのbuild/tmpへ置く。
+今後の実行はPATH上の`sigma`を使い、版を固定しない。過去の性能比較には`build/sigma-release/bin/sigma.exe`を使用した。Sigma 0.15.3、元ソース`77fd3a7`、Zig 0.17.1の`-Doptimize=fast`。SHA256は`46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82`。通常PATH上の`sigma`と同一とは限らない。
 
 ```powershell
 # 以下はrepo rootのPowerShellで実行する。
-$sigmaExe = '.\build\sigma-release\bin\sigma.exe'
+$sigmaExe = 'sigma'
 pwsh -NoProfile -File scripts/test-scc.ps1 -Sigma $sigmaExe
 pwsh -NoProfile -File scripts/test-mmu.ps1 -Sigma $sigmaExe
 pwsh -NoProfile -File scripts/test-video-order.ps1 -Sigma $sigmaExe

@@ -48,7 +48,7 @@ SHOWは非同期コピーの送信であり、PAINT-WAITやFRAMESが示すのも
 ## 有限smoke検証
 
 ```powershell
-pwsh -NoProfile -File scripts/test-video-host.ps1 -Sigma .\build\sigma-release\bin\sigma.exe
+pwsh -NoProfile -File scripts/test-video-host.ps1
 ```
 
 短時間だけnative windowが開き、自動で閉じる。各paint待機は1秒、全プロセスは既定15秒の期限付き。失敗時も可能な範囲でcloseし、runnerの期限超過では子プロセスを停止する。

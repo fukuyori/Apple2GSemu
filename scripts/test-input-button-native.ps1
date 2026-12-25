@@ -6,7 +6,7 @@
 .PARAMETER RunWindow
 mainの開始案内後に専用windowを開く。緑をclick、青から赤へheld drag、黄でrelease。
 .PARAMETER Sigma
-既存Sigmaのパス。既定はbuild/sigma-release/bin/sigma.exe。
+既存Sigmaのパス。既定はPATH上のsigma。
 .PARAMETER TimeoutSeconds
 全体の制限秒数。既定は120秒。
 #>
@@ -15,7 +15,7 @@ mainの開始案内後に専用windowを開く。緑をclick、青から赤へhe
 param([switch]$RunWindow,[string]$Sigma='',[ValidateRange(10,180)][int]$TimeoutSeconds=120)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
-if(-not $Sigma){$Sigma=Join-Path $root 'build/sigma-release/bin/sigma.exe'}
+if(-not $Sigma){$Sigma='sigma'}
 $program=(Get-Command $Sigma -ErrorAction Stop).Source
 $work=Join-Path $root 'build/input-button-native'
 [void][IO.Directory]::CreateDirectory($work)

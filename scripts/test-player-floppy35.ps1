@@ -10,7 +10,7 @@ ROM・OS・windowは使わず、既存Sigmaを有限実行する。原本指紋�
 param([string]$Sigma='', [ValidateRange(1,180)][int]$TimeoutSeconds=90)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
-if(-not$Sigma){$Sigma=Join-Path $root 'build/sigma-release/bin/sigma.exe'}
+if(-not$Sigma){$Sigma='sigma'}
 $exe=(Get-Command $Sigma -ErrorAction Stop).Source
 $work=Join-Path $root ('build/player-floppy35-'+[guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($work)

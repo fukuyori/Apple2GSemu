@@ -24,7 +24,7 @@ pwsh -File scripts/test-input-button-native.ps1
 pwsh -File scripts/test-input-button-native.ps1 -RunWindow
 ```
 
-固定済みの `build/sigma-release/bin/sigma.exe` を使い、再ビルドしない。全体の制限時間は既定で120秒、初回の前面化待ちは最大60秒。GUI試験の共有 mutex `Local\Apple2gsGuiAcceptance` を取得してから実行用 wrapper を生成する。対象は子プロセスの PID と `SigmaGraphicsWindow` クラスが一致するウィンドウに限定する。通常の `SetForegroundWindow` を一度試み、前面化できなければ最初のクリックを待つ。フォーカスの偽装は行わない。
+PATH上の`sigma`を使い、版を固定しない。全体の制限時間は既定で120秒、初回の前面化待ちは最大60秒。GUI試験の共有 mutex `Local\Apple2gsGuiAcceptance` を取得してから実行用 wrapper を生成する。対象は子プロセスの PID と `SigmaGraphicsWindow` クラスが一致するウィンドウに限定する。通常の `SetForegroundWindow` を一度試み、前面化できなければ最初のクリックを待つ。フォーカスの偽装は行わない。
 
 ## 操作は2回
 

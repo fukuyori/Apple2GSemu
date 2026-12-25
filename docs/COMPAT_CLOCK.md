@@ -48,10 +48,10 @@ classは0=fast/internal/ROM、1=slow、2=I/O slow、3=fast RAMへ拡張した。
 ## 検証
 
 ```powershell
-pwsh -NoProfile -File scripts/test-compat-clock.ps1 -Sigma .\build\sigma-release\bin\sigma.exe
-pwsh -NoProfile -File scripts/test-bus.ps1 -Sigma .\build\sigma-release\bin\sigma.exe
-pwsh -NoProfile -File scripts/test-cpu.ps1 -Sigma .\build\sigma-release\bin\sigma.exe
-pwsh -NoProfile -File tests/cpu/external.ps1 -Sigma .\build\sigma-release\bin\sigma.exe
+pwsh -NoProfile -File scripts/test-compat-clock.ps1
+pwsh -NoProfile -File scripts/test-bus.ps1
+pwsh -NoProfile -File scripts/test-cpu.ps1
+pwsh -NoProfile -File tests/cpu/external.ps1
 ```
 
 結果：互換時計52検査、既存bus35検査、CPU semantics 4,211検査、算術1,168,576検査、固定revisionの外部ベクトル120件が成功した。時計選択前に追加したRAM写像・host pointer・guestデータの維持と、clock/eventの初期化も独立に検査した。使用SigmaのSHA256は `46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82`。最適化済みビルドの条件は [SIGMA_RELEASE_VALIDATION.md](SIGMA_RELEASE_VALIDATION.md) に記録した。
