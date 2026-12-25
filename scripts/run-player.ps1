@@ -11,6 +11,8 @@ Media-backed runs save settings and media together after a normal exit and
 automatically load the last complete generation on the next matching run.
 .PARAMETER RunWindow
 Start a native window and deliver physical keyboard/mouse input through ADB.
+Ctrl+F11 (Option+F11 on macOS) is Control-Reset and F12 ends the run normally.
+Except on macOS, left Alt is Command and right Alt is Option.
 .PARAMETER Headless
 Run without a window for the specified finite slice budget.
 .PARAMETER PrepareOnly
@@ -213,7 +215,7 @@ VARIABLE PR-OBS-POINTER-MAX VARIABLE PR-OBS-MOUSE-MAX VARIABLE PR-OBS-KEY-MAX
  GS-PLAYER-RESET GS-PLAYER-ATTACH
  @@FAST@@ GS-PLAYER-FAST-TICKS ! @@FASTCORE@@ N.ON !
  @@SLICE@@ GS-PLAYER-SLICE-SIZE ! @@WAIT@@ GS-PLAYER-WAIT-MS !
- @@SOUND@@ GS-PLAYER-NATIVE-SOUND ! @@WINDOW@@ IF GS-PLAYER-NATIVE-START @@MOUSEPOLICY@@ PR-READY THEN
+ @@MAC@@ GS-INPUT-KEYBOARD-MAC ! @@SOUND@@ GS-PLAYER-NATIVE-SOUND ! @@WINDOW@@ IF GS-PLAYER-NATIVE-START @@MOUSEPOLICY@@ PR-READY THEN
  PR-OBS-START
  @@SLICES@@ GS-PLAYER-RUN DROP ;
 : PR-EXECUTE { | error -- }
@@ -242,7 +244,7 @@ VARIABLE PR-OBS-POINTER-MAX VARIABLE PR-OBS-MOUSE-MAX VARIABLE PR-OBS-KEY-MAX
 $fixture=$fixture.Replace('@@WORK@@',$relative).Replace('@@SLICE@@',[string]$SliceSize).
  Replace('@@FAST@@',[string]$FastTicks).Replace('@@FASTCORE@@',$(if($ReferenceCore){'FALSE'}else{'TRUE'})).
  Replace('@@WAIT@@',[string]$WaitMilliseconds).Replace('@@SLICES@@',[string]$MaxSlices).
- Replace('@@WINDOW@@',$windowLiteral).Replace('@@SOUND@@',$(if($NoSound){'FALSE'}else{'TRUE'})).
+ Replace('@@WINDOW@@',$windowLiteral).Replace('@@MAC@@',$(if($IsMacOS){'TRUE'}else{'FALSE'})).Replace('@@SOUND@@',$(if($NoSound){'FALSE'}else{'TRUE'})).
  Replace('@@MOUSEPOLICY@@',$(if($ExactMouseMotion){'FALSE GS-INPUT-MOUSE-COALESCE !'}else{''})).
  Replace('@@F35MOUNT@@',$(if($Floppy35Image){'PR-F35-MOUNT'}else{''})).
  Replace('@@F35SAVE@@',$(if($Floppy35Image){"['] PR-F35-SAVE CATCH PR-F35-SAVE-ERROR !"}else{''})).

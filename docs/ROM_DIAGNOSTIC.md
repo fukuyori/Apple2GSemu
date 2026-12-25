@@ -234,4 +234,4 @@ C025は全byteを示す。Command80/Option40/Caps04の判定が入力状態と�
 3. `CALL -151`でMonitorへ入り、300番地への書込み、表示、逆アセンブル、実行(Aの表示)を確認する。
 4. Control-CでBASICへ戻り、プログラムが残っていることを`LIST`で確認する。
 
-高速コアと従来コア(`-ReferenceCore`)の両方で9項目が合格した。これは自動の打鍵による結果で、窓での手操作の結果ではない。Resetは通常のキー表にない専用packet(7F7F/FFFF)として試験から直接送る。PCのキーにはまだ割り当てていない。
+高速コアと従来コア(`-ReferenceCore`)の両方で11項目が合格した。これは自動の打鍵による結果で、窓での手操作の結果ではない。Resetは[入力層の割当て](INPUT_KEYBOARD.md)のCtrl+F11で送る。最後にmacOS用のOption+F11でも、MonitorからBASICへ戻ることを確かめる。

@@ -77,3 +77,5 @@ pwsh -NoProfile -File scripts/test-adb-keyboard-state.ps1
 ```
 
 作者fixtureは通常key、左右集約、Caps、Reg2 read-only、snapshot中の後続入力、成功/失敗commit、epoch破棄、BUS-RESET再構成、logical RESYNC、FIFO overflowの全公開状態保持と再試行を検証する。wireやnative windowを使わない。独立fixtureと、実MCUへ接続した後の自然poll/OS入力受入は別の検証として扱う。
+
+Resetキーは`GS-ADB-KEYBOARD-RESET-KEY! ( held -- )`で送る。FIFOには1件(押下7F、解放FF)として入り、送信時は同じcodeを2つ並べた専用packet(7F7F/FFFF)になる。前後の通常キーとは1つのpacketにまとめない。

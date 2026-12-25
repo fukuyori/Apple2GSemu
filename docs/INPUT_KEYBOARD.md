@@ -10,6 +10,21 @@ kind3の再同期では、32byteのphysical held snapshotを取り、純粋state
 
 `GS-INPUT-KEYBOARD-RESET`はpollerのメタ情報だけを初期化し、deviceのkey状態やFIFOを破棄しない。power-on時はwireをcancelしてからdevice RESETを別に行う。`GS-INPUT-KEYBOARD-NATIVE`はEVENT/RESYNC/OPEN/FOCUS/AVAILABLEの5callback XTをSigmaへ戻す。headless独立試験ではこれらをmockへ置き換える。
 
+## PCのキーの割当て
+
+2026-12-25、レモンの決定。細部は別途詰める。
+
+| 操作 | Windows・Linux | macOS |
+| --- | --- | --- |
+| Control-Reset | Ctrl+F11 | Option+F11 |
+| playerの終了 | F12 | F12 |
+| Command | 左Alt、Windowsキー | Command |
+| Option | 右Alt | Option |
+
+Linuxでは、SigmaがWindowsキーを受け取らない。F11とF12はIIgsへ送らず、F11は修飾キーがない時は何もしない。Commandも押していればControl-Command-Resetになる。macOSでは、Optionをいったん離してControlを押した状態にしてからResetを送り、F11を離した時に実際の修飾キーの状態へ戻す。focusを失った時はResetも離す。
+
+F12は`GS-INPUT-KEYBOARD-QUIT`を立て、窓を閉じた時と同じ正常終了になる。macOSかどうかは呼出し側が`GS-INPUT-KEYBOARD-MAC`へ設定する(既定FALSE、runnerは自動設定)。左Altの割当ては`GS-ADB-KEYBOARD-ALT-COMMAND!`で変える(単体の既定はOption、窓ではmacOS以外でCommand)。
+
 AVAILABLE、SEEN、FOCUSED、KIND、SCAN、BITMAP、EVENTS、RESYNCS、RELEASESは観測用。EVENTSはstateへ渡したnative press/release数であり、wire packet数ではない。不正なevent kindは-4808。native Caps LEDとの同期や、未広告の拡張keyを勝手に追加する機能はない。
 
-`scripts/test-input-keyboard.ps1`は2597検査に成功した。snapshot/queue clear、短tap、左右GUI/Alt、Caps、各満杯retry、bitmap保持、focus解放、64件継続、availability、reset非破壊性を検証し、入力指紋は前後一致した。native windowからの取込みとOS操作は別に受け入れる。
+`scripts/test-input-keyboard.ps1`は2,903検査に成功した。Reset・終了・左Altの割当て、snapshot/queue clear、短tap、左右GUI/Alt、Caps、各満杯retry、bitmap保持、focus解放、64件継続、availability、reset非破壊性を検証し、入力指紋は前後一致した。native windowからの取込みとOS操作は別に受け入れる。

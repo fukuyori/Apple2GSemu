@@ -37,7 +37,7 @@ foreach($change in @(@(": PR-RUN`n",($typing+": PR-RUN`n")),@(" PR-OBS-START`n @
 }
 [IO.File]::WriteAllText($player,$text)
 $json=& $player -Sigma $Sigma -Rom $assets[0] -McuRom $assets[1] -Headless -FastTicks 238944 -ReferenceCore:$ReferenceCore `
- -MaxSlices 4000 -WaitMilliseconds 0 -TimeoutSeconds $TimeoutSeconds
+ -MaxSlices 5000 -WaitMilliseconds 0 -TimeoutSeconds $TimeoutSeconds
 $run=($json|Out-String)|ConvertFrom-Json;$report=Get-Content -LiteralPath $run.report -Raw|ConvertFrom-Json
 $log=(Get-Content -LiteralPath $report.log -Raw)-replace"`r",''
 if($run.error-ne0-or$run.reason-ne1){throw "Player ended unexpectedly: reason=$($run.reason) error=$($run.error)"}
@@ -57,7 +57,9 @@ $expected=@(
  @(10,'the Monitor stores and shows memory',@('^\*300:a9 c1 20 ed fd 60$','^\*300\.305$','^00/0300:A9 C1 20 ED FD 60','^\*')),
  @(11,'the Monitor disassembles',@('00/0300: A9 C1 +LDA +#C1','00/0302: 20 ED FD +JSR +FDED','00/0305: 60 +RTS','^\*')),
  @(12,'the Monitor runs code',@('^\*300g$','^A$','^\*')),
- @(14,'Control-C returns to BASIC with the program kept',@('^\]list$','10 +PRINT 123 \* 1000','^\]')))
+ @(14,'Control-C returns to BASIC with the program kept',@('^\]list$','10 +PRINT 123 \* 1000','^\]')),
+ @(15,'the Monitor is entered again',@('^\]call -151$','^\*')),
+ @(20,'the macOS chord is Control-Reset too',@('^\*','^\]list$','10 +PRINT 123 \* 1000','^\]')))
 $failed=@()
 foreach($check in $expected){
  $at=0;$ok=$screens.ContainsKey($check[0])
