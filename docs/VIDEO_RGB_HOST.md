@@ -32,6 +32,8 @@ PREVIOUS
 | `GS-RGB-HOST-PENDING` | 直近の提出についてpaint完了待ちであるflag |
 | `GS-RGB-HOST-WAIT! ( ms -- )` | buffer再利用前の待機上限。0〜60000、初期250ms |
 | `GS-RGB-HOST-COMPOSE ( -- )` | 描画時刻を追いつかせて画像をコピー。window未設定でも使用可 |
+| `GS-RGB-HOST-COMPOSE-ROWS ( -- )` | COMPOSEと同じ画像を行単位で直接作る。枠の色とモードが行内で変わる行だけ16画素単位。SHOWの既定 |
+| `GS-RGB-HOST-PER-CELL` | TRUEならSHOWは従来のCOMPOSEを使う。初期値FALSE |
 | `GS-RGB-HOST-OPEN ( -- )` | viewport704×464、window要求1408×928、FIT-ASPECT、SMOOTH=false、KEEP-OPEN=trueを設定。設定済みなら何もしない |
 | `GS-RGB-HOST-SHOW ( -- )` | READYを確認し、COMPOSE→GFX-RGB→SHOW。成功時にSENTを増やしPENDINGを立てる |
 | `GS-RGB-HOST-PAINT-WAIT ( ms -- painted? )` | 有限paint待機。成功ならPENDINGを解除。READY=falseならfalse |
@@ -54,7 +56,7 @@ WINDOW-FRAMESのpainted-throughやpaint待機成功は、native backendでの描
 pwsh -NoProfile -File scripts/test-video-rgb-host-data.ps1
 ```
 
-data-only fixtureは全1306624転送bytesの一致、先頭/末尾、各行の縦2倍化、B/G/R/0の順序、元画像を書き換えても保持される専用バッファー、未設定状態、待機範囲、window無しのtimeoutとCLOSEを検証する。READY/PENDINGの失敗経路にはfixtureからflagを設定する。OPENやDISPLAY-WINDOW、成功するSHOWは呼ばず、実windowを開かない。
+data-only fixtureは全1306624転送bytesの一致、先頭/末尾、各行の縦2倍化、B/G/R/0の順序、元画像を書き換えても保持される専用バッファー、未設定状態、待機範囲、window無しのtimeoutとCLOSEを検証する。READY/PENDINGの失敗経路にはfixtureからflagを設定する。乱数で作った40画面で、行単位の組立てと従来の組立ての全bytesも照合する。OPENやDISPLAY-WINDOW、成功するSHOWは呼ばず、実windowを開かない。
 
 実windowへの提出・paint成功・native close・入力の受入は後続3113で行う。今回のデータ試験の成功を、これらの受入結果には含めない。
 

@@ -87,6 +87,16 @@ INPUT-XT/PRESENT-XTは`( -- )`、CLOSE-XTは`( -- requested? )`、WAIT-XTは`( m
 
 `GS-PLAYER-FAST-TICKS`(初期値0)に14M tick数を入れると、1 sliceはその時間だけ[高速な65C816コア](FAST_CPU.md)で進む。sliceの機会数の引数は使わない。境界確認、入力、描画、終了要求の順は変わらない。境界確認がFALSEを返し、時刻も進まない時は、そのsliceを終える。runnerでは`-FastTicks`、比較用に従来のコアで同じ区間を動かす時は`-ReferenceCore`を指定する。
 
+runnerの既定は、`-RunWindow`では238944(1画面)、窓なしでは0。窓で従来の動作に戻す時は`-FastTicks 0`を指定する。sliceの終わりは、指定した時間の倍数にそろえる。
+
+### 音声と時間合わせ
+
+2026-12-25。高速経路で窓を開くと、[DOCの合成](DOC.md)とスピーカーの音をSigmaのPCMへ送る。26,320Hz、16bit、mono。約0.1秒の無音を先に入れ、待ち行列が2,800 frameを超える間は次の画面へ進まない。これで実時間に合う。`-NoSound`を付けた時や音声を開けない時は、PCの時計で合わせる。0.1秒を超えて遅れた時は、追いつこうとせずそこから合わせ直す。音声が途中で失敗した時、または待ち行列が250ミリ秒動かない時は、音声だけを止めて時計へ切り替える。
+
+高速経路では、窓が前の画像をまだ描いていなければその画像を飛ばす。従来経路は、これまでどおり最大250ミリ秒待って-4761で止まる。待ち時間が残ったsliceでは`GS-PLAYER-IDLE-XT ( -- )`を1回呼ぶ。runnerはここに3.5インチのtrackの先読みを登録する。
+
+結果の`sound`は、error、音切れの回数、捨てたframe数、最大振幅、時計の合わせ直し回数。`display`は、飛ばした画像の数と最長の停止時間。`test-player-pace.ps1`は、標本値、2種類の時間合わせ、音声が失敗した時の切替えを、窓なしで検査する。
+
 ## 診断と保全
 
 私有workは`build/player-<id>/`。元sourceと私有snapshotの前後指紋、controller-process.json、result/failure、diagnostic/report.json、stdout、frame、PLAYER-SNAPSHOTを保持する。中断時は記録PID・実行ファイル・生成program引数を照合して専用子だけを終了する。native試験の排他名は`Local\Apple2gsGuiAcceptance`。

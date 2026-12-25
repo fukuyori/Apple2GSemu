@@ -45,6 +45,10 @@ coalesces compatible unsent motion while preserving button edges and the head.
 .PARAMETER FastTicks
 Run each slice for this many 14M ticks on the fast 65C816 core. 0 keeps one opcode
 for each opportunity. SliceSize is then ignored, and executed steps are not counted.
+The default is one video frame, 238944, with RunWindow, and 0 without a window.
+A window with FastTicks also plays sound and keeps the guest at real speed.
+.PARAMETER NoSound
+With RunWindow and FastTicks, play no sound; the host clock sets the speed.
 .PARAMETER ReferenceCore
 With FastTicks, run the same slices on the reference core, to compare the results.
 #>
@@ -53,7 +57,7 @@ param([switch]$RunWindow,[switch]$Headless,[switch]$PrepareOnly,[string]$Sigma='
  [string]$Rom='roms/ROM',[string]$McuRom='roms/341s0345.bin',
  [string]$StorageImage='',[string]$Pram='',[string]$Floppy35Image='',
  [string]$StateDirectory='',[switch]$NoPersistence,[switch]$ExactMouseMotion,
- [ValidateRange(0,143181815)][int]$FastTicks=0,[switch]$ReferenceCore,
+ [ValidateRange(0,143181815)][int]$FastTicks=0,[switch]$ReferenceCore,[switch]$NoSound,
  [Nullable[uint32]]$RtcSeconds=$null,
  [ValidateRange(1,1000000)][int]$MaxSlices=1000000,
  [ValidateRange(1,10000)][int]$SliceSize=1000,
@@ -63,6 +67,7 @@ $ErrorActionPreference='Stop'
 if(([int][bool]$RunWindow+[int][bool]$Headless+[int][bool]$PrepareOnly)-gt1){throw 'Choose only one execution mode.'}
 if([bool]$StorageImage-ne[bool]$Pram){throw 'Specify both StorageImage and Pram.'}
 if($Floppy35Image-and-not$StorageImage){throw 'Floppy35Image requires StorageImage and Pram; block boot is retained.'}
+if($RunWindow-and-not$PSBoundParameters.ContainsKey('FastTicks')){$FastTicks=238944}
 if($ReferenceCore-and-not$FastTicks){throw 'ReferenceCore requires FastTicks.'}
 $root=Split-Path -Parent $PSScriptRoot
 foreach($assetName in @('Rom','McuRom','StorageImage','Pram','Floppy35Image')){
@@ -110,7 +115,7 @@ $mouseMotionPolicy=if($ExactMouseMotion){'exact'}else{'coalesced'}
 $floppyIncludes=@()
 if($Floppy35Image){
  $floppyIncludes=@('floppy-track.fs','gcr35.fs','floppy35-drive.fs','floppy35-media.fs','floppy35.fs','player-floppy35.fs')|
-  ForEach-Object {'INCLUDE '+$relative+'/src/'+$_}
+  ForEach-Object {[IO.File]::ReadAllText((Join-Path $work "src/$_"))}
  $floppyDefinitions=@('VARIABLE PR-F35-SAVE-ERROR VARIABLE PR-F35-QUIESCE-ERROR',
   'VARIABLE PR-F35-RAW-ERROR VARIABLE PR-F35-END-ERROR VARIABLE PR-F35-STARTED',
   'CREATE PR-F35-RAW-XTS 160 CELLS ALLOT')
@@ -121,7 +126,8 @@ if($Floppy35Image){
  }
  $floppyBody=@'
 : PR-F35-RAW-PATH DUP 0< OVER 160 >= OR IF DROP -4970 THROW THEN CELLS PR-F35-RAW-XTS + @ EXECUTE ;
-: PR-F35-MOUNT ['] PR-F35-RAW-PATH GS-PF35-RAW-PATH-XT ! S" @@WORK@@/floppy35-input.2mg" GS-PF35-MOUNT TRUE PR-F35-STARTED ! ;
+: PR-F35-MOUNT ['] PR-F35-RAW-PATH GS-PF35-RAW-PATH-XT ! S" @@WORK@@/floppy35-input.2mg" GS-PF35-MOUNT TRUE PR-F35-STARTED !
+ ['] GS-F35A-PREBUILD GS-PLAYER-IDLE-XT ! ;
 : PR-F35-SAVE GS-PF35-QUIESCE S" @@WORK@@/floppy35-output.2mg" GS-PF35-SAVE ;
 : PR-F35-END TRUE GS-PF35-END ;
 : PR-F35-FINISH
@@ -131,8 +137,9 @@ if($Floppy35Image){
  ." PLAYER-FLOPPY35 " PR-F35-STARTED @ . PR-F35-SAVE-ERROR @ . PR-F35-QUIESCE-ERROR @ . PR-F35-RAW-ERROR @ . PR-F35-END-ERROR @ . CR ;
 '@
  $floppyDefinitions+=$floppyBody.Replace('@@WORK@@',$relative)
- [IO.File]::WriteAllText((Join-Path $work 'floppy35-run.fs'),($floppyDefinitions-join[Environment]::NewLine))
- $floppyIncludes+=('INCLUDE '+$relative+'/floppy35-run.fs')
+ # One file: Sigma accepts at most 64 source files, and the full player is close to that.
+ [IO.File]::WriteAllText((Join-Path $work 'floppy35-run.fs'),(($floppyIncludes+$floppyDefinitions)-join[Environment]::NewLine))
+ $floppyIncludes=@('INCLUDE '+$relative+'/floppy35-run.fs')
 }
 $fixture=@'
 VARIABLE PR-CLEANUP-ERROR VARIABLE PR-OUTER-ERROR VARIABLE PR-DETACH-ERROR
@@ -206,7 +213,7 @@ VARIABLE PR-OBS-POINTER-MAX VARIABLE PR-OBS-MOUSE-MAX VARIABLE PR-OBS-KEY-MAX
  GS-PLAYER-RESET GS-PLAYER-ATTACH
  @@FAST@@ GS-PLAYER-FAST-TICKS ! @@FASTCORE@@ N.ON !
  @@SLICE@@ GS-PLAYER-SLICE-SIZE ! @@WAIT@@ GS-PLAYER-WAIT-MS !
- @@WINDOW@@ IF GS-PLAYER-NATIVE-START @@MOUSEPOLICY@@ PR-READY THEN
+ @@SOUND@@ GS-PLAYER-NATIVE-SOUND ! @@WINDOW@@ IF GS-PLAYER-NATIVE-START @@MOUSEPOLICY@@ PR-READY THEN
  PR-OBS-START
  @@SLICES@@ GS-PLAYER-RUN DROP ;
 : PR-EXECUTE { | error -- }
@@ -223,6 +230,7 @@ VARIABLE PR-OBS-POINTER-MAX VARIABLE PR-OBS-MOUSE-MAX VARIABLE PR-OBS-KEY-MAX
  ELSE GS-PLAYER-REASON @ GS-PLAYER-STP = IF 2 ELSE 0 THEN RD-REASON ! THEN THEN
  ." PLAYER-RESULT " GS-PLAYER-REASON @ . GS-PLAYER-ERROR @ . PR-CLEANUP-ERROR @ .
  GS-PLAYER-STEPS @ . GS-PLAYER-OPPORTUNITIES @ . GS-PLAYER-IDLES @ . GS-PLAYER-SLICES @ . CR
+ ." PLAYER-SOUND " GS-PN-SOUND-ERROR @ . GS-PN-UNDERRUNS @ . GS-PN-DROPPED @ . GS-PN-PEAK @ . GS-PN-REBASES @ . GS-PN-SKIPPED @ . GS-PN-STALL-MAX @ . CR
  ." PLAYER-SECONDARY " GS-PLAYER-SECONDARY-ERROR @ . PR-DETACH-ERROR @ . CR
  ." PLAYER-SNAPSHOT " 16 0 DO GS-PLAYER-SNAPSHOT I CELLS + @ . LOOP CR
  GS-PLAYER-ERROR @ PR-CLEANUP-ERROR @ OR GS-PLAYER-SECONDARY-ERROR @ OR 0=
@@ -234,7 +242,7 @@ VARIABLE PR-OBS-POINTER-MAX VARIABLE PR-OBS-MOUSE-MAX VARIABLE PR-OBS-KEY-MAX
 $fixture=$fixture.Replace('@@WORK@@',$relative).Replace('@@SLICE@@',[string]$SliceSize).
  Replace('@@FAST@@',[string]$FastTicks).Replace('@@FASTCORE@@',$(if($ReferenceCore){'FALSE'}else{'TRUE'})).
  Replace('@@WAIT@@',[string]$WaitMilliseconds).Replace('@@SLICES@@',[string]$MaxSlices).
- Replace('@@WINDOW@@',$windowLiteral).
+ Replace('@@WINDOW@@',$windowLiteral).Replace('@@SOUND@@',$(if($NoSound){'FALSE'}else{'TRUE'})).
  Replace('@@MOUSEPOLICY@@',$(if($ExactMouseMotion){'FALSE GS-INPUT-MOUSE-COALESCE !'}else{''})).
  Replace('@@F35MOUNT@@',$(if($Floppy35Image){'PR-F35-MOUNT'}else{''})).
  Replace('@@F35SAVE@@',$(if($Floppy35Image){"['] PR-F35-SAVE CATCH PR-F35-SAVE-ERROR !"}else{''})).
@@ -454,12 +462,19 @@ try {
   if($Floppy35Image){$publishArguments.Floppy35=$floppyOutputs.Image}
   $statePublished=Publish-PlayerState @publishArguments
  }
+ $soundMatch=[regex]::Match($stdout,'(?m)^PLAYER-SOUND (-?\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)\s*$')
+ if(-not$soundMatch.Success){throw 'Player sound result missing.'}
+ $soundValues=@(1..7|ForEach-Object{[long]$soundMatch.Groups[$_].Value})
+ $sound=[ordered]@{enabled=[bool]($RunWindow-and$FastTicks-and-not$NoSound);error=$soundValues[0];underruns=$soundValues[1]
+  droppedFrames=$soundValues[2];peak=$soundValues[3];clockRestarts=$soundValues[4]}
+ $display=[ordered]@{skippedFrames=$soundValues[5];longestStallMicroseconds=$soundValues[6]}
  $result=[ordered]@{success=$true;mode=$(if($RunWindow){'native-window'}else{'headless'})
   mouseMotionPolicy=$(if($RunWindow){$mouseMotionPolicy}else{'not-polled'})
   mouseObservation=$mouseObservation
   reason=$values[0];error=$values[1];cleanupError=$values[2];steps=$values[3]
   secondaryError=[long]$secondaryMatch.Groups[1].Value;detachError=[long]$secondaryMatch.Groups[2].Value
   opportunities=$values[4];idles=$values[5];slices=$values[6];maxSlices=$MaxSlices;sliceSize=$SliceSize
+  fastTicks=$FastTicks;sound=$sound;display=$display
   fingerprintsMatch=$true;snapshotFingerprintsMatch=$true;report=$summary.report;work=$work;floppy35=$floppyResult
   persistence=[ordered]@{enabled=$persistenceEnabled;directory=$(if($stateSession){$stateSession.Directory}else{$null})
    loadedGeneration=$(if($stateLoaded){$stateLoaded.Generation}else{$null})

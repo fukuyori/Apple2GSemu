@@ -18,6 +18,12 @@ oscillatorの内部値は`GS-DOC-TIME`より遅れていることがある。変
 
 `GS-DOC-STEPWISE`をattach前にTRUEにすると、1 slotごとにeventを入れる従来処理になる。`test-doc-batch.ps1`は両方を同じ乱数操作で動かし、IRQの全edgeの時刻、読取り値、RAM、最終状態を照合する。
 
+## 波形の合成
+
+2026-12-25。`GS-DOC-MIX-ON`(初期値FALSE)をTRUEにすると、声ごとの`(標本-128)×音量`を`GS-DOC-MIX-BUFFER`へ加える。1区画は544 tick(32声の走査周期)、毎秒26,320区画、4,096区画の循環。区画の値は、その先頭時刻に出ている声の合計。読む側が値を取り出して0へ戻す。振幅変調(mode 2の奇数番の声)は、隣の声の音量として反映する。合成は、ゲストから見える状態を変えない。
+
+`test-doc-batch.ps1`は、まとめ処理と1スロットずつの処理で合成結果の全区画を照合し、合成の有無で状態が変わらないことも確かめる。左右の振分けとアナログ出力の特性は再現していない。
+
 ## 初期状態と外部入力
 
 power-on時のRAM、register、accumulatorは決定的モデルとして0にする。原本が保証する実機電源投入値とは扱わない。`GS-DOC-RESET`はRAM/registerを保持し、GLU転送・pending・走査をresetする。`GS-MACHINE-DEVICES-RESET`はcold初期化用であり、MCUのhost reset全体の代用にはしない。

@@ -22,6 +22,8 @@ trackの組立ては、bit配列を作らずに磁束時刻を直接書く。`GS
 
 `test-floppy35-read.ps1`は、全160 trackと、IWMの16 modeの乱数操作(seek、head切替、motor停止、書込みを含む)を従来処理と照合する。
 
+`GS-F35A-PREBUILD ( -- )`は、まだ組み立てていないtrackを1本だけ先に作る。runnerは、時間合わせの待ちが残ったsliceで呼ぶ。driveがまだ使っていない先読みtrackは媒体と同じ内容なので、2MGの保存では復元と検査を省く。割当てに失敗した時は先読みをやめ、driveが使う時に従来どおり報告する。
+
 ## 原本と書込みの保持
 
 全160surfaceをlazy cacheし、循環磁束のbaseとCOWを保持する。共通backendの上限は192handle・1track131072transition/pending。部分書込みや不正なsectorもraw overlayとして保持し、head移動・ejectで勝手に捨てない。有限heapの割当失敗は停止する。

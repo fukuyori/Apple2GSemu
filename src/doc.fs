@@ -160,6 +160,46 @@ CREATE GS-DOC-PAGE-ZEROS 256 ALLOT GS-DOC-PAGE-ZEROS 256 ERASE
 : GS-DOC-WAVE-STEP ( voice -- n ) GS-DOC-REGS + DUP C@ SWAP 32 + C@ 8 LSHIFT OR ;
 : GS-DOC-WAVE-SAMPLE { voice acc -- byte }
  acc voice GS-DOC-WAVE-SHIFT RSHIFT voice GS-DOC-WAVE-MASK AND voice GS-DOC-WAVE-BASE OR 65535 AND GS-DOC-RAM + C@ ;
+\ Waveform mixing, off by default; it changes no guest-visible state. MIX-BUFFER is a ring of bins of
+\ 544 ticks, the scan period of 32 voices: 26320 bins per second. A bin holds the sum over the voices of
+\ (sample - 128) * volume at its start. The reader clears bins, at least once every 4096.
+VARIABLE GS-DOC-MIX-ON 4096 CONSTANT GS-DOC-MIX-BINS CREATE GS-DOC-MIX-BUFFER GS-DOC-MIX-BINS CELLS ALLOT
+GS-DOC-MIX-BUFFER GS-DOC-MIX-BINS CELLS ERASE
+VARIABLE GS-DOC-MIX-AT \ tick of the first visit being mixed
+: GS-DOC-MIX-BIN ( tick -- bin ) 543 + 544 / ;
+: GS-DOC-MIX-CELL ( bin -- address ) 4095 AND CELLS GS-DOC-MIX-BUFFER + ;
+\ Amplitude modulation: an odd running voice in mode 2 sets the volume of the next voice at each visit.
+VARIABLE GS-DOC-AM-VOICE -1 GS-DOC-AM-VOICE ! VARIABLE GS-DOC-AM-VOLUME VARIABLE GS-DOC-AM-ACC VARIABLE GS-DOC-AM-AT
+: GS-DOC-AM-NOTE { voice acc -- }
+ voice GS-DOC-CONTROL@ 7 AND 4 = voice 1 AND AND voice 31 < AND IF voice 1+ GS-DOC-CONTROL@ 1 AND 0= IF
+  voice 1+ GS-DOC-AM-VOICE ! GS-DOC-REGS 65 + voice + C@ GS-DOC-AM-VOLUME !
+  acc GS-DOC-AM-ACC ! GS-DOC-MIX-AT @ GS-DOC-AM-AT ! THEN THEN ;
+: GS-DOC-MIX-MODULATED { voice acc count | period at source volume sample -- }
+ GS-DOC-SCAN-PERIOD 16 * TO period GS-DOC-MIX-AT @ TO at voice 1- TO source
+ count 0 DO
+  at GS-DOC-AM-AT @ < IF GS-DOC-AM-VOLUME @ ELSE
+   source at GS-DOC-AM-AT @ - period / source GS-DOC-WAVE-STEP * GS-DOC-AM-ACC @ + GS-DOC-WAVE-SAMPLE THEN TO volume
+  voice acc GS-DOC-WAVE-SAMPLE 128 - volume * TO sample
+  at period + GS-DOC-MIX-BIN at GS-DOC-MIX-BIN ?DO sample I GS-DOC-MIX-CELL +! LOOP
+  voice GS-DOC-WAVE-STEP acc + TO acc at period + TO at LOOP ;
+: GS-DOC-MIX-VOICE { voice acc count | freq volume shift mask base period at first last -- } \ count running visits
+ GS-DOC-MIX-ON @ 0= IF EXIT THEN voice acc GS-DOC-AM-NOTE
+ GS-DOC-AM-VOICE @ voice = IF voice acc count GS-DOC-MIX-MODULATED EXIT THEN
+ GS-DOC-REGS 64 + voice + C@ TO volume volume 0= IF EXIT THEN
+ voice GS-DOC-WAVE-STEP TO freq voice GS-DOC-WAVE-SHIFT TO shift
+ voice GS-DOC-WAVE-MASK TO mask voice GS-DOC-WAVE-BASE GS-DOC-RAM + TO base
+ GS-DOC-SCAN-PERIOD 16 * TO period GS-DOC-MIX-AT @ TO at
+ at GS-DOC-MIX-BIN TO first count period * at + GS-DOC-MIX-BIN TO last
+ period 544 = IF
+  last first ?DO acc shift RSHIFT mask AND base + C@ 128 - volume * I GS-DOC-MIX-CELL +! acc freq + TO acc LOOP
+ ELSE
+  last first ?DO I 544 * at - period / freq * acc + shift RSHIFT mask AND base + C@ 128 - volume * I GS-DOC-MIX-CELL +! LOOP
+ THEN ;
+: GS-DOC-MIX-SLOT { | voice sample -- } \ GS-DOC-SCAN-SLOT, with the visit added to the mix
+ GS-DOC-MIX-ON @ 0= GS-DOC-SCAN @ 31 > OR IF GS-DOC-SCAN-SLOT EXIT THEN
+ GS-DOC-SCAN @ TO voice voice GS-DOC-CONTROL@ 1 AND GS-DOC-SCAN-SLOT IF EXIT THEN
+ GS-DOC-BUS @ 0= IF EXIT THEN GS-DOC-BUS @ 128 - GS-DOC-REGS 64 + voice + C@ * TO sample
+ GS-DOC-SCAN-PERIOD 16 * GS-DOC-TIME @ + GS-DOC-MIX-BIN GS-DOC-TIME @ GS-DOC-MIX-BIN ?DO sample I GS-DOC-MIX-CELL +! LOOP ;
 : GS-DOC-LOOK-HALTED { voice acc ctrl | partner -- visits }
  GS-DOC-PREV-HALT voice + C@ 0= IF 0 EXIT THEN
  ctrl 2 AND acc 0<> AND IF 0 EXIT THEN
@@ -205,6 +245,7 @@ CREATE GS-DOC-PAGE-ZEROS 256 ALLOT GS-DOC-PAGE-ZEROS 256 ERASE
  voice GS-DOC-CONTROL@ 1 AND IF
   voice acc GS-DOC-WAVE-SAMPLE TO sample sample IF sample GS-DOC-REGS 96 + voice + C! THEN
  ELSE
+  voice acc count GS-DOC-MIX-VOICE
   voice GS-DOC-WAVE-STEP count 1- * acc + TO acc voice acc GS-DOC-WAVE-SAMPLE TO sample
   sample GS-DOC-REGS 96 + voice + C!
   voice GS-DOC-WAVE-STEP acc + GS-DOC-ACC voice CELLS + !
@@ -212,16 +253,16 @@ CREATE GS-DOC-PAGE-ZEROS 256 ALLOT GS-DOC-PAGE-ZEROS 256 ERASE
    voice 1+ GS-DOC-CONTROL@ 1 AND 0= IF sample voice 65 + GS-DOC-REGS + C! THEN THEN
  THEN sample GS-DOC-LAST-SAMPLES voice + C! ;
 : GS-DOC-QUIET-SLOTS { n | pos period last -- } \ n slots, all of them quiet
- GS-DOC-SCAN-POSITION TO pos GS-DOC-SCAN-PERIOD TO period
+ GS-DOC-SCAN-POSITION TO pos GS-DOC-SCAN-PERIOD TO period -1 GS-DOC-AM-VOICE !
  GS-DOC-ENABLED @ 0 DO
-  I pos - DUP 0< IF period + THEN n SWAP - DUP 0> IF 1- period / 1+ I SWAP GS-DOC-QUIET-VISITS ELSE DROP THEN LOOP
+  I pos - DUP 0< IF period + THEN DUP 16 * GS-DOC-NEXT-SLOT @ + GS-DOC-MIX-AT ! n SWAP - DUP 0> IF 1- period / 1+ I SWAP GS-DOC-QUIET-VISITS ELSE DROP THEN LOOP
  pos n + 1- period MOD TO last
  last GS-DOC-ENABLED @ - DUP 0< IF DROP last GS-DOC-LAST-SAMPLES + C@ GS-DOC-BUS ! ELSE
   2 + n <= IF GS-DOC-ENABLED @ 1- GS-DOC-LAST-SAMPLES + C@ GS-DOC-BUS ! THEN THEN
  pos n + period MOD DUP GS-DOC-ENABLED @ >= IF GS-DOC-ENABLED @ - 32 + THEN GS-DOC-SCAN !
  n GS-DOC-SLOT-NUMBER +! n 16 * GS-DOC-NEXT-SLOT +! ;
 : GS-DOC-STEP-SLOT ( -- ) \ one slot by the reference engine
- GS-DOC-NEXT-SLOT @ GS-DOC-TIME ! GS-DOC-SCAN @ GS-DOC-SCAN-SLOT 16 GS-DOC-NEXT-SLOT +!
+ GS-DOC-NEXT-SLOT @ GS-DOC-TIME ! GS-DOC-SCAN @ GS-DOC-MIX-SLOT 16 GS-DOC-NEXT-SLOT +!
  DUP 32 < IF GS-DOC-FORGET-PAIR ELSE DROP THEN ;
 : GS-DOC-SLOTS-TO { limit | n -- } \ every slot due up to limit
  BEGIN GS-DOC-NEXT-SLOT @ limit <= WHILE
@@ -279,7 +320,7 @@ CREATE GS-DOC-PAGE-ZEROS 256 ALLOT GS-DOC-PAGE-ZEROS 256 ERASE
   due target <= WHILE
    due GS-DOC-TIME !
    GS-DOC-SCAN-OFF @ 0= GS-DOC-NEXT-SLOT @ due = AND IF
-    GS-DOC-SCAN-SLOT 16 GS-DOC-NEXT-SLOT +! THEN
+    GS-DOC-MIX-SLOT 16 GS-DOC-NEXT-SLOT +! THEN
    GS-DOC-STATE @ GS-DOC-TRANSFER-AT @ due = AND IF GS-DOC-TRANSFER THEN
  REPEAT target GS-DOC-TIME ! ;
 : GS-DOC-SYNC GS-TICKS @ GS-DOC-RUN-TO ;
