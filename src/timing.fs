@@ -5,6 +5,11 @@ VARIABLE GS-CLOCK-XT
 64 CONSTANT GS-EVENT-LIMIT
 CREATE GS-EVENT-TIMES GS-EVENT-LIMIT CELLS ALLOT
 CREATE GS-EVENT-XTS GS-EVENT-LIMIT CELLS ALLOT
+\ The public arrays retain stable slots for device ownership checks.
+\ Only scheduler mutation words write them; NEXT walks this dense slot index.
+CREATE GS-EVENT-ACTIVE GS-EVENT-LIMIT CELLS ALLOT
+CREATE GS-EVENT-POSITIONS GS-EVENT-LIMIT CELLS ALLOT
+VARIABLE GS-EVENT-ACTIVE-COUNT
 VARIABLE GS-DISPATCHING
 VARIABLE GS-NEXT-EVENT
 -4501 CONSTANT GS-BAD-TIME
@@ -12,27 +17,62 @@ VARIABLE GS-NEXT-EVENT
 : GS-COST! ( ticks class -- )
   DUP 0< OVER 4 >= OR IF 2DROP GS-BAD-TIME THROW THEN
   OVER 0<= IF 2DROP GS-BAD-TIME THROW THEN CELLS GS-COSTS + ! ;
-: GS-EVENTS-CLEAR GS-EVENT-XTS GS-EVENT-LIMIT CELLS ERASE GS-NEVER GS-NEXT-EVENT ! ;
+: GS-EVENTS-CLEAR
+ GS-EVENT-XTS GS-EVENT-LIMIT CELLS ERASE
+ GS-EVENT-ACTIVE GS-EVENT-LIMIT CELLS ERASE 0 GS-EVENT-ACTIVE-COUNT !
+ GS-EVENT-LIMIT 0 DO -1 GS-EVENT-POSITIONS I CELLS + ! LOOP
+ \ Inactive public TIMES deliberately retain their previous contents.
+ GS-NEVER GS-NEXT-EVENT ! ;
+: GS-EVENT-INDEX-ADD { slot -- }
+ slot GS-EVENT-ACTIVE GS-EVENT-ACTIVE-COUNT @ CELLS + !
+ GS-EVENT-ACTIVE-COUNT @ GS-EVENT-POSITIONS slot CELLS + !
+ 1 GS-EVENT-ACTIVE-COUNT +! ;
+: GS-EVENT-INDEX-REMOVE { slot | position last moved -- }
+ GS-EVENT-XTS slot CELLS + @ IF
+  GS-EVENT-POSITIONS slot CELLS + @ TO position
+  GS-EVENT-ACTIVE-COUNT @ 1- TO last
+  position last <> IF
+   GS-EVENT-ACTIVE last CELLS + @ TO moved
+   moved GS-EVENT-ACTIVE position CELLS + !
+   position GS-EVENT-POSITIONS moved CELLS + !
+  THEN
+  last GS-EVENT-ACTIVE-COUNT !
+  -1 GS-EVENT-POSITIONS slot CELLS + !
+  0 GS-EVENT-XTS slot CELLS + !
+ THEN ;
 : GS-EVENT-AT { at xt -- slot }
   at GS-TICKS @ < xt 0= OR IF GS-BAD-TIME THROW THEN
   GS-EVENT-LIMIT 0 DO GS-EVENT-XTS I CELLS + @ 0= IF
     at GS-EVENT-TIMES I CELLS + ! xt GS-EVENT-XTS I CELLS + !
+    I GS-EVENT-INDEX-ADD
     at GS-NEXT-EVENT @ MIN GS-NEXT-EVENT ! I UNLOOP EXIT
   THEN LOOP GS-BAD-TIME THROW ;
 : GS-EVENT-CANCEL ( slot -- )
   DUP 0< OVER GS-EVENT-LIMIT >= OR IF DROP GS-BAD-TIME THROW THEN
-  CELLS GS-EVENT-XTS + 0 SWAP ! ;
-: GS-EVENT-NEXT { | best slot -- tick slot }
+  GS-EVENT-INDEX-REMOVE ;
+: GS-EVENT-SCAN-ALL { | best slot -- tick slot }
   GS-NEVER TO best -1 TO slot
   GS-EVENT-LIMIT 0 DO GS-EVENT-XTS I CELLS + @ IF
     GS-EVENT-TIMES I CELLS + @ best < IF
       GS-EVENT-TIMES I CELLS + @ TO best I TO slot
     THEN
   THEN LOOP best slot ;
+: GS-EVENT-SCAN-ACTIVE { | best slot candidate at -- tick slot }
+  GS-NEVER TO best -1 TO slot
+  GS-EVENT-ACTIVE-COUNT @ 0 ?DO
+    GS-EVENT-ACTIVE I CELLS + @ TO candidate
+    GS-EVENT-TIMES candidate CELLS + @ TO at
+    at best < at best = candidate slot < AND OR IF
+      at TO best candidate TO slot
+    THEN
+  LOOP best slot ;
+: GS-EVENT-NEXT ( -- tick slot )
+  \ The measured crossover is near 24 slots; avoid a second locals frame.
+  GS-EVENT-ACTIVE-COUNT @ 24 >= IF GS-EVENT-SCAN-ALL ELSE GS-EVENT-SCAN-ACTIVE THEN ;
 : GS-DISPATCH-UNTIL { target | due slot -- }
   BEGIN GS-EVENT-NEXT TO slot TO due due target <= slot -1 <> AND WHILE
     due GS-TICKS !
-    GS-EVENT-XTS slot CELLS + @ 0 GS-EVENT-XTS slot CELLS + ! EXECUTE
+    GS-EVENT-XTS slot CELLS + @ slot GS-EVENT-INDEX-REMOVE EXECUTE
   REPEAT due GS-NEXT-EVENT ! target GS-TICKS ! ;
 : GS-TICK { n class | goal err -- }
   n 0< class 0< OR class 4 >= OR GS-DISPATCHING @ OR IF GS-BAD-TIME THROW THEN

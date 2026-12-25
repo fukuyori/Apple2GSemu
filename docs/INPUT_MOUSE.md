@@ -9,3 +9,9 @@ device resetでgenerationが変わった時は、最新のphysicalbuttonだけ�
 `GS-INPUT-MOUSE-RESET`はbridgeの観測値だけを初期化し、deviceとhost FIFOを消さない。初回起動はhost RESET、MCU POWER-ON、bridge ATTACHの順。未接続または別backendがMCU hookを所有する時のDELIVERは-4804で停止する。
 
 `scripts/test-input-mouse.ps1`は47検査に成功した。非対称dx/dy、press/release FIFO、満杯再試行、reset世代障壁、再同期中の満杯、baseline取り直し、MCU POWER-ON後の再接続を確認した。入力指紋は前後一致し、既存host状態の独立5181検査も成功した。OS操作の統合診断は3688以降で分けて行う。
+
+## 集約方式の選択（3832）
+
+`GS-INPUT-MOUSE-COALESCE`の初期値はfalse。falseは従来ENQUEUE、trueはENQUEUE-COALESCEDを選ぶ。bridge RESETはこの方式を保持し、失敗時は入力を消費しない。native STARTは元の値を保存してtrueへ切り替え、ENDは元の値とhookを復元する。runnerの`-ExactMouseMotion`はnative開始後、最初の入力前にfalseを選ぶ。
+
+方式切替・RESET維持・END復元と繰返し・START事前条件失敗の237検査が成功。正のnative STARTと実画面反応はこのwindowなしfixtureの対象に含めず、3799で確認する。証跡`build/player-mouse-policy-c92cb18b554d450499c2c9afcd63b309/result.json`。

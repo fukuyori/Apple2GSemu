@@ -56,3 +56,11 @@ OUTPUTは渡されたhost levelだけからcommandをdecodeし、device自身の
 上限境界の旧source traceはsync110usの差1575tickでRXdueとedgeが同tickになり先行timeout、low90usの差1289tickでも同様、cell140usの差2005tickでは排他的なfloor上限判定が拒否した。`tmp/adb-mouse-first-abort-trace.log`へ原因を保存した。修正後は独立の8構成probeで各36edgeを送信し、上限を含むpacketを受理した。旧sourceの反例を変更せず、正式な独立fixtureでも境界を照合する。
 
 独立fixtureは10837検査PASS、全入力hash一致。各上限、threshold49/50、Listen開始139拒否/140受理/260受理/261拒否、各resetのgeneration増加、held-low継続やreleaseでの二重加算なし、再attach時の世代保持を確認した。実MCUは83/85と0B/F9を受信し、carry1でreturn0100へ戻った。MCU ROMは全byte不変。これはwireと実受信routineの受入であり、OSでのcursor操作とは区別する。
+
+## 任意の移動集約（3832）
+
+`GS-ADB-MOUSE-ENQUEUE-COALESCED ( dx dy buttons -- )`は、head以外の末尾がbutton edgeを含まず、同じbutton・各軸同方向で、安全に加算できる場合だけまとめる。queueが2件以上ある時に限り、head、送信snapshot、部分送信残量は変更しない。方向反転・加算overflow・button境界では通常追加へ戻り、満杯なら入力を保持して再試行する。符号付き加算は加算前に範囲を検査する。従来のENQUEUEは非集約を維持する。
+
+追加観測counterは`GS-ADB-MOUSE-COALESCED`、`GS-ADB-MOUSE-TALK0-STARTS`、`GS-ADB-MOUSE-TALK0-REPLIES`、`GS-ADB-MOUSE-TALK0-COMMITS`。STARTSはmouse宛Talk0復号（空queueを含む）、REPLIESはsnapshot準備、COMMITSは正常stopの消費回数で、keyboard/Talk3を含めない。公開RESETで0へ戻り、protocol reset/Flushでは累計を保持する。
+
+独立wire fixtureは96,235検査成功。証跡`build/adb-mouse-coalescing-34b76e17370341e789c3aecb35da57cb/result.json`。実OSの操作感は別の画面試験で判定する。

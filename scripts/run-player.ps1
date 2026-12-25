@@ -39,12 +39,15 @@ Original media and seed PRAM identify a session; generations are retained.
 .PARAMETER NoPersistence
 Use the original inputs without reading or writing the persistent store.
 Private diagnostic exports are still produced.
+.PARAMETER ExactMouseMotion
+Keep each accepted motion sample in native mode. By default native input
+coalesces compatible unsent motion while preserving button edges and the head.
 #>
 [CmdletBinding()]
 param([switch]$RunWindow,[switch]$Headless,[switch]$PrepareOnly,[string]$Sigma='',
  [string]$Rom='roms/ROM',[string]$McuRom='roms/341s0345.bin',
  [string]$StorageImage='',[string]$Pram='',[string]$Floppy35Image='',
- [string]$StateDirectory='',[switch]$NoPersistence,
+ [string]$StateDirectory='',[switch]$NoPersistence,[switch]$ExactMouseMotion,
  [Nullable[uint32]]$RtcSeconds=$null,
  [ValidateRange(1,1000000)][int]$MaxSlices=1000000,
  [ValidateRange(1,10000)][int]$SliceSize=1000,
@@ -96,6 +99,7 @@ foreach($file in $source){
 }
 [IO.File]::Copy((Join-Path $root 'tests/rom/diagnostic.fs'),(Join-Path $work 'diagnostic.fs'))
 $windowLiteral=if($RunWindow){'TRUE'}else{'FALSE'}
+$mouseMotionPolicy=if($ExactMouseMotion){'exact'}else{'coalesced'}
 $floppyIncludes=@()
 if($Floppy35Image){
  $floppyIncludes=@('floppy-track.fs','gcr35.fs','floppy35-drive.fs','floppy35-media.fs','floppy35.fs','player-floppy35.fs')|
@@ -125,6 +129,59 @@ if($Floppy35Image){
 }
 $fixture=@'
 VARIABLE PR-CLEANUP-ERROR VARIABLE PR-OUTER-ERROR VARIABLE PR-DETACH-ERROR
+\ Passive timing/queue observations; never pump input or advance guest time.
+VARIABLE PR-OBS-NEXT VARIABLE PR-OBS-INPUT-XT VARIABLE PR-OBS-PRESENT-XT VARIABLE PR-OBS-WAIT-XT
+2VARIABLE PR-OBS-I-START 2VARIABLE PR-OBS-P-START 2VARIABLE PR-OBS-W-START
+2VARIABLE PR-OBS-I-US 2VARIABLE PR-OBS-P-US 2VARIABLE PR-OBS-W-US
+VARIABLE PR-OBS-I-MAX VARIABLE PR-OBS-P-MAX VARIABLE PR-OBS-W-MAX
+VARIABLE PR-OBS-POINTER-MAX VARIABLE PR-OBS-MOUSE-MAX VARIABLE PR-OBS-KEY-MAX
+: PR-OBS-ADD { start total maximum | elapsed -- }
+ UTIME start 2@ D- 2DUP D0< IF 2DROP -4874 THROW THEN
+ 2DUP total 2@ D+ total 2! D>S TO elapsed
+ maximum @ elapsed MAX maximum ! ;
+: PR-OBS-QUEUES
+ GS-INPUT-POINTER-COUNT @ PR-OBS-POINTER-MAX @ MAX PR-OBS-POINTER-MAX !
+ GS-ADB-MOUSE-QUEUE-COUNT @ PR-OBS-MOUSE-MAX @ MAX PR-OBS-MOUSE-MAX !
+ GS-ADB-KEYBOARD-COUNT @ PR-OBS-KEY-MAX @ MAX PR-OBS-KEY-MAX ! ;
+: PR-MOUSE-OBSERVE
+ ." PLAYER-MOUSE-OBSERVE 1 " UTIME D.
+ GS-PLAYER-OPPORTUNITIES @ . GS-PLAYER-PC . GS-TICKS @ .
+ GS-AM-COMMAND @ . GS-ADB-MOUSE-ADDRESS @ . GS-ADB-MOUSE-SRQ-ENABLE @ .
+ GS-AM-TX-REG @ . GS-AM-ACTION @ . GS-ADB-MOUSE-STATE @ . GS-AM-TX-PHASE @ .
+ GS-ADB-WIRE-OWNER @ . GS-ADB-WIRE-TX-COLLIDED @ .
+ GS-ADB-MOUSE-QUEUE-COUNT @ . GS-ADB-MOUSE-BUTTONS @ . GS-AM-COMMITTED-BUTTON @ .
+ GS-AM-SNAP-DX @ . GS-AM-SNAP-DY @ . GS-AM-SNAP-BUTTON @ .
+ GS-ADB-MOUSE-TALK0-STARTS @ . GS-ADB-MOUSE-TALK0-REPLIES @ . GS-ADB-MOUSE-TALK0-COMMITS @ .
+ GS-ADB-MOUSE-ABORTS @ . GS-ADB-MOUSE-RESETS @ . GS-ADB-MOUSE-COALESCED @ .
+ GS-INPUT-MOUSE-COALESCE @ . GS-ADB-STATUS @ . GS-IRQ @ . GS-P @ . CR ;
+: PR-OBSERVE
+ ." PLAYER-OBSERVE " UTIME D.
+ GS-PLAYER-OPPORTUNITIES @ . GS-PLAYER-STEPS @ . GS-PLAYER-PC . GS-TICKS @ .
+ GS-INPUT-POINTER-COUNT @ . GS-ADB-MOUSE-QUEUE-COUNT @ . GS-ADB-KEYBOARD-COUNT @ .
+ GS-ADB-MOUSE-TX-COUNT @ . GS-ADB-KEYBOARD-TX-COUNT @ .
+ PR-OBS-POINTER-MAX @ . PR-OBS-MOUSE-MAX @ . PR-OBS-KEY-MAX @ .
+ PR-OBS-I-US 2@ D. PR-OBS-P-US 2@ D. PR-OBS-W-US 2@ D.
+ PR-OBS-I-MAX @ . PR-OBS-P-MAX @ . PR-OBS-W-MAX @ . CR PR-MOUSE-OBSERVE ;
+: PR-OBS-INPUT
+ PR-OBS-QUEUES UTIME PR-OBS-I-START 2!
+ PR-OBS-INPUT-XT @ ?DUP IF EXECUTE THEN
+ PR-OBS-I-START PR-OBS-I-US PR-OBS-I-MAX PR-OBS-ADD PR-OBS-QUEUES ;
+: PR-OBS-PRESENT
+ UTIME PR-OBS-P-START 2!
+ PR-OBS-PRESENT-XT @ ?DUP IF EXECUTE THEN
+ PR-OBS-P-START PR-OBS-P-US PR-OBS-P-MAX PR-OBS-ADD
+ GS-PLAYER-OPPORTUNITIES @ PR-OBS-NEXT @ >= IF
+  PR-OBSERVE GS-PLAYER-OPPORTUNITIES @ 100000 + PR-OBS-NEXT !
+ THEN ;
+: PR-OBS-WAIT
+ UTIME PR-OBS-W-START 2!
+ PR-OBS-WAIT-XT @ ?DUP IF EXECUTE ELSE MS THEN
+ PR-OBS-W-START PR-OBS-W-US PR-OBS-W-MAX PR-OBS-ADD ;
+: PR-OBS-START
+ 100000 PR-OBS-NEXT !
+ GS-PLAYER-INPUT-XT @ PR-OBS-INPUT-XT ! ['] PR-OBS-INPUT GS-PLAYER-INPUT-XT !
+ GS-PLAYER-PRESENT-XT @ PR-OBS-PRESENT-XT ! ['] PR-OBS-PRESENT GS-PLAYER-PRESENT-XT !
+ GS-PLAYER-WAIT-XT @ PR-OBS-WAIT-XT ! ['] PR-OBS-WAIT GS-PLAYER-WAIT-XT ! ;
 : PR-SAVE-PRAM { | file -- }
  GS-PLAYER-DRAIN-STORAGE
  GS-RTC-SYNC
@@ -141,10 +198,12 @@ VARIABLE PR-CLEANUP-ERROR VARIABLE PR-OUTER-ERROR VARIABLE PR-DETACH-ERROR
  @@F35MOUNT@@
  GS-PLAYER-RESET GS-PLAYER-ATTACH
  @@SLICE@@ GS-PLAYER-SLICE-SIZE ! @@WAIT@@ GS-PLAYER-WAIT-MS !
- @@WINDOW@@ IF GS-PLAYER-NATIVE-START PR-READY THEN
+ @@WINDOW@@ IF GS-PLAYER-NATIVE-START @@MOUSEPOLICY@@ PR-READY THEN
+ PR-OBS-START
  @@SLICES@@ GS-PLAYER-RUN DROP ;
 : PR-EXECUTE { | error -- }
  ['] PR-RUN CATCH DUP PR-OUTER-ERROR ! TO error
+ PR-OBS-QUEUES PR-OBSERVE
  error IF error GS-PLAYER-ERROR ! GS-PLAYER-FAILED GS-PLAYER-REASON ! THEN
  GS-PLAYER-CAPTURE
  ['] PR-CLEANUP CATCH PR-CLEANUP-ERROR !
@@ -167,6 +226,7 @@ VARIABLE PR-CLEANUP-ERROR VARIABLE PR-OUTER-ERROR VARIABLE PR-DETACH-ERROR
 $fixture=$fixture.Replace('@@WORK@@',$relative).Replace('@@SLICE@@',[string]$SliceSize).
  Replace('@@WAIT@@',[string]$WaitMilliseconds).Replace('@@SLICES@@',[string]$MaxSlices).
  Replace('@@WINDOW@@',$windowLiteral).
+ Replace('@@MOUSEPOLICY@@',$(if($ExactMouseMotion){'FALSE GS-INPUT-MOUSE-COALESCE !'}else{''})).
  Replace('@@F35MOUNT@@',$(if($Floppy35Image){'PR-F35-MOUNT'}else{''})).
  Replace('@@F35SAVE@@',$(if($Floppy35Image){"['] PR-F35-SAVE CATCH PR-F35-SAVE-ERROR !"}else{''})).
  Replace('@@SAVEPRAM@@',$(if($Floppy35Image){"['] PR-SAVE-PRAM CATCH ?DUP IF DUP PR-CLEANUP-ERROR ! RD-ERROR ! 1 RD-REASON ! THEN"}else{'PR-SAVE-PRAM'}))
@@ -217,7 +277,15 @@ $processRecord=@'
  Write-Host "PLAYER-RUNNING pid=$($p.Id) work=@@WORK@@"
 '@
 $processRecord=$processRecord.Replace('@@WORK@@',$work.Replace("'","''"))
-$runner=Replace-PlayerOnce $runner $waitMarker ($processRecord+[Environment]::NewLine+$waitMarker)
+$timeoutHandled=@'
+if(-not $p.WaitForExit($TimeoutSeconds*1000)){
+ $p.Kill($true);$p.WaitForExit()
+ [IO.File]::WriteAllText((Join-Path $work 'stdout.log'),$outTask.GetAwaiter().GetResult())
+ [IO.File]::WriteAllText((Join-Path $work 'stderr.log'),$errTask.GetAwaiter().GetResult())
+ throw 'ROM diagnostic timed out.'
+}
+'@
+$runner=Replace-PlayerOnce $runner $waitMarker ($processRecord+[Environment]::NewLine+$timeoutHandled)
 foreach($helperName in @('rtc-time.ps1','storage-media.ps1')){
  $oldHelper='. (Join-Path $PSScriptRoot '+"'"+$helperName+"')"
  $newHelper=". (Join-Path '"+$work.Replace("'","''")+"' '"+$helperName+"')"
@@ -246,7 +314,7 @@ $privateBefore=@(Get-PlayerSnapshotHashes)
 $privateBefore|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $work 'snapshot-inputs.json')
 if(-not$RunWindow-and-not$Headless){
  if(($before|ConvertTo-Json -Compress)-ne(@(Get-PlayerHashes)|ConvertTo-Json -Compress)){throw 'Player inputs changed.'}
- [ordered]@{mode='prepare-only';windowOpened=$false;fingerprintsMatch=$true;output=$compileOutput.Trim();work=$work}|ConvertTo-Json
+ [ordered]@{mode='prepare-only';windowOpened=$false;nativeMouseMotion=$mouseMotionPolicy;fingerprintsMatch=$true;output=$compileOutput.Trim();work=$work}|ConvertTo-Json
  return
 }
 $mutex=$null;$locked=$false;$stateSession=$null
@@ -306,6 +374,22 @@ try {
   [long]$secondaryMatch.Groups[1].Value-ne0-or[long]$secondaryMatch.Groups[2].Value-ne0-or-not$report.fingerprintsMatch){
   throw 'Player execution or cleanup failed.'
  }
+ $mouseMatches=[regex]::Matches($stdout,'(?m)^PLAYER-MOUSE-OBSERVE ([^\r\n]+)')
+ if(-not$mouseMatches.Count){throw 'Player mouse observations missing.'}
+ $mouseValues=@($mouseMatches[$mouseMatches.Count-1].Groups[1].Value.Trim()-split'\s+'|ForEach-Object{[long]$_})
+ if($mouseValues.Count-ne30-or$mouseValues[0]-ne1){throw 'Unexpected player mouse observation schema.'}
+ $mouseNames=@('version','hostMicroseconds','opportunities','pc','ticks','command','address','srqEnabled',
+  'txRegister','action','state','txPhase','wireOwner','txCollided','queueCount','hostButton','committedButton',
+  'snapshotDx','snapshotDy','snapshotButton','talk0Starts','talk0RepliesPrepared','talk0Commits','aborts','resets',
+  'coalescedInputs','coalescingEnabled','gluStatus','cpuIrq','cpuP')
+ $mouseObservation=[ordered]@{}
+ for($i=0;$i-lt$mouseNames.Count;$i++){$mouseObservation[$mouseNames[$i]]=$mouseValues[$i]}
+ $mouseObservation.coalescingEnabled=($mouseValues[26]-ne0)
+ if($RunWindow-and$mouseObservation.coalescingEnabled-ne(-not$ExactMouseMotion)){
+  throw 'Native mouse policy differs from the requested mode.'
+ }
+ $report|Add-Member -NotePropertyName mouseObservation -NotePropertyValue $mouseObservation
+ $report|ConvertTo-Json -Depth 10|Set-Content -LiteralPath $summary.report
  if($Floppy35Image){
   Assert-PlayerFloppy35Inputs $floppyInput
   $floppyMatch=[regex]::Match($stdout,'(?m)^PLAYER-FLOPPY35 (-?\d+) (-?\d+) (-?\d+) (-?\d+) (-?\d+)\s*$')
@@ -362,6 +446,8 @@ try {
   $statePublished=Publish-PlayerState @publishArguments
  }
  $result=[ordered]@{success=$true;mode=$(if($RunWindow){'native-window'}else{'headless'})
+  mouseMotionPolicy=$(if($RunWindow){$mouseMotionPolicy}else{'not-polled'})
+  mouseObservation=$mouseObservation
   reason=$values[0];error=$values[1];cleanupError=$values[2];steps=$values[3]
   secondaryError=[long]$secondaryMatch.Groups[1].Value;detachError=[long]$secondaryMatch.Groups[2].Value
   opportunities=$values[4];idles=$values[5];slices=$values[6];maxSlices=$MaxSlices;sliceSize=$SliceSize
