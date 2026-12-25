@@ -18,9 +18,17 @@ pixelは上位nibble/上位2bitから先に出す。640のpalette groupは後年
 
 `GS-SHR-TO ( tick -- )`が単調に状態を進める。CPU write前のcatch-upは同tickまでの旧値を先に取り込む。捕捉済みのSCB/palette/pixelを後のRAM変更で読み直さず、描画済みRGBを再着色しない。floating busもこのcapture値を使い、blankでは直前CPU bus値を返す。過去時刻の履歴読出しは提供しない。
 
-rendererを呼ばなくてもSCB IRQが進むよう、次SCB期限だけをGS-EVENTの1slotに登録する。SCB bit6で`GS-SHR-IRQ-XT ( -- )`を呼び、機体接続ではVGC pending bit5をsetする。IEは別にgateし、C02E/F/C032によるack後は次SCB eventまで再生成しない。callback再入はtargetを合流し、direct TOで先行した後の古いscheduled callbackは同じIRQを重複生成しない。
+rendererを呼ばなくてもSCB IRQが進むよう、次にIRQを要求するSCBの期限だけをGS-EVENTの1slotに登録する。SCB bit6で`GS-SHR-IRQ-XT ( -- )`を呼び、機体接続ではVGC pending bit5をsetする。IEは別にgateし、C02E/F/C032によるack後は次SCB eventまで再生成しない。callback再入はtargetを合流し、direct TOで先行した後の古いscheduled callbackは同じIRQを重複生成しない。
 
 `GS-SHR-MODE! ( newC029 tick -- )`は旧modeをcatch-upしてからbit7を更新する。同じbit7の再writeやlinearization変更でpaletteをresetしない。無効化するとSCB eventをcancelし、既存VGC pendingはIRQ側のackまで保持する。
+
+## 行単位の処理
+
+2026-12-25。`GS-SHR-TO`は、期限の来たstageを行ごとにまとめて進める。取得時刻は`GS-SHR-PROCESS`のstageと同じで、行の途中まで進んだ場合はstage単位に戻る。guestのvideo memory書込みは必ず先に`GS-SHR-TO`を呼ぶため、まとめた区間の中で入力は変わらない。前回の描画と画素・palette・SCBが同じ行は、画面へ書き直さない。
+
+eventは、IRQを要求するSCBの時刻(なければその画面の最終行)にだけ入れる。それ以外の行の状態は遅れるため、変数を直接読む診断は先に`GS-SHR-CATCH-UP`を呼ぶ。`GS-SHR-SCB-FETCHES`と`GS-SHR-PIXEL-GROUPS`は読む前に自分で追いつく。
+
+`GS-SHR-STAGED`をTRUEにすると、1行ごとにeventを入れる従来処理になる。`test-shr-batch.ps1`は両方を同じ乱数操作で動かし、IRQの時刻・読取り値・画面・内部状態を照合する。
 
 ## MMU・legacyとの接続
 
@@ -36,6 +44,7 @@ C02Aは16bit NEWVIDEO accessの上位byteとして、固定MAMEの`do_io`に合�
 
 ```powershell
 pwsh -NoProfile -File scripts/test-shr.ps1
+pwsh -NoProfile -File scripts/test-shr-batch.ps1
 pwsh -NoProfile -File scripts/test-shr-independent.ps1
 pwsh -NoProfile -File scripts/test-shr-integration.ps1
 ```
