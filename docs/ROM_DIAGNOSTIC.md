@@ -224,3 +224,14 @@ commit de70b4fの固定sourceから、共通ADB busへmouse/keyboardを接続し
 C025は全byteを示す。Command80/Option40/Caps04の判定が入力状態と一致した。左右GUIの入替でもCommandを維持し、Capsはhost release後も保持された。全checkpointでdevice queueは0、最終keyboard TX10、ASCIIのstrobeも0へ解除された。固定snapshotはnative windowを開かず、HIDのdevice入力を使用した結果である。
 
 37000001命令、reason0/error0、144286637cycles/1254007506ticks。READ1904/WRITE3/COW2、全入力指紋は前後一致、元ZIP/baseを保持し、exportも上記と同じhashだった。最終PNGでdesktopを維持した。native message入力の最終受入はforeground focusが必要な3706に分ける。
+
+## BASICとMonitorの操作試験
+
+2026-12-25、tque 3109。`scripts/test-monitor-basic.ps1`は、媒体なしで選定ROMを起動し、仮想ADBキーボードの打鍵だけで次を行い、画面の文字を照合する。窓は開かない。
+
+1. `Check startup device!`の画面からControl-ResetでBASICへ入る。
+2. `PRINT 6*7`の結果42と、プログラム`10 PRINT 123*1000`の実行結果123000を確認する。
+3. `CALL -151`でMonitorへ入り、300番地への書込み、表示、逆アセンブル、実行(Aの表示)を確認する。
+4. Control-CでBASICへ戻り、プログラムが残っていることを`LIST`で確認する。
+
+高速コアと従来コア(`-ReferenceCore`)の両方で9項目が合格した。これは自動の打鍵による結果で、窓での手操作の結果ではない。Resetは通常のキー表にない専用packet(7F7F/FFFF)として試験から直接送る。PCのキーにはまだ割り当てていない。
