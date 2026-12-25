@@ -4,6 +4,8 @@
 
 ## 実行方法と現在の結果
 
+2026-12-25：新しいCPUコアを組み込んだ`bfef7dc`のソースで、`-RunWindow -PhysicalMouse`に成功した。証跡`build/gui-os-d368a0b16f11473ab6614f2b485d051f/result.json`。Fileの押下・保持・解放を窓が前面の状態で記録し、menuの9画素検査、正常close、全入力とcontrollerの指紋一致を確認した。それまでの4回は、別の窓が前面に出た(2回)、タイトルのクリックがなかった、案内の前にカーソルがタイトルから外れた、の理由で中断した。このため、クリックの受付後にタイトルの案内を変え、別の窓が前面に出た時はそのプロセス名・PID・ウィンドウクラスをエラーへ残すようにした(窓のタイトルは記録しない)。
+
 2026-12-24：3745の`-RunWindow -PhysicalMouse`に成功した。証跡`build/gui-os-5e3824d402164d21865d5683a198c382/result.json`、`GUI-RESULT 0 0 31464000 1464 9 0 0`。File実down、release cue発行中の保持、実upをforeground=trueで記録し、menuの9画素検査・正常closeを確認。CPU/storage error0、MCU reset pending/asserted0、全入力/controller指紋一致、base/export hash一致、専用process終了を確認した。3715・3666・3113を完了。以下の準備記録は12月23日時点の履歴。
 
 3743のPS接続も準備した。`-PhysicalMouse`をprivate fixtureのpresence flagへ結び、definition compileでGO-PHYSICAL?の一致も検査する。既定/実押下両modeのPrepareOnly、資産指定付き実押下PrepareOnly、C#helper、合成runner構文、入力指紋比較、Get-Helpのparameter表示に成功した。独立reviewのtitlebar up-armとE cue区間の監視を補正した。ROM/OS起動と画面操作は開始していない。

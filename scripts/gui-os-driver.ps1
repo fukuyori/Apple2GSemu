@@ -40,6 +40,12 @@ public static class Apple2gsGuiOsWindow {
     public static bool Foreground(IntPtr window,int target) {
         return Matches(window,target) && GetForegroundWindow()==window;
     }
+    // Process id and class only: the title of another program's window is not recorded.
+    public static string ForegroundOwner() {
+        var window=GetForegroundWindow();uint process;GetWindowThreadProcessId(window,out process);
+        var name=new StringBuilder(128);GetClassName(window,name,name.Capacity);
+        return process+" "+name;
+    }
     public static bool TryFocus(IntPtr window,int target) {
         if(!Matches(window,target))throw new InvalidOperationException("Not the owned Sigma window");
         BringWindowToTop(window);SetForegroundWindow(window);return Foreground(window,target);
@@ -117,7 +123,11 @@ function Invoke-GuiOsController {
         return $false
     }
     function Assert-GuiInteraction {
-        if($monitorForeground-and-not[Apple2gsGuiOsWindow]::Foreground($window,$Process.Id)){throw 'Owned Sigma lost foreground during the GUI test.'}
+        if($monitorForeground-and-not[Apple2gsGuiOsWindow]::Foreground($window,$Process.Id)){
+            $owner=[Apple2gsGuiOsWindow]::ForegroundOwner()
+            $name=(Get-Process -Id ([int]($owner-split' ')[0]) -ErrorAction SilentlyContinue).ProcessName
+            throw "Owned Sigma lost foreground during the GUI test. Foreground: $name $owner"
+        }
         if($monitorHold-and-not[Apple2gsGuiOsWindow]::PhysicalLeftDown()){throw 'File was released before the release cue; the gesture was interrupted.'}
         if($requireCursorOutside-and-not[Apple2gsGuiOsWindow]::CursorOutside($window,$Process.Id)){throw 'Keep the physical cursor on the title bar until the File cue.'}
     }
@@ -183,6 +193,7 @@ function Invoke-GuiOsController {
             }
             if(-not$titleReleased){throw 'Owned Sigma did not receive a title-bar click and release.'}
             Record-GuiInteraction 'title-click-released'
+            [Apple2gsGuiOsWindow]::Title($window,$Process.Id,'Apple IIgs試験：受付済み。カーソルをここに置いたまま待つ')
             $requireCursorOutside=$true
         }
         $monitorForeground=$true
