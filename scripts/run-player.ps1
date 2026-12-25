@@ -44,6 +44,9 @@ Private diagnostic exports are still produced.
 .PARAMETER ExactMouseMotion
 Keep each accepted motion sample in native mode. By default native input
 coalesces compatible unsent motion while preserving button edges and the head.
+.PARAMETER RelativeMouse
+Send plain host mouse motion and keep the host cursor visible. By default the guest
+cursor follows the host pointer and the host cursor is hidden over the picture.
 .PARAMETER FastTicks
 Run each slice for this many 14M ticks on the fast 65C816 core. 0 keeps one opcode
 for each opportunity. SliceSize is then ignored, and executed steps are not counted.
@@ -58,7 +61,7 @@ With FastTicks, run the same slices on the reference core, to compare the result
 param([switch]$RunWindow,[switch]$Headless,[switch]$PrepareOnly,[string]$Sigma='',
  [string]$Rom='roms/ROM',[string]$McuRom='roms/341s0345.bin',
  [string]$StorageImage='',[string]$Pram='',[string]$Floppy35Image='',
- [string]$StateDirectory='',[switch]$NoPersistence,[switch]$ExactMouseMotion,
+ [string]$StateDirectory='',[switch]$NoPersistence,[switch]$ExactMouseMotion,[switch]$RelativeMouse,
  [ValidateRange(0,143181815)][int]$FastTicks=0,[switch]$ReferenceCore,[switch]$NoSound,
  [Nullable[uint32]]$RtcSeconds=$null,
  [ValidateRange(1,1000000)][int]$MaxSlices=1000000,
@@ -215,7 +218,7 @@ VARIABLE PR-OBS-POINTER-MAX VARIABLE PR-OBS-MOUSE-MAX VARIABLE PR-OBS-KEY-MAX
  GS-PLAYER-RESET GS-PLAYER-ATTACH
  @@FAST@@ GS-PLAYER-FAST-TICKS ! @@FASTCORE@@ N.ON !
  @@SLICE@@ GS-PLAYER-SLICE-SIZE ! @@WAIT@@ GS-PLAYER-WAIT-MS !
- @@MAC@@ GS-INPUT-KEYBOARD-MAC ! @@SOUND@@ GS-PLAYER-NATIVE-SOUND ! @@WINDOW@@ IF GS-PLAYER-NATIVE-START @@MOUSEPOLICY@@ PR-READY THEN
+ @@TRACK@@ GS-PLAYER-NATIVE-TRACK ! @@MAC@@ GS-INPUT-KEYBOARD-MAC ! @@SOUND@@ GS-PLAYER-NATIVE-SOUND ! @@WINDOW@@ IF GS-PLAYER-NATIVE-START @@MOUSEPOLICY@@ PR-READY THEN
  PR-OBS-START
  @@SLICES@@ GS-PLAYER-RUN DROP ;
 : PR-EXECUTE { | error -- }
@@ -244,7 +247,7 @@ VARIABLE PR-OBS-POINTER-MAX VARIABLE PR-OBS-MOUSE-MAX VARIABLE PR-OBS-KEY-MAX
 $fixture=$fixture.Replace('@@WORK@@',$relative).Replace('@@SLICE@@',[string]$SliceSize).
  Replace('@@FAST@@',[string]$FastTicks).Replace('@@FASTCORE@@',$(if($ReferenceCore){'FALSE'}else{'TRUE'})).
  Replace('@@WAIT@@',[string]$WaitMilliseconds).Replace('@@SLICES@@',[string]$MaxSlices).
- Replace('@@WINDOW@@',$windowLiteral).Replace('@@MAC@@',$(if($IsMacOS){'TRUE'}else{'FALSE'})).Replace('@@SOUND@@',$(if($NoSound){'FALSE'}else{'TRUE'})).
+ Replace('@@WINDOW@@',$windowLiteral).Replace('@@TRACK@@',$(if($RelativeMouse){'FALSE'}else{'TRUE'})).Replace('@@MAC@@',$(if($IsMacOS){'TRUE'}else{'FALSE'})).Replace('@@SOUND@@',$(if($NoSound){'FALSE'}else{'TRUE'})).
  Replace('@@MOUSEPOLICY@@',$(if($ExactMouseMotion){'FALSE GS-INPUT-MOUSE-COALESCE !'}else{''})).
  Replace('@@F35MOUNT@@',$(if($Floppy35Image){'PR-F35-MOUNT'}else{''})).
  Replace('@@F35SAVE@@',$(if($Floppy35Image){"['] PR-F35-SAVE CATCH PR-F35-SAVE-ERROR !"}else{''})).
