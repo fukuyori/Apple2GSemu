@@ -36,7 +36,103 @@ VARIABLE GS-VIDEO-BORDER-CHANGED-XT
  THEN THEN
  frame GS-VIDEO-RASTER-FRAME ! line GS-VIDEO-RASTER-Y ! column GS-VIDEO-RASTER-X !
  GS-VIDEO-FETCH-TICK GS-VIDEO-NEXT-FETCH ! ;
-: GS-VIDEO-TO { tick -- }
+\ Legacy video in line spans, with the same fetch times as one cell at a time.
+\ A nonzero line mode means: all 40 cells show that mode and the source bytes kept here.
+\ TRUE draws cell by cell and samples the border slot by slot, the reference for tests.
+VARIABLE GS-VIDEO-PER-CELL FALSE GS-VIDEO-PER-CELL !
+CREATE GS-VIDEO-LINE-MODES GS-VIDEO-HEIGHT CELLS ALLOT CREATE GS-VIDEO-LINE-MARGINS GS-VIDEO-HEIGHT ALLOT
+CREATE GS-VIDEO-DRAWN-MAIN GS-VIDEO-SLOTS ALLOT CREATE GS-VIDEO-DRAWN-AUX GS-VIDEO-SLOTS ALLOT
+VARIABLE GS-VIDEO-RGB-HOST \ host address of the RGB surface, 0 before it exists
+VARIABLE GS-VIDEO-RGB-CELL-XT
+CREATE GS-VIDEO-RGB-PAIRS 256 CELLS ALLOT
+: GS-VIDEO-RGB-PAIRS-BUILD ( -- ) 256 0 DO
+ I 15 AND CELLS GS-VIDEO-PALETTE + @ I 4 RSHIFT CELLS GS-VIDEO-PALETTE + @ 32 LSHIFT OR GS-VIDEO-RGB-PAIRS I CELLS + ! LOOP ;
+GS-VIDEO-RGB-PAIRS-BUILD
+: GS-VIDEO-LINES-RESET ( -- ) GS-VIDEO-LINE-MODES GS-VIDEO-HEIGHT CELLS ERASE GS-VIDEO-LINE-MARGINS GS-VIDEO-HEIGHT 255 FILL ;
+GS-VIDEO-LINES-RESET
+\ glyph rows by character and line, one table for each ALTCHAR/FLASH pair
+CREATE GS-VIDEO-GLYPHS 8192 ALLOT CREATE GS-VIDEO-GLYPHS-VALID 4 ALLOT GS-VIDEO-GLYPHS-VALID 4 ERASE
+: GS-VIDEO-GLYPH-TABLE { | n table -- table }
+ GS-MMU-ALTCHAR @ 0<> 1 AND GS-VIDEO-FLASH @ 0<> 2 AND OR TO n n 2048 * GS-VIDEO-GLYPHS + TO table
+ GS-VIDEO-GLYPHS-VALID n + C@ 0= IF
+  256 0 DO 8 0 DO J I GS-VIDEO-CHAR-ROW table J 8 * + I + C! LOOP LOOP 1 GS-VIDEO-GLYPHS-VALID n + C! THEN table ;
+\ pixels of a glyph row for one text colour: 40-column 16+64 bytes, 80-column 8+32 bytes
+128 120 * CONSTANT GS-VIDEO-INK-SIZE 32 CONSTANT GS-VIDEO-INKS
+CREATE GS-VIDEO-INK-TABLES GS-VIDEO-INKS GS-VIDEO-INK-SIZE * ALLOT CREATE GS-VIDEO-INK-KEYS GS-VIDEO-INKS CELLS ALLOT GS-VIDEO-INK-KEYS GS-VIDEO-INKS CELLS 255 FILL
+: GS-VIDEO-RGB32! { rgb host -- }
+ rgb 255 AND host C! rgb 8 RSHIFT 255 AND host 1+ C! rgb 16 RSHIFT 255 AND host 2 + C! 0 host 3 + C! ;
+: GS-VIDEO-INK-BUILD { table | color -- }
+ 128 0 DO 7 0 DO
+  J 6 I - RSHIFT 1 AND IF GS-VIDEO-TEXT-COLOR @ 4 RSHIFT ELSE GS-VIDEO-TEXT-COLOR @ THEN 15 AND TO color
+  color table J 16 * + I 2* + 2DUP C! 1+ C!
+  color table 10240 + J 8 * + I + C!
+  color CELLS GS-VIDEO-PALETTE + @ TO color
+  color color 32 LSHIFT OR table 2048 + J 64 * + I CELLS + !
+  color table 11264 + J 32 * + I 4 * + GS-VIDEO-RGB32!
+ LOOP LOOP ;
+: GS-VIDEO-INK-TABLE { | color slot table -- table }
+ GS-VIDEO-TEXT-COLOR @ TO color color color 3 RSHIFT XOR 31 AND TO slot
+ slot GS-VIDEO-INK-SIZE * GS-VIDEO-INK-TABLES + TO table
+ GS-VIDEO-INK-KEYS slot CELLS + @ color <> IF table GS-VIDEO-INK-BUILD color GS-VIDEO-INK-KEYS slot CELLS + ! THEN table ;
+: GS-VIDEO-LINE-MODE { y -- mode }
+ y GS-VIDEO-TEXT-LINE? IF 1 GS-MMU-80COL @ IF 2 OR THEN GS-MMU-ALTCHAR @ IF 4 OR THEN
+  GS-VIDEO-FLASH @ IF 8 OR THEN GS-VIDEO-TEXT-COLOR @ 8 LSHIFT OR
+ ELSE 16 GS-MMU-HIRES @ IF 32 OR THEN GS-MMU-DHIRES @ GS-MMU-80COL @ AND IF 2 OR THEN THEN ;
+: GS-VIDEO-CELL-RGB { y column | source dest -- }
+ GS-VIDEO-PICTURE y GS-VIDEO-WIDTH * + column 14 * + TO source
+ GS-VIDEO-RGB-HOST @ y 2560 * + column 56 * + 160 + TO dest
+ 7 0 DO source C@ source 1+ C@ 4 LSHIFT OR CELLS GS-VIDEO-RGB-PAIRS + @ dest ! source 2 + TO source dest 8 + TO dest LOOP ;
+: GS-VIDEO-TEXT-SPAN { y first count main old m rgb? | chars ink pic dest bits -- } \ m: 0 draws every cell
+ GS-VIDEO-GLYPH-TABLE y 7 AND + TO chars GS-VIDEO-INK-TABLE TO ink
+ GS-VIDEO-PICTURE y GS-VIDEO-WIDTH * + TO pic GS-VIDEO-RGB-HOST @ y 2560 * + 160 + TO dest
+ GS-MMU-80COL @ IF
+  first count + first DO
+   main I + C@ old I + C@ <> main 65536 + I + C@ old 7680 + I + C@ <> OR m 0= OR IF
+    main 65536 + I + C@ 8 * chars + C@ TO bits
+    ink 10240 + bits 8 * + pic I 14 * + 7 MOVE rgb? IF ink 11264 + bits 32 * + dest I 56 * + 28 MOVE THEN
+    main I + C@ 8 * chars + C@ TO bits
+    ink 10240 + bits 8 * + pic I 14 * + 7 + 7 MOVE rgb? IF ink 11264 + bits 32 * + dest I 56 * + 28 + 28 MOVE THEN
+   THEN LOOP
+ ELSE
+  first count + first DO
+   main I + C@ old I + C@ <> m 0= OR IF
+    main I + C@ 8 * chars + C@ TO bits
+    ink bits 16 * + pic I 14 * + 14 MOVE rgb? IF ink 2048 + bits 64 * + dest I 56 * + 56 MOVE THEN
+   THEN LOOP
+ THEN ;
+: GS-VIDEO-DRAW-MARGINS { y | pair dest -- } \ host margins of a line; the last line also has the eight below it
+ GS-VIDEO-BORDER @ 255 AND GS-VIDEO-LINE-MARGINS y + C@ = IF EXIT THEN
+ GS-VIDEO-BORDER @ DUP GS-VIDEO-LINE-MARGINS y + C! CELLS GS-VIDEO-PALETTE + @ DUP 32 LSHIFT OR TO pair
+ GS-VIDEO-RGB-HOST @ y 2560 * + TO dest
+ 20 0 DO pair dest I CELLS + ! pair dest 2400 + I CELLS + ! LOOP
+ y 191 = IF 2560 0 DO pair dest 2560 + I CELLS + ! LOOP THEN ;
+: GS-VIDEO-MARK-VALID { slot count -- } \ slots drawn at least once since the last invalidation
+ GS-VIDEO-VALID-SLOTS @ GS-VIDEO-SLOTS = IF EXIT THEN
+ count 0 DO GS-VIDEO-VALID slot + I + C@ 0= IF 1 GS-VIDEO-VALID-SLOTS +! 1 GS-VIDEO-VALID slot + I + C! THEN LOOP ;
+: GS-VIDEO-DRAW-SPAN { y first count | slot mode kept main old rgb? from size wide -- }
+ GS-VIDEO-SLOT-OUTPUT-XT @ TO rgb?
+ rgb? 0<> rgb? GS-VIDEO-RGB-CELL-XT @ <> AND GS-VIDEO-PER-CELL @ OR IF
+  count 0 DO y first I + GS-VIDEO-DRAW-CACHED LOOP EXIT THEN
+ y 40 * TO slot slot first + count GS-VIDEO-MARK-VALID
+ rgb? first 0= AND IF y GS-VIDEO-DRAW-MARGINS THEN
+ y GS-VIDEO-LINE-MODE TO mode GS-VIDEO-LINE-MODES y CELLS + @ TO kept
+ GS-SLOW mode 32 AND IF y 0 GS-VIDEO-HGR-ADDRESS ELSE y 0 GS-VIDEO-TEXT-ADDRESS THEN + TO main
+ GS-VIDEO-DRAWN-MAIN slot + TO old mode 2 AND TO wide
+ kept mode = IF
+  first TO from count TO size
+  mode 32 AND IF from IF from 1- TO from size 1+ TO size THEN first count + 40 < IF size 1+ TO size THEN THEN
+  main from + size old from + size COMPARE 0= IF
+   wide IF main 65536 + from + size old 7680 + from + size COMPARE 0= ELSE TRUE THEN IF
+    count GS-VIDEO-CACHE-HITS +! EXIT THEN THEN
+ THEN
+ count GS-VIDEO-CACHE-MISSES +! GS-VIDEO-KEYS slot first + CELLS + count CELLS 255 FILL
+ mode 1 AND IF y first count main old kept mode = rgb? GS-VIDEO-TEXT-SPAN ELSE
+  first count + first DO y I GS-VIDEO-DRAW-BYTE rgb? IF y I GS-VIDEO-CELL-RGB THEN LOOP
+  mode 32 AND IF 0 TO kept THEN THEN
+ main first + old first + count MOVE wide IF main 65536 + first + old 7680 + first + count MOVE THEN
+ count 40 = IF mode ELSE kept mode = IF mode ELSE 0 THEN THEN GS-VIDEO-LINE-MODES y CELLS + ! ;
+' GS-VIDEO-LINES-RESET GS-VIDEO-LINES-RESET-XT ! GS-VIDEO-LINE-MODES GS-VIDEO-LINE-MODES-HOST !
+: GS-VIDEO-TO { tick | n -- }
  GS-VIDEO-OVERRIDE-TO-XT @ ?DUP IF tick SWAP EXECUTE IF EXIT THEN THEN
  GS-LANGSEL-REQUIRE-VIDEO
  tick GS-VIDEO-LAST-TICK @ < IF GS-BAD-TIME THROW THEN
@@ -50,8 +146,9 @@ VARIABLE GS-VIDEO-BORDER-CHANGED-XT
   tick GS-VIDEO-FRAME-TICKS / GS-VIDEO-FRAMES ! EXIT THEN
  BEGIN GS-VIDEO-NEXT-FETCH @ tick <= WHILE
   GS-VIDEO-RASTER-FRAME @ 16 / 1 AND 0<> GS-VIDEO-FLASH !
-  GS-VIDEO-RASTER-Y @ GS-VIDEO-RASTER-X @ GS-VIDEO-DRAW-CACHED
-  1 GS-VIDEO-RASTER-X +! GS-VIDEO-RASTER-X @ 40 = IF
+  GS-VIDEO-PER-CELL @ IF 1 ELSE tick GS-VIDEO-NEXT-FETCH @ - 14 / 1+ 40 GS-VIDEO-RASTER-X @ - MIN THEN TO n
+  GS-VIDEO-RASTER-Y @ GS-VIDEO-RASTER-X @ n GS-VIDEO-DRAW-SPAN
+  n GS-VIDEO-RASTER-X +! GS-VIDEO-RASTER-X @ 40 = IF
    0 GS-VIDEO-RASTER-X ! 1 GS-VIDEO-RASTER-Y +!
    GS-VIDEO-RASTER-Y @ 192 = IF 0 GS-VIDEO-RASTER-Y ! 1 GS-VIDEO-RASTER-FRAME +! THEN
   THEN GS-VIDEO-FETCH-TICK GS-VIDEO-NEXT-FETCH !

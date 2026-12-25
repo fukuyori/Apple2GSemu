@@ -28,6 +28,14 @@ floating busはlegacy scannerからmainのslow RAMを読み、最初の5 HBL cyc
 
 診断でraw RAM/fontを直接書き換える場合は `GS-VIDEO-INVALIDATE` を呼ぶ。PEEK/POKEは時刻や表示副作用を持たない。全画面のstateless renderと各resetはcacheをinvalidateする。static処理省略は仮想時刻やCPUを止めず、次のfetch位置も保持する。
 
+## 行単位の描画
+
+2026-12-25。テキスト・LORES・HGRは、期限の来たcellを1行の中でまとめて描く。取得時刻は1 cellずつの場合と同じ。guestの表示memory・switchの変更は、先に`GS-VIDEO-TO`で現在tickまで描いてから反映するため、まとめた区間の中で入力は変わらない。各行は描いた時のmodeとsource byteを保持し、同じ内容なら描き直さない。文字の形と色は表を作って使い回す。枠は色とmodeが変わらない区間をまとめて塗る。
+
+画面を外から書き換えた場合は`GS-VIDEO-INVALIDATE`を呼ぶ。`GS-VIDEO-DRAW-CACHED`を直接呼んだ行は、次の描画で比較からやり直す。
+
+`GS-VIDEO-PER-CELL`をTRUEにすると、1 cellずつ描き、枠を1 slotずつ塗る従来処理になる。`scripts/test-video-batch.ps1`は両方を同じ乱数操作で動かし、画面・枠・内部状態を照合する。
+
 ## 検証
 
 最適化済みSigma SHA256 `46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82` をPowerShellから使用した。
