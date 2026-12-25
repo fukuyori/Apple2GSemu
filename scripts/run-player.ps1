@@ -12,6 +12,7 @@ automatically load the last complete generation on the next matching run.
 .PARAMETER RunWindow
 Start a native window and deliver physical keyboard/mouse input through ADB.
 Ctrl+F11 (Option+F11 on macOS) is Control-Reset and F12 ends the run normally.
+F9 switches fast-forward on and off: no waiting and no sound, marked in the upper right border.
 Except on macOS, left Alt is Command and right Alt is Option.
 .PARAMETER Headless
 Run without a window for the specified finite slice budget.
