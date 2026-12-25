@@ -1,5 +1,9 @@
 # Native focus境界の受入
 
+## 2026-12-25 実押下の受入
+
+`-Run -HeldOnly -PhysicalMouse -MinimizeAfterHold -RestoreAfterMinimize`に成功した(INPUT-FOCUS-RESTORE-NATIVE-PASS)。`-PhysicalMouse`では、窓が白くなってから約40秒まで押下を待ち、押す前と復帰clickの後のカーソル移動を許す。押下・最小化での解放・復帰後のbuttonの検査は変えていない。操作は「白くなったら中央を長押し、消えたら離す、戻ったら中央を1回click」。
+
 ## 18:48 復帰後のbaseline・キー再入力に成功
 
 3732をレモンの開始指示後、0f42e3aの試験コードで実行しINPUT-FOCUS-RESTORE-NATIVE-PASSを確認した。PID22024/HWND35787476、実押下保持→最小化時解放→physical buttonを離す→同じSigmaを復帰→中央で新たなclick/releaseの順で実行した。復帰後は実foreground=Sigma/nativeFocus=true/capture=false、button0/modifier0/REG2FFFF、FIFO空、baseline280/211を照合した。復帰clickの古いedgeを通常focus境界処理で破棄し、相対移動のjumpを出さず、合成の短A tapを0/80として順に受け取った。全入力指紋一致、専用child/window終了、sink無し、証跡`build/input-focus-native-1848/`。

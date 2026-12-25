@@ -1,5 +1,9 @@
 # native mouse座標・倍率の受入
 
+## 2026-12-25 座標の受入
+
+`-RunWindow -CoordinatesOnly`に成功した(INPUT-MOUSE-COORDINATES-NATIVE-PASS)。窓が自動で前面に出ることがあるため、カーソルが描画領域の外に2秒とどまってから座標の検査を始める(最大45秒待つ)。操作は「カーソルを窓の外に置いて待つ」。
+
 ## 19:20 座標専用のnative受入に成功
 
 レモンへ操作を説明して開始指示を受け、1610c11の`-RunWindow -CoordinatesOnly -TimeoutSeconds 120`を実行した。PID25256/HWND15733504、実foreground取得後、21stage/132検査が成功しINPUT-MOUSE-COORDINATES-NATIVE-PASSで終了した。全入力指紋一致、専用child/window終了。実cursorのclient座標は全message前後で172/-13（titlebar上）のままで、pointer buttonの合成無し。証跡`build/input-mouse-native-1920/`。

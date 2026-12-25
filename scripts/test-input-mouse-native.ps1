@@ -179,6 +179,16 @@ public static class Apple2gsOwnMouseNative {
     }
     Write-Host 'NATIVE-FOCUS-CONFIRMED: release the focus click and keep the mouse still; settling for 2 seconds.'
     Start-Sleep -Seconds 2
+    if($CoordinatesOnly){
+        # The window may become foreground by itself: start once the cursor has stayed outside for two seconds.
+        $outsideDeadline=[DateTime]::UtcNow.AddSeconds(45); $outsideSince=[DateTime]::UtcNow
+        while(([DateTime]::UtcNow-$outsideSince).TotalSeconds -lt 2){
+            if($process.HasExited){throw 'Owned Sigma child exited while waiting for the cursor to leave the drawing area.'}
+            if([DateTime]::UtcNow -ge $outsideDeadline){throw 'The cursor did not stay outside the drawing area within the finite wait.'}
+            if(-not[Apple2gsOwnMouseNative]::CursorOutside($window,$process.Id)){$outsideSince=[DateTime]::UtcNow}
+            Start-Sleep -Milliseconds 20
+        }
+    }
     [IO.File]::WriteAllText($control,'R')
     $observations = [Collections.Generic.List[object]]::new()
     function Get-MouseGeometry([int]$mode) {
