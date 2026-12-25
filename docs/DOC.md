@@ -10,6 +10,14 @@ core loaderは`src/doc.fs`を読み込むが、自動接続しない。MMU reset
 
 専用RAM64KiB、各oscillatorのregister・accumulator・sample・pending、走査位置とrefresh、GLUのread buffer・転送状態を分けて保持する。slotは16 GS ticks、有効oscillator数のあとrefresh2slot。volume0でも時計とIRQは進む。最初のE1 writeまでscanを停止するのは固定参照との互換方針。
 
+## 静かな区間のまとめ処理
+
+2026-12-25。各oscillatorについて、次の0 sample・桁あふれ・halt変化・IRQまでを「静かな区間」とし、その間のvisitは最後の値を直接計算する。それ以外のslotは従来の`GS-DOC-SCAN-SLOT`が処理する。eventは、IRQ lineが変わりうる時刻か、1画面(238944 tick)後の早い方だけに入れる。IRQを変えないRAM転送とregister読取りは、専用のeventを持たず、GLU accessまたはSYNCの時に反映する。
+
+oscillatorの内部値は`GS-DOC-TIME`より遅れていることがある。変数を直接読む診断は、先に`GS-DOC-SYNC`を呼ぶ。`GS-DOC-REG@`と`GS-DOC-REG!`は自分で追いつく。`GS-DOC-RAM`を直接書いた場合は`GS-DOC-FORGET-ALL`で予測を捨てる。隣接slotのregister読取り競合(-4640)は、発生したslotではなく、次のaccess・SYNC・eventの時に停止することがある。
+
+`GS-DOC-STEPWISE`をattach前にTRUEにすると、1 slotごとにeventを入れる従来処理になる。`test-doc-batch.ps1`は両方を同じ乱数操作で動かし、IRQの全edgeの時刻、読取り値、RAM、最終状態を照合する。
+
 ## 初期状態と外部入力
 
 power-on時のRAM、register、accumulatorは決定的モデルとして0にする。原本が保証する実機電源投入値とは扱わない。`GS-DOC-RESET`はRAM/registerを保持し、GLU転送・pending・走査をresetする。`GS-MACHINE-DEVICES-RESET`はcold初期化用であり、MCUのhost reset全体の代用にはしない。
@@ -30,6 +38,7 @@ busyは常時0ではなく、request、capture、転送、解除のphaseを持�
 
 ```powershell
 pwsh -NoProfile -File scripts/test-doc.ps1
+pwsh -NoProfile -File scripts/test-doc-batch.ps1
 pwsh -NoProfile -File scripts/test-machine.ps1 -Sigma build/sigma-release/bin/sigma.exe
 pwsh -NoProfile -File scripts/test-rom-diagnostic.ps1 -Sigma build/sigma-release/bin/sigma.exe
 pwsh -NoProfile -File scripts/trace-rom.ps1 -Video -RtcSeconds 3880865506
@@ -37,6 +46,6 @@ pwsh -NoProfile -File scripts/trace-rom.ps1 -Video -RtcSeconds 3880865506
 
 独立試験は異なる波形値でsample順序を区別し、oscillator数・slot周期・IRQ提示/解除の境界、遅延read、RAM wrap、mode、strict境界を観測値で照合する。機体試験は実DOC eventからIRQを発生させ、ack後にも別sourceが残ることを確認する。
 
-ROM診断はDOC専用転送ring256件、総数、control/pointer/read buffer/access state/IRQ/oscillator数/slotと最終処理tickを記録する。失敗転送は成功ringへ含めない。DOCがidleでscanを開始していなければ、最終処理tickはhost停止tickより前になる。
+ROM診断はDOC専用転送ring256件、総数、control/pointer/read buffer/access state/IRQ/oscillator数/slotと最終処理tickを記録する。記録の直前に`GS-DOC-SYNC`で現在tickまで進める。失敗転送は成功ringへ含めない。
 
 最新結果は[ROM_DIAGNOSTIC.md](ROM_DIAGNOSTIC.md)。ROMが制御レジスターだけを通過した結果と、独立engine試験は分けて読む。
