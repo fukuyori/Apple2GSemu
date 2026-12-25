@@ -45,14 +45,16 @@ CREATE GS-FT-MAGIC 71 C, 83 C, 70 C, 84 C, 49 C, 76 C, 69 C, 0 C,
  handle GS-FT-RECORD TO record record GS-FT-OPEN-READ
  record GS-FT-CURRENT TO count TO offsets
  index 0< index count >= OR IF GS-FT-BAD-DATA THROW THEN offsets index CELLS + @ ;
-: GS-FT-NEW { offsets count period | record base previous value -- handle }
+: GS-FT-CHECK-NEW { offsets count period | previous value -- }
  1 CELLS 8 <> period 0<= OR period GS-NEVER >= OR
  count 0< OR count GS-FT-MAX-OFFSETS > OR IF GS-FT-BAD-DATA THROW THEN
  -1 TO previous count 0 ?DO
   offsets I CELLS + @ TO value
   value 0< value period >= OR value previous <= OR IF GS-FT-BAD-DATA THROW THEN
   value TO previous
- LOOP
+ LOOP ;
+\ Offsets are already strictly ascending inside a valid period.
+: GS-FT-NEW-ORDERED { offsets count period | record base -- handle }
  0 TO record GS-FT-MAX-HANDLES 0 DO
   GS-FT-RECORDS I GS-FT-RECORD-CELLS * CELLS + DUP @ 0= IF TO record LEAVE ELSE DROP THEN
  LOOP record 0= GS-FT-NEXT-HANDLE @ GS-NEVER 1- >= OR IF GS-FT-CAPACITY THROW THEN
@@ -61,6 +63,8 @@ CREATE GS-FT-MAGIC 71 C, 83 C, 70 C, 84 C, 49 C, 76 C, 69 C, 0 C,
  1 GS-FT-NEXT-HANDLE +! GS-FT-NEXT-HANDLE @ record !
  period record 1 GS-FT-FIELD ! base record 2 GS-FT-FIELD ! count record 3 GS-FT-FIELD !
  record @ ;
+: GS-FT-NEW { offsets count period -- handle }
+ offsets count period GS-FT-CHECK-NEW offsets count period GS-FT-NEW-ORDERED ;
 : GS-FT-ABORT-RECORD { record -- }
  record 11 GS-FT-FIELD @ GS-FT-FREE-MEM
  0 record 11 GS-FT-FIELD ! 0 record 12 GS-FT-FIELD ! 0 record 13 GS-FT-FIELD !

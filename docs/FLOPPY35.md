@@ -14,6 +14,14 @@ phase3の立上りcommand、C031のhead/family、IWM devsel、motor、回転位�
 
 C031のbit6 clear書込みごとに`912*262*30` tick後のmotor-off猶予を設定し、3.5側unit1/2選択で取消す。固定参照の30VBLを、書込み時点からの30frame分として近似したもので、現在のVBL位相への丸めまで同一ではない。IWM chip resetだけでは外部driveのmotorをresetしない。全体時刻を巻き戻すcold初期化は、先にgateを閉じてadapterを外す。
 
+## 高速読取り
+
+2026-12-25。`GS-F35A-ATTACH`は`GS-IWM-FAST-READ-XT`へ`GS-F35A-FAST-READ ( target -- done? )`を登録し、detachで外す。読取り中は、次の磁束位置を覚えたまま目標時刻まで1つのloopで進める。書込み、Q3時計、motor停止・disable-delayの期限前後、他driveは従来の`GS-IWM-RUN-STEPS`で処理する。
+
+trackの組立ては、bit配列を作らずに磁束時刻を直接書く。`GS-FT-NEW-ORDERED`は昇順と範囲が保証された入力専用で、外部入力には検査付きの`GS-FT-NEW`を使う。
+
+`test-floppy35-read.ps1`は、全160 trackと、IWMの16 modeの乱数操作(seek、head切替、motor停止、書込みを含む)を従来処理と照合する。
+
 ## 原本と書込みの保持
 
 全160surfaceをlazy cacheし、循環磁束のbaseとCOWを保持する。共通backendの上限は192handle・1track131072transition/pending。部分書込みや不正なsectorもraw overlayとして保持し、head移動・ejectで勝手に捨てない。有限heapの割当失敗は停止する。
@@ -28,6 +36,7 @@ idleの`GS-F35A-DETACH`は全hookの所有権を照合し、保存前の変更�
 
 ```powershell
 pwsh -NoProfile -File scripts/test-floppy35.ps1
+pwsh -NoProfile -File scripts/test-floppy35-read.ps1
 ```
 
 既存Sigmaを使い、ROM・OS・アプリ・GUIは起動しない。Copy II Plus v9.1を媒体データとして使う。ZIP CRC=0、完全ZIP backupとentry私有copyを作り、元ZIP/backup/private/sourceのhashを前後比較する。アプリの動作実績を表すものではない。

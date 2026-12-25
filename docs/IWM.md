@@ -10,6 +10,8 @@ core loaderは`src/iwm.fs`と`src/iwm-clock.fs`を定義する。MMU reset後の
 
 `GS-IWM-SYNC`は現在GS tick、`GS-IWM-RUN-TO`は指定絶対tickまで進める。外部観測を伴わないno-flux read shiftはlazy更新で、I/Oまたは明示SYNCで追いつく。write出力、clear期限、disable-delayはeventで進める。counterを読んだだけでread shiftが最新になるとは扱わない。診断reportは最後にSYNCする。
 
+読取りdataの更新期限(SYNC/ASYNC)はIRQを起こさないため、eventを予約しない。I/OまたはSYNCの時に、読む前に反映する。driveは`GS-IWM-FAST-READ-XT ( target -- done? )`で読取り区間をまとめて進められる。0または偽の返却なら`GS-IWM-RUN-STEPS`が従来どおり1段ずつ進める。
+
 ## 状態と出力
 
 C0E0..EFのphase、Q6/Q7、mode、data/status/handshake、enable/devsel、read/write shiftと期限を分離した。未接続入力はsense1・磁束transitionなしという固定参照互換モデル。idle dataはFF、active dataは実latchであり、常時readyにはしない。書込みも内部shiftとhandshakeを進め、mediaへ捨てるだけの無時間no-opにはしない。
