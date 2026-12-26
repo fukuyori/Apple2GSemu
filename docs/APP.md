@@ -35,7 +35,7 @@ pwsh -NoProfile -File scripts/build-release.ps1 -ListZip     # ZIPに入れる�
 - 署名には、証明書の名前を入れた環境変数`CODESIGN_CERT`と、Windows SDKの`signtool.exe`を使う。時刻印も付け、署名と時刻印が有効なことを確かめる。
 - ZIPには、実行ファイル、`packaging/README.txt`、`licenses`、Sigmaのライセンス表示を入れる。ROMとディスクは入れない。
 - コンソール窓は残す。窓のタイトルはSigmaに固定で書かれているため、変えていない。
-- **署名とZIPの作成は、まだ実行していない**(2026-12-26)。
+- 2026-12-26にレモンが`-Sign -Zip`で実行し、成功した。ZIPを展開した実行ファイルで、署名と時刻印が有効なこと、版の表示、エラー表示を確認した。署名付きの版で窓を開く確認は、まだ行っていない。
 
 ## 起動の順序
 
