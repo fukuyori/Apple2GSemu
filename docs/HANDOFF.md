@@ -56,7 +56,6 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 | tque | 内容と状態 |
 |---|---|
 | 3915 | Super Mario Bros.が実機より遅い原因の調査。測定はレモンの合図を待つ |
-| 3886(3120、3121、3123はこれを待つ) | 音源の細部。swap時の無音は再現済み。フィルターとregisterの減衰は、数値の一次資料がないため入れない案で、レモンの判断待ち。[DOC_REFERENCE.md](DOC_REFERENCE.md) |
 | 3128 | 選んだソフトの継続動作の受入れ |
 | 3129 | 実行途中の状態の保存。コード領域の空きが少ないので、始める前にレモンと相談する |
 | 3134 | 配布物の最終確認。インストールとアンインストールは、レモンの指示を待つ |
@@ -66,6 +65,8 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 | 3165 | 命令途中のABORT。着手の時期はレモンが決める |
 
 対応していないI/O番地の一覧は[SPECIFICATION.md](SPECIFICATION.md)にある。使うソフトが見つかった時に対応する。ジョイスティックは、何もつないでいない状態として応答する(3927)。
+
+音源とPCM(P5、3096)は完了した。出力のフィルターとregisterの減衰は、レモンの決定で入れていない([DOC_REFERENCE.md](DOC_REFERENCE.md))。
 
 IWMの8MHz、TEST、MZ-resetは未対応のまま、使われたら-4650で止める(3629、レモンの承認で完了)。必要なソフトが見つかった時に対応する。
 
