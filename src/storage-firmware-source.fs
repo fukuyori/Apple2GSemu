@@ -10,7 +10,9 @@
 \ E1 PEA/PLB have wide-stack semantics, so locals use individual PHA and
 \ DBR changes use a guarded helper. Wrapped indirect helpers preserve B/Y
 \ and use no ZP or other RAM. Maximum stack use is 35 bytes including JSR.
-\ CFFF is RTS, allowing its opcode fetch to release C800 before stack return.
+\ The normal return ends in an RTS at C7F8, which leaves C800 selected. It must not end
+\ at CFFF: an IRQ taken there reads CFFF, releases C800, and comes back to no RTS.
+\ The boot exits run with IRQs masked; CFFF is RTS for them and releases C800.
 \ The resulting bytes execute on the ordinary guest 65C816 bus/CPU path.
 -4721 CONSTANT GS-STORAGE-FW-BAD-ASSEMBLY
 VARIABLE GS-SF-SIZE VARIABLE GS-SF-PC VARIABLE GS-SF-FIXUP-COUNT
@@ -223,7 +225,7 @@ CREATE GS-SF-LABELS 128 CELLS ALLOT CREATE GS-SF-FIXUPS 1024 3 * CELLS ALLOT
  17 SF-S@ SF-BANK! 13 SF-S@ 17 SF-S!
  3 SF-S@ 16 SF-S! 14 SF-S@ $A8 SF-B,
  15 0 DO $68 SF-B, LOOP $68 SF-B, $FA SF-B, $28 SF-B, $D8 SF-B, 1 SF-CMP
- $4C SF-B, $CFFF SF-W, ;
+ $4C SF-B, $C7F8 SF-W, ;
 : SF-INLINE-HELPER
  \ JSR inline data belongs to bank00 code and wraps at FFFF, unlike data pointers.
  \ Save B and DP with byte pushes; avoid E1 PHD/PLD wide-stack crossings.
@@ -269,6 +271,7 @@ CREATE GS-SF-LABELS 128 CELLS ALLOT CREATE GS-SF-FIXUPS 1024 3 * CELLS ALLOT
  $C7E0 SF-ORG $20 SF-B, $FDED SF-W, $00CFFF SF-L@ $60 SF-B,
  $C7E8 SF-ORG $20 SF-B, $FE93 SF-W, $20 SF-B, $FE89 SF-W,
  $20 SF-B, $FB39 SF-W, $20 SF-B, $FC58 SF-W, $00CFFF SF-L@ $60 SF-B,
+ $C7F8 SF-HOST C@ $60 <> IF GS-STORAGE-FW-BAD-ASSEMBLY THROW THEN
  GS-SF-PC @ $C7FB > IF GS-STORAGE-FW-BAD-ASSEMBLY THROW THEN
  $C7FB SF-ORG $80 SF-B, 0 SF-B, 0 SF-B, 7 SF-B, $80 SF-B,
  $C800 SF-ORG SF-PRODOS SF-SMARTPORT SF-DISPATCH SF-MAILBOX SF-IO SF-STATUS SF-COPY SF-RETURNS

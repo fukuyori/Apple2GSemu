@@ -122,7 +122,7 @@ $CE C, $A9 C, $28 C, $A2 C, $03 C, $20 C, $26 C, $C7 C, $A2 C, $11 C, $20 C, $10
 $A2 C, $0D C, $20 C, $10 C, $C7 C, $A2 C, $11 C, $20 C, $26 C, $C7 C, $A2 C, $03 C, $20 C, $10 C, $C7 C, $A2 C,
 $10 C, $20 C, $26 C, $C7 C, $A2 C, $0E C, $20 C, $10 C, $C7 C, $A8 C, $68 C, $68 C, $68 C, $68 C, $68 C, $68 C,
 $68 C, $68 C, $68 C, $68 C, $68 C, $68 C, $68 C, $68 C, $68 C, $68 C, $FA C, $28 C, $D8 C, $C9 C, $01 C, $4C C,
-$FF C, $CF C, $BA C, $E0 C, $F5 C, $B0 C, $03 C, $B3 C, $0A C, $60 C, $A2 C, $08 C, $4C C, $9C C, $CE C, $BA C,
+$F8 C, $C7 C, $BA C, $E0 C, $F5 C, $B0 C, $03 C, $B3 C, $0A C, $60 C, $A2 C, $08 C, $4C C, $9C C, $CE C, $BA C,
 $E0 C, $F5 C, $B0 C, $03 C, $93 C, $0A C, $60 C, $A2 C, $08 C, $4C C, $FA C, $CE C, $08 C, $DA C, $BA C, $E0 C,
 $02 C, $90 C, $03 C, $4C C, $89 C, $C7 C, $E0 C, $01 C, $F0 C, $27 C, $A9 C, $00 C, $48 C, $A2 C, $02 C, $20 C,
 $10 C, $C7 C, $18 C, $69 C, $06 C, $AA C, $20 C, $10 C, $C7 C, $48 C, $A2 C, $03 C, $20 C, $10 C, $C7 C, $18 C,

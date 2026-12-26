@@ -28,7 +28,7 @@ callerは原本の契約に従い、有効RAMのparameter/bufferと35byteの空s
 
 ProDOS unitのlow4bitは無視し、slot7/drive1を選ぶ。ProDOSのerrorはunit/offline→28、write-protect→2B、その他の失敗→27。SmartPortは各詳細errorを保つ。ProDOS16bit STATUS容量に入らない媒体は$27とし、容量を丸めたり切り捨てたりしない。SmartPortは32bit容量を扱う。
 
-scratchは空stackを使う。page1境界を跨ぐ全S位置を扱い、DP register/DBR/hidden B/Iを保全し、decimal D flagはclearする。PLB等のwide stack操作はpage境界を避けるhelperを使う。inline command/parameter pointerの取得はcallerのbank00内16bit wrap、data/parameterのextended転送は24bit bank carryとして分離する。inline helperはDPを一時使用して復元し、zero pageを書き換えない。CFFFをRTS opcode60とし、最後にJMP CFFFでopcodeを取得してlatchを解放する。CnXXのLDA CFFF後にRTSを続けるだけでは次のCnXX fetchが再獲得するため、この方法は使わない。boot内部で公開ProDOS entryを呼ぶ箇所はCnXX thunkを経由して再獲得し、最終boot成功は0801へ移譲する。
+scratchは空stackを使う。page1境界を跨ぐ全S位置を扱い、DP register/DBR/hidden B/Iを保全し、decimal D flagはclearする。PLB等のwide stack操作はpage境界を避けるhelperを使う。inline command/parameter pointerの取得はcallerのbank00内16bit wrap、data/parameterのextended転送は24bit bank carryとして分離する。inline helperはDPを一時使用して復元し、zero pageを書き換えない。通常の戻りは、CnXXのRTS(C7F8)で終わり、C800は選択したまま残す。ほかのcardは、使う前にCFFFを読んで解放する。**2026-12-26に変更**: 以前はCFFFに置いたRTSで終わり、その取得でlatchを解放していた。IRQを戻した後なので、CFFFの直前でIRQを受け付けると、受付の空読みがCFFFを読んで解放し、復帰した時にRTSが消えて00(BRK)を実行した。Lemmingsがロゴの画面で止まることから見つかった。起動時の出口はIRQを止めたまま通るので、CFFFのRTSを使い続ける。boot内部で公開ProDOS entryを呼ぶ箇所はCnXX thunkを経由して再獲得し、最終boot成功は0801へ移譲する。
 
 公開ProDOS/SmartPort入口はCFFF参照前にMSLOT($07F8)へC7を設定する。Hardware Reference印刷186の共有規則に従い、割り込んだdeviceはMSLOTから元cardを再選択する。BOOTで一度設定するだけでは、OSが別slotを呼んだ後の値が残る。body中は既存のPHP/SEIでIRQを保留し、return時に元のIを復元する。非準拠ISRがCFFFで解除したまま戻ることまで、card側の契約として成功へ変えない。
 
@@ -52,7 +52,7 @@ SHR接続前の段階では、選定実媒体と正規Tool保存PRAMを使うROM
 
 SHR接続後、READ328/command366でC800命令取得が崩れた。初回不整合guardとCFFF専用ringにより、21795578命令/CE9C復帰直前にMSLOT=C5、C7C6の公開入口とFFBA61のROM処理がともにその値を使い、owner0になったことを記録した。public入口にMSLOT更新がなかったのが原本契約との差で、CFFF前の5byte追加で修正した。Cn内16byteに収まり、拡張ROM2045byte/最大stack35byteは変わらない。
 
-独立IRQ試験8585検査は、SP/PD・C7入口/C8入口/body要求/末尾要求・健全ISR/MSLOT準拠ISRの16ケースで正常READ512、I/S/DP/DBR/Bとowner復帰を確認する。同じ準拠ISRを修正前FW snapshotで動かすとMSLOT=C5→owner0の反例になる。CFFFだけを読み再選択しない非準拠ISRのストレス例とは分けてprivate logに保持した。実OSの修正後停止位置はROM診断で追跡する。
+独立IRQ試験8585検査は、SP/PD・C7入口/C8入口/body要求/末尾要求・健全ISR/MSLOT準拠ISRの16ケースで正常READ512、I/S/DP/DBR/Bとowner復帰を確認する。2026-12-26に、戻りの命令の直前で受け付ける4ケースを足した。変更前のfirmwareでは、CFFFで不合格になる。同じ準拠ISRを修正前FW snapshotで動かすとMSLOT=C5→owner0の反例になる。CFFFだけを読み再選択しない非準拠ISRのストレス例とは分けてprivate logに保持した。実OSの修正後停止位置はROM診断で追跡する。
 
 ### 転送ループの高速化（3659）
 
