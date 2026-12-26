@@ -13,7 +13,7 @@
 | C047 | read/writeともVBL/quarter pendingと当該要求だけをclear。read返値はMAME互換のfloating busで、statusのechoにはしない |
 | C023 | second pending40、scan pending20とIE04/02を保持。対応statusとIEのANDからIRQ80を生成。writeはIEのみ更新 |
 | C032 write | bit6=0でsecond、bit5=0でscanをclear。1で保持するのは原書本文とMAMEに沿う互換方針。原書表のundefined表記との相違は参照記録に残す |
-| C032 read | write契約から返値を推測せず、GS-INT-UNSUPPORTED (-4610)で診断 |
+| C032 read | 浮動バスの値(`GS-MMU-FLOAT`)を返し、pendingを解除しない(3909)。資料に読出しの値の記載はなく、MAMEの固定revisionに合わせた互換方針。KEGSは0を返す。Super Mario Bros.が読む |
 | C02E/C02F read | 既存のvideo callbackからscan pendingだけを解除 |
 
 CPUのI flagは要求線の表示に影響しない。IE offでもpendingは立ち、enable/disableでpendingを捨てない。C047はVGC/SCC/ADBを、C032はVBL/quarter/SCC/ADBを解除しない。Mega II mouseは初期非接続の入力状態とし、ADB mouseへaliasしない。

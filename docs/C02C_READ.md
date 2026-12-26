@@ -35,3 +35,7 @@ C02C write、C06D等のtest mode制御、他の未知I/Oへの応答は今回広
 `tests/c02c-read.fs`と`scripts/test-c02c-read.ps1`で、全256浮動値とbank別名、hook不在、他I/Oと書込みのstrict境界、C02B/C02Dの保持、16bit LDA longでC02CとC02Dを順に読む経路を独立に検査する。既存のMMU・shadow・LANGSEL・video・機体・player回帰も実行する。ROMや媒体をfixtureへ埋め込まず、窓は開かない。
 
 実際のコピー操作の完了は3799の別の画面受入で判断する。局所CPU再現が通っても、コピー全体や操作速度の改善と同一視しない。
+
+## C069(3909、2026-12-26)
+
+Super Mario Bros.は、16ビットの`LDA`・`ORA`・`STA $E1C068`で状態レジスターを変える。このとき隣のC069にも触れるため、-4502で停止していた。読出しは`GS-MMU-FLOAT`の値、書込みは無視とした。MAMEの固定revisionと同じ扱いで、KEGSも書込みを無視する(読出しは0)。C06A以降の扱いは変えていない。`tests/c02c-read.fs`が、元のコアと高速コアの両方で確かめる。
