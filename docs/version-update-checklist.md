@@ -8,10 +8,10 @@
 
 | ファイル | 現在 | 更新内容 |
 | --- | --- | --- |
-| `VERSION` | 未作成 | アプリの正本バージョン |
+| `VERSION` | 作成済み | アプリの正本バージョン。1行に`X.Y.Z`だけを書く |
 | `README.md` | 作成済み（開発段階・検証への案内） | 対応Sigma版、起動例、配布物の説明 |
 | `CHANGELOG.md` | 未作成 | 利用者に影響する変更と制限 |
-| `src/player.fs` | 未作成 | `--version`やヘルプ表示。VERSIONとの重複管理を避ける |
+| `src/app-cli.fs` | 作成済み | `-V`とヘルプの表示。版は作成時に`VERSION`から埋め込むので、ここには書かない |
 | `scripts/build-release.ps1` | 未作成 | VERSIONの読込み、実行ファイル情報、配布名 |
 | `scripts/build-installer.ps1` | 未作成 | 同一VERSIONでのInno Setup呼出し |
 | `installer/*.iss` | 未作成 | アプリ・インストーラーの版、出力名 |
@@ -20,7 +20,7 @@
 
 ## 確認
 
-- 実際の `--version` と `--help`、READMEの引数を照合する。
+- 実際の `-V` と `--help`、READMEの引数を照合する。
 - Forthソースから作るSAVESYS実行ファイルと、Inno Setupに渡す版を一致させる。
 - `-Sign` と `CODESIGN_CERT` による実行ファイル・インストーラー・アンインストーラーの署名処理を維持する。
 - ビルド・配布状況を確認してから作業する。パッケージはスクリプト確認時、または依頼された場合に作成する。
