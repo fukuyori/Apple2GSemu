@@ -169,6 +169,8 @@ VARIABLE GS-DOC-MIX-AT \ tick of the first visit being mixed
 : GS-DOC-MIX-BIN ( tick -- bin ) 543 + 544 / ;
 : GS-DOC-MIX-CELL ( bin -- address ) 4095 AND CELLS GS-DOC-MIX-BUFFER + ;
 \ Amplitude modulation: an odd running voice in mode 2 sets the volume of the next voice at each visit.
+\ It is not heard itself, not even voice 31, which has no next voice.
+: GS-DOC-AM-SOURCE? ( voice -- flag ) DUP 1 AND SWAP GS-DOC-CONTROL@ 6 AND 4 = AND 0<> ;
 VARIABLE GS-DOC-AM-VOICE -1 GS-DOC-AM-VOICE ! VARIABLE GS-DOC-AM-VOLUME VARIABLE GS-DOC-AM-ACC VARIABLE GS-DOC-AM-AT
 : GS-DOC-AM-NOTE { voice acc -- }
  voice GS-DOC-CONTROL@ 7 AND 4 = voice 1 AND AND voice 31 < AND IF voice 1+ GS-DOC-CONTROL@ 1 AND 0= IF
@@ -183,7 +185,7 @@ VARIABLE GS-DOC-AM-VOICE -1 GS-DOC-AM-VOICE ! VARIABLE GS-DOC-AM-VOLUME VARIABLE
   at period + GS-DOC-MIX-BIN at GS-DOC-MIX-BIN ?DO sample I GS-DOC-MIX-CELL +! LOOP
   voice GS-DOC-WAVE-STEP acc + TO acc at period + TO at LOOP ;
 : GS-DOC-MIX-VOICE { voice acc count | freq volume shift mask base period at first last -- } \ count running visits
- GS-DOC-MIX-ON @ 0= IF EXIT THEN voice acc GS-DOC-AM-NOTE
+ GS-DOC-MIX-ON @ 0= IF EXIT THEN voice acc GS-DOC-AM-NOTE voice GS-DOC-AM-SOURCE? IF EXIT THEN
  GS-DOC-AM-VOICE @ voice = IF voice acc count GS-DOC-MIX-MODULATED EXIT THEN
  GS-DOC-REGS 64 + voice + C@ TO volume volume 0= IF EXIT THEN
  voice GS-DOC-WAVE-STEP TO freq voice GS-DOC-WAVE-SHIFT TO shift
@@ -198,7 +200,7 @@ VARIABLE GS-DOC-AM-VOICE -1 GS-DOC-AM-VOICE ! VARIABLE GS-DOC-AM-VOLUME VARIABLE
 : GS-DOC-MIX-SLOT { | voice sample -- } \ GS-DOC-SCAN-SLOT, with the visit added to the mix
  GS-DOC-MIX-ON @ 0= GS-DOC-SCAN @ 31 > OR IF GS-DOC-SCAN-SLOT EXIT THEN
  GS-DOC-SCAN @ TO voice voice GS-DOC-CONTROL@ 1 AND GS-DOC-SCAN-SLOT IF EXIT THEN
- GS-DOC-BUS @ 0= IF EXIT THEN GS-DOC-BUS @ 128 - GS-DOC-REGS 64 + voice + C@ * TO sample
+ GS-DOC-BUS @ 0= voice GS-DOC-AM-SOURCE? OR IF EXIT THEN GS-DOC-BUS @ 128 - GS-DOC-REGS 64 + voice + C@ * TO sample
  GS-DOC-SCAN-PERIOD 16 * GS-DOC-TIME @ + GS-DOC-MIX-BIN GS-DOC-TIME @ GS-DOC-MIX-BIN ?DO sample I GS-DOC-MIX-CELL +! LOOP ;
 : GS-DOC-LOOK-HALTED { voice acc ctrl | partner -- visits }
  GS-DOC-PREV-HALT voice + C@ 0= IF 0 EXIT THEN
