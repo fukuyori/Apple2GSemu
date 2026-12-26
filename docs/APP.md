@@ -20,7 +20,22 @@ build/app/apple2gs.exe --rom roms/ROM --mcu-rom roms/341s0345.bin --pram <256byt
   --char-rom roms/344s0047.bin --disk <2IMGかZIP>
 ```
 
-`build/app/apple2gs.exe`ができる。ROMとディスクは含まない。署名はなく、配布物ではない。配布用のスクリプトは#3131と#3132で作る。
+`build/app/apple2gs.exe`ができる。ROMとディスクは含まない。署名はなく、配布物ではない。
+
+## リリース用の作成
+
+```powershell
+pwsh -NoProfile -File scripts/build-release.ps1              # 署名なし。確認用
+pwsh -NoProfile -File scripts/build-release.ps1 -Sign -Zip   # 配布用。レモンだけが実行する
+pwsh -NoProfile -File scripts/build-release.ps1 -ListZip     # ZIPに入れるファイルの一覧だけを表示
+```
+
+- `build/release/apple2gs.exe`と、`-Zip`の時は`apple2gs-<版>-windows-x64.zip`を作る。`-Zip`には`-Sign`が必要。
+- 版は`VERSION`から読み、ファイルのプロパティにも入れる。Sigmaの私有の複製から署名を外して版の情報を入れ、その複製で実行ファイルを作る。インストール済みのSigmaは変更しない。
+- 署名には、証明書の名前を入れた環境変数`CODESIGN_CERT`と、Windows SDKの`signtool.exe`を使う。時刻印も付け、署名と時刻印が有効なことを確かめる。
+- ZIPには、実行ファイル、`packaging/README.txt`、`licenses`、Sigmaのライセンス表示を入れる。ROMとディスクは入れない。
+- コンソール窓は残す。窓のタイトルはSigmaに固定で書かれているため、変えていない。
+- **署名とZIPの作成は、まだ実行していない**(2026-12-26)。
 
 ## 起動の順序
 
