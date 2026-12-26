@@ -13,7 +13,7 @@ CREATE G5-CODE 343 ALLOT CREATE G5-SECTOR 256 ALLOT
 \ From the published DOS 3.3 order, not computed.
 CREATE G5-ORDER 0 C, 7 C, 14 C, 6 C, 13 C, 5 C, 12 C, 4 C, 11 C, 3 C, 10 C, 2 C, 9 C, 1 C, 8 C, 15 C,
 : G5= ( actual expected -- )
- 2DUP <> IF ." GCR525 case/expected/got " G5-CASE @ . . . CR -4969 THROW THEN 2DROP 1 G5-CHECKS +! ;
+ 2DUP <> IF ." GCR525 case/expected/got " G5-CASE @ . . . CR -4989 THROW THEN 2DROP 1 G5-CHECKS +! ;
 : G5-RND ( n -- value ) G5-RANDOM @ 1103515245 * 12345 + 2147483647 AND DUP G5-RANDOM ! 8 RSHIFT SWAP MOD ;
 : G5-FILL ( -- ) 4096 0 DO 256 G5-RND G5-SOURCE I + C! LOOP ;
 : G5-SAME ( a b count -- ) { a b count -- } count 0 DO a I + C@ b I + C@ G5= LOOP ;
