@@ -29,10 +29,10 @@ CREATE T-BUFFER 4096 ALLOT
  GS-APP-DISK GS-APP-GIVEN? IF 5 T-BUFFER GS-MEDIA-WRITE THROW THEN
  GS-APP-FLOPPY35 GS-APP-GIVEN? IF T-BUFFER 1500 GS-PF35-MEDIA @ GS-F35-WRITE-SECTOR THEN
  GS-APP-FLOPPY525 GS-APP-GIVEN? IF T-BUFFER 20 GS-PF525-MEDIA @ GS-F525-TRACK-STORE THEN ;
-\ T_AT: a time in microseconds. From then on, 20 tries to take the lock, 200 ms apart, each kept for 60 ms.
-: T-RACE { at -- } GS-APP-LOAD GS-APP-GIVE-LOCK 20 0 DO
-  BEGIN UTIME DROP at I 200000 * + < WHILE REPEAT
-  ['] GS-APP-TAKE-LOCK CATCH 0= IF ." TOOK " I . CR 60 MS GS-APP-GIVE-LOCK THEN LOOP ;
+\ T_AT: a time in microseconds. From then on, for 3 s, take the lock as often as possible, each time for 2 ms.
+: T-RACE { at -- } GS-APP-LOAD GS-APP-GIVE-LOCK BEGIN UTIME DROP at < WHILE REPEAT
+ BEGIN UTIME DROP at 3000000 + < WHILE
+  ['] GS-APP-TAKE-LOCK CATCH 0= IF ." TOOK " UTIME DROP . 2 MS UTIME DROP . CR GS-APP-GIVE-LOCK THEN REPEAT ;
 : T-RUN ( -- failed? )
  S" T_AT" T-WORD ?DUP IF T-RACE FALSE EXIT THEN
  GS-APP-LOAD 0 GS-APP-POWER-ON 0 GS-PLAYER-WAIT-MS ! T-SHOW S" T_VALUE" T-WORD T-WRITE 2 GS-PLAYER-RUN DROP
@@ -115,12 +115,14 @@ try{
 }finally{if(-not$holder.Process.HasExited){$holder.Process.Kill($true)};$holder.Process.WaitForExit();$holder.Process.Dispose()}
 Assert-That (Test-Path "$set/lock") 'the killed run left its lock'
 Assert-Run (Invoke-Keeper $state $media) 0 'FOUND 33 33 33 33 ' 'the next run after a killed one'
-# Several starts at the same microsecond: at most one goes on. The host clock decides when all of them try.
+# Four programs take the lock again and again: no two may have it at the same time.
 $at=[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()*1000+1500000
 $many=@(1..4|ForEach-Object {Start-Program $program ($base+$media+@('--state-dir',(Join-Path $work "race"))) @{T_AT="$at"}})
-$took=@($many|ForEach-Object {[regex]::Matches((Wait-Program $_).Text,'TOOK (\d+)')|ForEach-Object {[int]$_.Groups[1].Value}})
-$twice=@($took|Group-Object|Where-Object Count -gt 1)
-Assert-That ($took.Count-ge10-and$twice.Count-eq0) "one of four starts goes on: $($took.Count) taken, $($twice.Count) times by more than one"
+$took=@($many|ForEach-Object {[regex]::Matches((Wait-Program $_).Text,'TOOK (\d+) (\d+)')|ForEach-Object {
+ [pscustomobject]@{From=[long]$_.Groups[1].Value;To=[long]$_.Groups[2].Value}}}|Sort-Object From)
+# One that comes late may take the lock after another gave it back; only times that overlap are wrong.
+$twice=0;$last=0L;foreach($item in $took){if($item.From-lt$last){$twice++};$last=[Math]::Max($last,$item.To)}
+Assert-That ($took.Count-ge50-and$twice-eq0) "the lock has one owner: $($took.Count) taken, $twice while another had it"
 
 # A save that did not finish has no record: the one before it is used, and its slot is written again.
 $state2=Join-Path $work 'state2'

@@ -52,17 +52,23 @@ VARIABLE GS-APP-SLOT VARIABLE GS-APP-LOCK \ slot 1 or 2 of the save in use, 0 fo
  BASE @ >R HEX 0 <# # # # # # # # # #> R> BASE ! GS-APP-PATH+
  GS-APP-PATH-LENGTH @ GS-APP-FOLDER-LENGTH ! GS-APP-PATH GS-APP-NEW-FOLDER ;
 : GS-APP-LOCK-PATH ( -- address length ) GS-APP-FOLDER 2DROP S" /lock" GS-APP-PATH+ GS-APP-PATH ;
-CREATE GS-APP-LOCK-IDS 2 CELLS ALLOT
-: GS-APP-IN-USE S" このディスクの組合せは、別のapple2gsで使用中です" GS-APP-STOP ;
-\ The lock is a file held open. Windows does not delete an open file, so one that can be deleted was
-\ left behind. The number in it settles two starts at the same moment: the last writer goes on.
-: GS-APP-TAKE-LOCK { | file -- }
- GS-APP-LOCK-PATH 2DUP DELETE-FILE DROP FILE-STATUS NIP 0= IF GS-APP-IN-USE THEN
- GS-APP-LOCK-PATH R/W BIN CREATE-FILE IF DROP S" 保存先に書き込めません" GS-APP-STOP THEN TO file
- UTIME DROP GS-APP-LOCK-IDS !
- GS-APP-LOCK-IDS 1 CELLS file WRITE-FILE file FLUSH-FILE OR IF S" 保存先に書き込めません" GS-APP-STOP THEN
- 50 MS 0 0 file REPOSITION-FILE DROP GS-APP-LOCK-IDS CELL+ 1 CELLS file READ-FILE 2DROP
- GS-APP-LOCK-IDS 2@ <> IF file CLOSE-FILE DROP GS-APP-IN-USE THEN file GS-APP-LOCK ! ;
+CREATE GS-APP-LOCK-IDS 4 CELLS ALLOT \ two cells that name this run, then the two in the file
+: GS-APP-LOCK-OWN ( -- address length ) \ a file of this run only: the time and a place in its memory
+ GS-APP-LOCK-PATH 2DROP S" -" GS-APP-PATH+ BASE @ >R HEX GS-APP-LOCK-IDS 2@ <# #S #> R> BASE ! GS-APP-PATH+ GS-APP-PATH ;
+: GS-APP-LOCK-STOP ( address length -- ) GS-APP-LOCK-OWN DELETE-FILE DROP GS-APP-STOP ;
+: GS-APP-IN-USE S" このディスクの組合せは、別のapple2gsで使用中です" GS-APP-LOCK-STOP ;
+\ The lock is a file held open. Windows puts no other file in the place of an open one, so a lock that can
+\ be replaced was left behind. Each run renames a file of its own to it; of several at the same moment
+\ the last one finds its own numbers there. No step depends on how long another takes.
+: GS-APP-TAKE-LOCK { | file length -- }
+ UTIME DROP 0 GS-APP-MEMORY @ GS-APP-LOCK-IDS 2! GS-APP-LOCK-IDS 2 CELLS + 2 CELLS ERASE
+ GS-APP-LOCK-OWN W/O BIN CREATE-FILE IF DROP S" 保存先に書き込めません" GS-APP-LOCK-STOP THEN TO file
+ GS-APP-LOCK-IDS 2 CELLS file WRITE-FILE file CLOSE-FILE OR IF S" 保存先に書き込めません" GS-APP-LOCK-STOP THEN
+ GS-APP-LOCK-OWN TO length GS-APP-PATH-2 length MOVE
+ GS-APP-PATH-2 length GS-APP-LOCK-PATH RENAME-FILE IF GS-APP-IN-USE THEN
+ GS-APP-LOCK-PATH R/O BIN OPEN-FILE IF DROP GS-APP-IN-USE THEN TO file
+ GS-APP-LOCK-IDS 2 CELLS + 2 CELLS file READ-FILE 2DROP
+ GS-APP-LOCK-IDS 2 CELLS 2DUP + OVER COMPARE IF file CLOSE-FILE DROP GS-APP-IN-USE THEN file GS-APP-LOCK ! ;
 : GS-APP-GIVE-LOCK ( -- ) GS-APP-LOCK @ ?DUP IF CLOSE-FILE DROP 0 GS-APP-LOCK ! GS-APP-LOCK-PATH DELETE-FILE DROP THEN ;
 
 : GS-APP-DAMAGED { slot -- }
