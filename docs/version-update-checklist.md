@@ -14,8 +14,8 @@
 | `src/app-cli.fs` | 作成済み | `-V`とヘルプの表示。版は作成時に`VERSION`から埋め込むので、ここには書かない |
 | `scripts/build-release.ps1` | 作成済み | 版は`VERSION`から読むので、変更は不要 |
 | `packaging/README.txt` | 作成済み | 使い方、操作、制限。版は書かない |
-| `scripts/build-installer.ps1` | 未作成 | 同一VERSIONでのInno Setup呼出し |
-| `installer/*.iss` | 未作成 | アプリ・インストーラーの版、出力名 |
+| `scripts/build-installer.ps1` | 作成済み | 版は`VERSION`から読むので、変更は不要 |
+| `installer/apple2gs.iss` | 作成済み | 版はスクリプトから渡すので、変更は不要。`AppId`は変えない |
 | `docs/SPECIFICATION.md` | 作成済み（対象構成・実装契約） | 対応機能と対象ROM・Sigma版 |
 | `docs/VALIDATION.md` | 作成済み（P0〜P2の検証記録） | 検証した版・環境・結果 |
 

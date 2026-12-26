@@ -19,34 +19,15 @@ if(-not$IsWindows){throw 'This script builds the Windows release.'}
 if($Zip-and-not$Sign){throw 'A package for others must be signed: use -Zip together with -Sign.'}
 $root=Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'app-source.ps1')
+. (Join-Path $PSScriptRoot 'release-parts.ps1')
 $version=Get-PlayerAppVersion $root
 $source=(Get-Command $Sigma -ErrorAction Stop).Source
 $release=Join-Path $root 'build/release'
 $program=Join-Path $release 'apple2gs.exe'
 
-# Name in the ZIP, and file. The executable holds the Sigma runtime, so its notices go along.
-function Get-PackageFiles {
- $files=[ordered]@{'apple2gs.exe'=$program;'README.txt'=(Join-Path $root 'packaging/README.txt')}
- foreach($file in Get-ChildItem (Join-Path $root 'licenses') -File|Sort-Object Name){$files["licenses/$($file.Name)"]=$file.FullName}
- foreach($name in 'LICENSE','THIRD_PARTY_NOTICES.md'){
-  $file=Join-Path (Split-Path -Parent $source) $name
-  if(-not(Test-Path -LiteralPath $file)){throw "The Sigma notice is missing: $file"}
-  $files["licenses/FORTH-Sigma-$name"]=$file
- }
- $files
-}
-if($ListZip){Get-PackageFiles|ConvertTo-Json;return}
+if($ListZip){Get-PackageFiles $root $source $program|ConvertTo-Json;return}
 
-$signTool=$null
-if($Sign){
- if([string]::IsNullOrWhiteSpace($env:CODESIGN_CERT)){throw 'Set CODESIGN_CERT to the subject of the signing certificate before using -Sign.'}
- $signTool=(Get-Command 'signtool.exe' -ErrorAction SilentlyContinue)?.Source
- if(-not$signTool){
-  $signTool=Get-ChildItem -Path "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" -ErrorAction SilentlyContinue|
-   Sort-Object {[version]$_.Directory.Parent.Name}|Select-Object -Last 1 -ExpandProperty FullName
- }
- if(-not$signTool){throw 'signtool.exe was not found in PATH or the Windows SDK.'}
-}
+$signTool=if($Sign){Get-SignTool}else{$null}
 
 # A copy without its signature: the copy is changed, so the signature would be wrong.
 function Copy-Unsigned([string]$From,[string]$To) {
@@ -100,12 +81,9 @@ try{
   ProductVersion=$version;FileVersion=$version;OriginalFilename='apple2gs.exe';InternalName='apple2gs'}))
  $made=(& (Join-Path $PSScriptRoot 'build-app.ps1') -Output (Join-Path $work 'apple2gs.exe') -Sigma $private|Out-String)|ConvertFrom-Json
  if($Sign){
-  $timestamp=if([string]::IsNullOrWhiteSpace($env:CODESIGN_TIMESTAMP_URL)){'http://timestamp.digicert.com'}else{$env:CODESIGN_TIMESTAMP_URL}
-  & $signTool sign /n $env:CODESIGN_CERT /fd SHA256 /tr $timestamp /td SHA256 $made.file|Out-Host
+  & $signTool sign @(Get-SignArguments) $made.file|Out-Host
   if($LASTEXITCODE){throw 'Signing the executable failed.'}
-  $signature=Get-AuthenticodeSignature -LiteralPath $made.file
-  if($signature.Status-ne'Valid'){throw "The signature of the executable is not valid: $($signature.StatusMessage)"}
-  if(-not$signature.TimeStamperCertificate){throw 'The signature of the executable has no timestamp.'}
+  Assert-Signature $made.file
  }
  # The finished file must still start, and must say the same version in both places.
  $shown=(& $made.file '-V'|Out-String).Trim()
@@ -120,7 +98,7 @@ $package=$null
 if($Zip){
  $package=Join-Path $release "apple2gs-$version-windows-x64.zip";$part="$package.part"
  if(Test-Path -LiteralPath $part){Remove-Item -LiteralPath $part}
- $files=Get-PackageFiles
+ $files=Get-PackageFiles $root $source $program
  $archive=[IO.Compression.ZipFile]::Open($part,'Create')
  try{foreach($name in $files.Keys){[void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,$files[$name],$name)}}finally{$archive.Dispose()}
  [IO.File]::Move($part,$package,$true)

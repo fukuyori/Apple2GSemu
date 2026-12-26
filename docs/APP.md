@@ -33,9 +33,23 @@ pwsh -NoProfile -File scripts/build-release.ps1 -ListZip     # ZIPに入れる�
 - `build/release/apple2gs.exe`と、`-Zip`の時は`apple2gs-<版>-windows-x64.zip`を作る。`-Zip`には`-Sign`が必要。
 - 版は`VERSION`から読み、ファイルのプロパティにも入れる。Sigmaの私有の複製から署名を外して版の情報を入れ、その複製で実行ファイルを作る。インストール済みのSigmaは変更しない。
 - 署名には、証明書の名前を入れた環境変数`CODESIGN_CERT`と、Windows SDKの`signtool.exe`を使う。時刻印も付け、署名と時刻印が有効なことを確かめる。
-- ZIPには、実行ファイル、`packaging/README.txt`、`licenses`、Sigmaのライセンス表示を入れる。ROMとディスクは入れない。
+- ZIPには、実行ファイル、`packaging/README.txt`、`LICENSE`、`licenses`、Sigmaのライセンス表示を入れる。一覧は`scripts/release-parts.ps1`にあり、インストーラーと共通。ROMとディスクは入れない。
 - コンソール窓は残す。窓のタイトルはSigmaに固定で書かれているため、変えていない。
-- 2026-12-26にレモンが`-Sign -Zip`で実行し、成功した。ZIPを展開した実行ファイルで、署名と時刻印が有効なこと、版の表示、エラー表示を確認した。署名付きの版で窓を開く確認は、まだ行っていない。
+- 2026-12-26にレモンが`-Sign -Zip`で実行し、成功した。ZIPを展開した実行ファイルで、署名と時刻印が有効なこと、版の表示、エラー表示を確認した。ただし、この時のファイルは`$C01E`と二重起動の修正前なので配布しない。
+
+### インストーラー
+
+```powershell
+pwsh -NoProfile -File scripts/build-installer.ps1 -Sign -Zip   # 配布用。実行ファイル、ZIP、インストーラーを作る。レモンだけが実行する
+pwsh -NoProfile -File scripts/build-installer.ps1 -Check       # 設定の検査だけ。何も作らない
+```
+
+- Inno Setup 6を使う。設定は`installer/apple2gs.iss`。`-Sign`で、実行ファイル、インストーラー、アンインストーラーに署名する。
+- 管理者権限は使わず、利用者ごとに入れる。選ぶと、その利用者のPATHへ追加し、アンインストールで取り除く。
+- スタートメニューには、ヘルプを表示するコマンドプロンプト、使い方、アンインストールを置く。ROMの指定が必要なので、直接の起動はしない。
+- アンインストールしても、`%LOCALAPPDATA%\Apple2gs`の保存は残る。
+- 動作中のエミュレーターを自動では閉じない。閉じると保存されないためである。
+- 設定の検査だけを確認した。**作成、署名、インストール、アンインストールは未確認**(2026-12-26)。
 
 ## 起動の順序
 
