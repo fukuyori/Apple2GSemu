@@ -28,36 +28,7 @@ $Disk=Resolve-Input $Disk;$Floppy35=Resolve-Input $Floppy35;$Floppy525=Resolve-I
 $inputs=@($Rom,$McuRom,$Pram,$CharacterRom,$Disk,$Floppy35,$Floppy525|Where-Object {$_})
 function Get-InputHashes {@($inputs|ForEach-Object {(Get-FileHash -LiteralPath $_).Hash})-join' '}
 $inputsBefore=Get-InputHashes
-$script:checks=0
-function Assert-That([bool]$Condition,[string]$Message){$script:checks++;if(-not$Condition){throw "Failed: $Message"}}
-function Start-Program([string]$Program,[string[]]$Arguments){
- $info=[Diagnostics.ProcessStartInfo]::new();$info.FileName=$Program;$info.WorkingDirectory=$root
- $info.UseShellExecute=$false;$info.CreateNoWindow=$true;$info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true
- $info.RedirectStandardInput=$true;$info.StandardOutputEncoding=[Text.Encoding]::UTF8
- foreach($argument in $Arguments){$info.ArgumentList.Add($argument)}
- $process=[Diagnostics.Process]::new();$process.StartInfo=$info
- [void]$process.Start();$process.StandardInput.Close()
- [pscustomobject]@{Process=$process;Out=$process.StandardOutput.ReadToEndAsync();Err=$process.StandardError.ReadToEndAsync()}
-}
-function Wait-Program($Started,[int]$Milliseconds=30000){
- try{
-  if(-not$Started.Process.WaitForExit($Milliseconds)){$Started.Process.Kill($true);$Started.Process.WaitForExit();throw 'Player program timed out.'}
-  [pscustomobject]@{Exit=$Started.Process.ExitCode;Text=($Started.Out.GetAwaiter().GetResult()+$Started.Err.GetAwaiter().GetResult())-replace"`r",''}
- }finally{$Started.Process.Dispose()}
-}
-# One file for the parts: Sigma accepts at most 64 source files.
-$parts=@('floppy-track','gcr35','floppy35-drive','floppy35-media','floppy35','player-floppy35',
- 'gcr525','floppy525-media','floppy525-drive','floppy525','player-floppy525','app-cli','app')
-$version=[IO.File]::ReadAllText((Join-Path $root 'VERSION')).Trim()
-[IO.File]::WriteAllText((Join-Path $work 'parts.fs'),(@(": GS-APP-VERSION S`" $version`" ;")+
- @($parts|ForEach-Object {[IO.File]::ReadAllText((Join-Path $root "src/$_.fs"))}))-join"`n")
-$head=@"
-INCLUDE src/apple2gs.fs ALSO GS DEFINITIONS DECIMAL
-INCLUDE src/mcu.fs
-INCLUDE src/player.fs
-INCLUDE src/player-native.fs
-INCLUDE $relative/parts.fs
-"@
+. (Join-Path $PSScriptRoot 'app-parts.ps1')
 $dates=@(@(1904,1,1,0,0,0),@(1904,2,29,23,59,59),@(1999,12,31,23,59,59),@(2000,2,29,12,0,0),@(2000,3,1,0,0,1),
  @(2026,12,26,16,45,30),@(2040,2,6,6,28,15),@(2040,2,6,6,28,16),@(2100,3,1,1,2,3))
 $dateWords=@($dates|ForEach-Object {"$($_[5]) $($_[4]) $($_[3]) $($_[2]) $($_[1]) $($_[0]) GS-APP-RTC-SECONDS U."})-join' '
@@ -73,7 +44,7 @@ CREATE T-NAME 1024 ALLOT VARIABLE T-LENGTH VARIABLE T-FILE
 : T-CREATE ( address length -- ) T-PATH W/O BIN CREATE-FILE THROW T-FILE ! ;
 : T-CLOSE T-FILE @ CLOSE-FILE THROW ;
 : T-RUN
- GS-APP-LOAD $RtcSeconds GS-APP-POWER-ON 0 GS-PLAYER-WAIT-MS ! $Pictures GS-PLAYER-RUN DROP GS-PLAYER-CAPTURE
+ TRUE GS-APP-NO-SAVE GS-APP-GIVEN ! GS-APP-LOAD $RtcSeconds GS-APP-POWER-ON 0 GS-PLAYER-WAIT-MS ! $Pictures GS-PLAYER-RUN DROP GS-PLAYER-CAPTURE
  ." SNAPSHOT " 16 0 DO GS-PLAYER-SNAPSHOT I CELLS + @ . LOOP CR GS-PLAYER-ERROR @ THROW
  GS-PLAYER-DRAIN-STORAGE GS-RTC-SYNC
  GS-APP-FLOPPY35 GS-APP-GIVEN? IF S" floppy35" T-CREATE T-CLOSE S" floppy35" T-PATH GS-PF35-SAVE THEN
@@ -98,12 +69,6 @@ $text=(Wait-Program (Start-Program $bounded @('--help'))).Text
 Assert-That ($text.Contains("DATES $expected ")) "clock seconds: expected $expected in $text"
 
 # Files that must be refused, each with the reason, exit code 1 and no window.
-function New-File([string]$Name,[byte[]]$Bytes){$path=Join-Path $work $Name;[IO.File]::WriteAllBytes($path,$Bytes);$path}
-function New-Image([int]$Blocks){
- $bytes=[byte[]]::new(64+$Blocks*512);[Text.Encoding]::ASCII.GetBytes('2IMGTEST').CopyTo($bytes,0)
- $bytes[8]=64;$bytes[10]=1;$bytes[12]=1;[BitConverter]::GetBytes([uint32]$Blocks).CopyTo($bytes,20)
- [BitConverter]::GetBytes([uint32]64).CopyTo($bytes,24);[BitConverter]::GetBytes([uint32]($Blocks*512)).CopyTo($bytes,28);,$bytes
-}
 function New-Zip([string]$Name,[hashtable]$Entries){
  $path=Join-Path $work $Name;$archive=[IO.Compression.ZipFile]::Open($path,'Create')
  try{foreach($key in $Entries.Keys){$stream=$archive.CreateEntry($key).Open();try{$stream.Write($Entries[$key],0,$Entries[$key].Length)}finally{$stream.Dispose()}}}finally{$archive.Dispose()}
@@ -138,6 +103,7 @@ try{$stream=$archive.CreateEntry('a.2mg','NoCompression').Open();try{$stream.Wri
 $textZip=New-File 'text.zip' ([byte[]]::new(300))
 $disk525=New-File 'blank.dsk' ([byte[]]::new(143360));$short525=New-File 'short.dsk' ([byte[]]::new(143359));$po=New-File 'blank.po' ([byte[]]::new(143360))
 $base=@{'--rom'=$Rom;'--mcu-rom'=$McuRom;'--pram'=$Pram}
+$stateFolder=Join-Path $work 'state 保存'
 $cases=@(
  @{Name='ROM missing';Set=@{'--rom'=$missing};Text='ファイルを開けません'},
  @{Name='ROM folder';Set=@{'--rom'=$work};Text='ファイルを開けません'},
@@ -173,7 +139,7 @@ $cases=@(
 $cases+=@{Name='good files';Set=@{'--disk'=$goodZip;'--floppy525'=$disk525};Text='番号 -4873';Shown='none'}
 $running=@($cases|ForEach-Object {
  $merged=$base.Clone();foreach($key in $_.Set.Keys){$merged[$key]=$_.Set[$key]}
- $list=@(foreach($key in $merged.Keys){$key;$merged[$key]})
+ $list=@(foreach($key in $merged.Keys){$key;$merged[$key]})+@('--no-save')
  $shown=if($_.Shown){$_.Shown}else{@($_.Set.Keys)[0]}
  [pscustomobject]@{Case=$_;Shown=$(if($shown-eq'none'){'エラーで終了しました'}else{"($shown $($_.Set[$shown]))"});Run=(Start-Program $player $list)}
  Start-Sleep -Milliseconds 50
@@ -190,7 +156,6 @@ function Start-Bounded([string]$Name,[hashtable]$Options){
  $list=@(foreach($key in $base.Keys){$key;$base[$key]})+@(foreach($key in $Options.Keys){$key;$Options[$key]})+@('--state-dir',$out)
  [pscustomobject]@{Out=$out;Run=(Start-Program $bounded $list)}
 }
-function Get-Hash([string]$Path){(Get-FileHash -LiteralPath $Path).Hash}
 $failure="the player with these files ended with an error"
 # The same small disk, plain and in a ZIP; a blank disk does not start, but every part is connected.
 $plain=Start-Bounded 'plain' @{'--disk'=$good;'--floppy525'=$disk525}
