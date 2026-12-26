@@ -45,6 +45,8 @@ TN63 Table1はborder/text/backgroundをSHRと同じ色へ合わせるための12
 | E | 4F9 | 44FF99 |
 | F | FFF | FFFFFF |
 
+2026-12-26、画面の本体も同じ表に揃えた。以下の2段落は、外枠だけに固定表を使っていた時の記録。
+
 固定MAMEはこのmaster表と全16色一致する。既存`GS-VIDEO-PALETTE`はIIe由来のNTSC近似色であり、この固定RGB表ではない。例えば番号2は既存604EBDに対してTN63は000099、5/Aは既存の同じ9C9C9Cに対して555555/AAAAAAと区別される。border専用固定表を新設する方針を推奨する。SHR RAM palette変更や既存legacy近似paletteの変更でborder色を動かさない。
 
 TN63はC022にも同じ対応を定義するが、既存legacyの画素色全体の訂正とborder timelineの実装を一つの変更へ無条件に広げない。両者の違いは検証時に説明できるようにする。

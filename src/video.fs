@@ -1,11 +1,12 @@
 \ Stateless IIe compatibility renderer adapted from Apple2e MIT and a2rs MIT.
 \ Reads physical E0/E1 slow RAM; see docs/VIDEO_RENDERER.md and licenses/.
-\ See licenses/a2rs-MIT.txt. NTSC RGB is a palette model, not a composite decoder.
+\ See licenses/a2rs-MIT.txt. Graphics colors are chosen from bit patterns, not decoded from a composite signal.
 560 CONSTANT GS-VIDEO-WIDTH 192 CONSTANT GS-VIDEO-HEIGHT
 CREATE GS-VIDEO-PICTURE GS-VIDEO-WIDTH GS-VIDEO-HEIGHT * ALLOT GS-VIDEO-PICTURE GS-VIDEO-WIDTH GS-VIDEO-HEIGHT * ERASE
+\ The fixed colors of Apple IIgs TN63 Table 1, for text, graphics and the border alike.
 CREATE GS-VIDEO-PALETTE
-$000000 , $DD0033 , $604EBD , $FF44FD , $00A360 , $9C9C9C , $14CFFD , $D0C3FF ,
-$607203 , $FF6A3C , $9C9C9C , $FFA0D0 , $14F53C , $D0DD8D , $72FFD0 , $FFFFFF ,
+$000000 , $DD0033 , $000099 , $DD22DD , $007722 , $555555 , $2222FF , $66AAFF ,
+$885500 , $FF6600 , $AAAAAA , $FF9988 , $11DD00 , $FFFF00 , $44FF99 , $FFFFFF ,
 CREATE GS-VIDEO-HGR-COLORS 0 C, 3 C, 12 C, 12 C, 3 C, 6 C, 9 C, 9 C, 6 C, 15 C,
 VARIABLE GS-VIDEO-FLASH
 VARIABLE GS-VIDEO-TEXT-COLOR $F2 GS-VIDEO-TEXT-COLOR !

@@ -37,7 +37,9 @@ textは `((row & 7)*128 + (row/8)*40)`、HGRは `((y & 7)*1024 + ((y>>3)&7)*128 
 
 Apple IIgs Hardware Reference第2版p81、Figure4-13/Table4-11を画像で読み、C022の文字／背景nibbleを確認した。p83 Table4-13脚注はC021 bit7がRGB出力へ影響しないと明示するため、MONOによるRGBのHGR/DHGR白黒化は行わない。p83のreadはmeaninglessという注記もあり、この内部latchはCPU readbackの保証を意味しない。C034 borderはframebuffer外のraster/出力側で扱う。
 
-画面のアドレス配置・文字／artifact算法とpaletteは、指定参照 `D:/home/source/forth/apple2e/src/video.fs` のMIT実装を適応した。これは16色RGBの互換モデルであり、実機composite waveform、実測RGB電圧、filter、全artifactの色再現を証明するものではない。paletteのRGB数値をApple IIgsの測定値とは扱わない。
+画面のアドレス配置・文字／artifact算法は、指定参照 `D:/home/source/forth/apple2e/src/video.fs` のMIT実装を適応した。これは16色RGBの互換モデルであり、実機composite waveform、実測RGB電圧、filter、全artifactの色再現を証明するものではない。
+
+16色のRGB値は、Apple IIgs TN63 Table 1の固定色を使う(2026-12-26)。文字、文字の背景、LoRes、HGR、DHGR、外枠が同じ`GS-VIDEO-PALETTE`を共用し、同じ色番号は同じ色になる。値の一覧は[BORDER_REFERENCE.md](BORDER_REFERENCE.md)。以前はIIe由来のNTSC近似色を使い、外枠と違う色になっていた。
 
 `src/font.fs` は指定参照のa2rs由来ASCII128字fontを使う。Mega IIの文字ROMと一致する証拠はない。ALTCHARの60..7Fは互換小文字だが、40..5FのMouseText図形は未実装でinverse uppercaseへfallbackする。実機MouseTextや各地域ROM glyph、SHRを本rendererの実装済み範囲へ含めない。ROMから抜いたfontは同梱していない。
 
