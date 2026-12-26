@@ -26,7 +26,7 @@
 - インストール、アンインストール、アンインストーラーの署名
 - 署名付きの実行ファイルでの窓
 - Windows 11以外のWindows、macOS、Linux
-- Tetrisの実際の遊び(窓なしでタイトルまで確認)
+- Tetrisのディスクから直接起動した時の停止が、実機でも起きるか(原因は[HANDOFF.md](HANDOFF.md))
 - 他の処理を止めた状態での速度([PLAYER_SPEED.md](PLAYER_SPEED.md)は仮の値)
 - 実機との直接の比較。資料と、MAMEなどの参照実装との照合だけ
 
