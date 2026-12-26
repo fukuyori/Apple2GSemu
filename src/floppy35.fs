@@ -123,54 +123,13 @@ VARIABLE GS-F35A-CURRENT-INDEX
  deadline GS-F35A-SHIFT @ + TO deadline
  deadline after <= deadline GS-F35A-OFF-AT @ >= OR deadline GS-NEVER >= OR
  IF GS-NEVER ELSE deadline THEN ;
-\ Read mode in one loop with a moving flux cursor; 2 ticks per count. The state after
-\ it equals GS-IWM-RUN-STEPS. Writing, Q3 timing and other drives are refused.
-VARIABLE GS-F35A-READ-CACHED VARIABLE GS-F35A-READ-HANDLE VARIABLE GS-F35A-READ-INDEX
-: GS-F35A-READ-RECORD { handle -- record } handle GS-F35A-READ-HANDLE @ <> IF handle GS-FT-RECORD GS-F35A-READ-CACHED ! handle GS-F35A-READ-HANDLE ! 0 GS-F35A-READ-INDEX ! THEN GS-F35A-READ-CACHED @ ;
-: GS-F35A-READ-SEEK { offs count phase | low high middle -- index } \ first offset after phase
- GS-F35A-READ-INDEX @ TO low
- low count <= IF low 0= IF TRUE ELSE offs low 1- CELLS + @ phase <= THEN IF
-  low count = IF TRUE ELSE offs low CELLS + @ phase > THEN IF low EXIT THEN THEN THEN
- 0 TO low count TO high
- BEGIN low high < WHILE low high + 2 / TO middle
-  offs middle CELLS + @ phase <= IF middle 1+ TO low ELSE middle TO high THEN REPEAT low ;
-: GS-F35A-READ-SPAN { target | last next cap valid flux after shift data async half offs count period base idx e d sync latch wide -- done }
+\ Whole read intervals at once. Writing, Q3 timing and other drives are refused.
+: GS-F35A-READ-SPAN { target -- done }
  GS-IWM-ACTIVE @ 0<> GS-IWM-RW @ 1 = AND GS-IWM-Q3-ACTIVE @ 0= AND
  GS-IWM-READ-FLUX-XT @ ['] GS-F35A-NEXT = AND GS-F35A-GATE @ GS-F35A-WRITING @ OR 0= AND
  GS-F35A-CURRENT @ IF 1 GS-F35-MOTOR? 1 GS-F35-PRESENT? AND AND THEN
  GS-IWM-DELAY-UNTIL @ target > AND GS-F35A-OFF-AT @ target > AND target GS-IWM-TIME @ >= AND 0= IF FALSE EXIT THEN
- target 2 / TO last GS-IWM-NEXT-CYCLE @ TO next GS-IWM-READ-CAPTURE @ TO cap
- GS-IWM-READ-FLUX-VALID @ TO valid GS-IWM-READ-FLUX-CYCLE @ TO flux GS-IWM-READ-FLUX-AFTER @ TO after
- GS-IWM-READ-SHIFT @ TO shift GS-IWM-DATA @ TO data GS-IWM-ASYNC-UPDATE @ TO async GS-IWM-HALF-WINDOW TO half
- GS-IWM-SYNC-UPDATE @ TO sync GS-IWM-MODE @ 2 AND TO latch GS-IWM-MODE @ 8 AND IF 4 ELSE 8 THEN TO wide
- GS-F35A-CURRENT @ IF
-  GS-F35A-CURRENT @ GS-F35A-READ-RECORD DUP GS-FT-CURRENT TO count TO offs 1 GS-FT-FIELD @ TO period
-  count IF after GS-F35A-SHIFT @ - DUP period MOD TUCK - GS-F35A-SHIFT @ + TO base offs count ROT GS-F35A-READ-SEEK TO idx THEN
- THEN
- BEGIN
-  cap valid OR 0= IF
-   count IF
-    BEGIN idx count = IF 0 TO idx base period + TO base THEN offs idx CELLS + @ base + TO d d after <= WHILE idx 1+ TO idx REPEAT
-    d GS-F35A-OFF-AT @ >= d GS-NEVER >= OR IF GS-NEVER ELSE d 2 / after 2 / 1+ MAX THEN
-   ELSE GS-NEVER THEN TO flux TRUE TO valid THEN
-  count shift OR sync OR async OR cap OR 0= next last <= AND IF \ no flux and nothing pending: jump to the last window
-   last next - half 2* / TO d d 1+ GS-IWM-READ-BITS +! d half 2* * next + DUP 2* TO after half 2* + TO next THEN
-  next TO e cap 0= IF flux next <= IF flux TO e THEN THEN
-  sync IF sync e MIN TO e THEN async IF async e MIN TO e THEN
-  e last <= WHILE
-  cap 0= flux e <= AND flux next <= AND IF TRUE TO cap flux half + TO next ELSE
-   next e <= IF
-    shift 2* 255 AND cap IF 1 OR THEN TO shift FALSE TO cap FALSE TO valid e 2* TO after
-    1 GS-IWM-READ-BITS +! next half 2* + TO next
-    latch IF shift 128 AND IF shift TO data 0 TO shift 0 TO async THEN ELSE
-     shift 128 AND IF shift TO data 0 TO shift ELSE shift 4 >= IF shift TO data 0 TO sync ELSE shift 2 >= IF e wide + TO sync THEN THEN THEN THEN THEN THEN
-  sync IF sync e <= IF latch 0= IF shift TO data THEN 0 TO sync THEN THEN
-  async IF async e <= IF latch IF 0 TO data THEN 0 TO async THEN THEN
- REPEAT
- count IF idx GS-F35A-READ-INDEX ! THEN
- next GS-IWM-NEXT-CYCLE ! cap GS-IWM-READ-CAPTURE ! valid GS-IWM-READ-FLUX-VALID ! flux GS-IWM-READ-FLUX-CYCLE !
- after GS-IWM-READ-FLUX-AFTER ! shift GS-IWM-READ-SHIFT ! data GS-IWM-DATA ! async GS-IWM-ASYNC-UPDATE ! sync GS-IWM-SYNC-UPDATE !
- target GS-IWM-TIME ! last GS-IWM-LAST-CYCLE ! TRUE ;
+ target GS-F35A-CURRENT @ GS-F35A-SHIFT @ GS-F35A-OFF-AT @ GS-FT-READ-SPAN TRUE ;
 : GS-F35A-FAST-READ { target | stop -- done } \ long gaps: only the few steps around a motor or delay deadline take the slow path
  4 0 DO
   target GS-F35A-READ-SPAN IF TRUE UNLOOP EXIT THEN

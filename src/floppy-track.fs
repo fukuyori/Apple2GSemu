@@ -8,7 +8,7 @@ BASE @ DECIMAL
 -4914 CONSTANT GS-FT-GATE-ERROR
 -4915 CONSTANT GS-FT-FILE-IO
 -4916 CONSTANT GS-FT-NO-MEMORY
-192 CONSTANT GS-FT-MAX-HANDLES
+232 CONSTANT GS-FT-MAX-HANDLES
 131072 CONSTANT GS-FT-MAX-OFFSETS
 16 CONSTANT GS-FT-RECORD-CELLS
 CREATE GS-FT-RECORDS GS-FT-MAX-HANDLES GS-FT-RECORD-CELLS * CELLS ALLOT
@@ -192,4 +192,49 @@ CREATE GS-FT-MAGIC 71 C, 83 C, 70 C, 84 C, 49 C, 76 C, 69 C, 0 C,
  offsets count period ['] GS-FT-NEW CATCH TO error
  error IF DROP 2DROP offsets GS-FT-FREE-MEM error THROW THEN
  TO handle offsets GS-FT-FREE-MEM handle ;
+\ Controller reading in one loop with a moving flux cursor; 2 ticks per count. The state
+\ after it equals GS-IWM-RUN-STEPS. The caller has checked that nothing else happens up to
+\ target. handle 0: no flux. shift0: tick of the track's start. off: no flux from here on.
+VARIABLE GS-FT-READ-CACHED VARIABLE GS-FT-READ-HANDLE VARIABLE GS-FT-READ-INDEX
+: GS-FT-READ-RECORD { handle -- record } handle GS-FT-READ-HANDLE @ <> IF handle GS-FT-RECORD GS-FT-READ-CACHED ! handle GS-FT-READ-HANDLE ! 0 GS-FT-READ-INDEX ! THEN GS-FT-READ-CACHED @ ;
+: GS-FT-READ-SEEK { offs count phase | low high middle -- index } \ first offset after phase
+ GS-FT-READ-INDEX @ TO low
+ low count <= IF low 0= IF TRUE ELSE offs low 1- CELLS + @ phase <= THEN IF
+  low count = IF TRUE ELSE offs low CELLS + @ phase > THEN IF low EXIT THEN THEN THEN
+ 0 TO low count TO high
+ BEGIN low high < WHILE low high + 2 / TO middle
+  offs middle CELLS + @ phase <= IF middle 1+ TO low ELSE middle TO high THEN REPEAT low ;
+: GS-FT-READ-SPAN { target handle shift0 off | last next cap valid flux after shift data async half offs count period base idx e d sync latch wide -- }
+ target 2 / TO last GS-IWM-NEXT-CYCLE @ TO next GS-IWM-READ-CAPTURE @ TO cap
+ GS-IWM-READ-FLUX-VALID @ TO valid GS-IWM-READ-FLUX-CYCLE @ TO flux GS-IWM-READ-FLUX-AFTER @ TO after
+ GS-IWM-READ-SHIFT @ TO shift GS-IWM-DATA @ TO data GS-IWM-ASYNC-UPDATE @ TO async GS-IWM-HALF-WINDOW TO half
+ GS-IWM-SYNC-UPDATE @ TO sync GS-IWM-MODE @ 2 AND TO latch GS-IWM-MODE @ 8 AND IF 4 ELSE 8 THEN TO wide
+ handle IF
+  handle GS-FT-READ-RECORD DUP GS-FT-CURRENT TO count TO offs 1 GS-FT-FIELD @ TO period
+  count IF after shift0 - DUP period MOD TUCK - shift0 + TO base offs count ROT GS-FT-READ-SEEK TO idx THEN
+ THEN
+ BEGIN
+  cap valid OR 0= IF
+   count IF
+    BEGIN idx count = IF 0 TO idx base period + TO base THEN offs idx CELLS + @ base + TO d d after <= WHILE idx 1+ TO idx REPEAT
+    d off >= d GS-NEVER >= OR IF GS-NEVER ELSE d 2 / after 2 / 1+ MAX THEN
+   ELSE GS-NEVER THEN TO flux TRUE TO valid THEN
+  count shift OR sync OR async OR cap OR 0= next last <= AND IF \ no flux and nothing pending: jump to the last window
+   last next - half 2* / TO d d 1+ GS-IWM-READ-BITS +! d half 2* * next + DUP 2* TO after half 2* + TO next THEN
+  next TO e cap 0= IF flux next <= IF flux TO e THEN THEN
+  sync IF sync e MIN TO e THEN async IF async e MIN TO e THEN
+  e last <= WHILE
+  cap 0= flux e <= AND flux next <= AND IF TRUE TO cap flux half + TO next ELSE
+   next e <= IF
+    shift 2* 255 AND cap IF 1 OR THEN TO shift FALSE TO cap FALSE TO valid e 2* TO after
+    1 GS-IWM-READ-BITS +! next half 2* + TO next
+    latch IF shift 128 AND IF shift TO data 0 TO shift 0 TO async THEN ELSE
+     shift 128 AND IF shift TO data 0 TO shift ELSE shift 4 >= IF shift TO data 0 TO sync ELSE shift 2 >= IF e wide + TO sync THEN THEN THEN THEN THEN THEN
+  sync IF sync e <= IF latch 0= IF shift TO data THEN 0 TO sync THEN THEN
+  async IF async e <= IF latch IF 0 TO data THEN 0 TO async THEN THEN
+ REPEAT
+ count IF idx GS-FT-READ-INDEX ! THEN
+ next GS-IWM-NEXT-CYCLE ! cap GS-IWM-READ-CAPTURE ! valid GS-IWM-READ-FLUX-VALID ! flux GS-IWM-READ-FLUX-CYCLE !
+ after GS-IWM-READ-FLUX-AFTER ! shift GS-IWM-READ-SHIFT ! data GS-IWM-DATA ! async GS-IWM-ASYNC-UPDATE ! sync GS-IWM-SYNC-UPDATE !
+ target GS-IWM-TIME ! last GS-IWM-LAST-CYCLE ! ;
 BASE !
