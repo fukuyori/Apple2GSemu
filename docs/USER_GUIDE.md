@@ -61,7 +61,7 @@ apple2gs --rom ROM --mcu-rom 341s0345.bin --pram pram.bin --floppy525 prodos.dsk
 | F9 | 早送りの切替え。早送り中は音が出ず、右上に▶▶が出る |
 | F12、窓の閉じるボタン | 保存して終了 |
 | Ctrl+F11 | Control-Reset |
-| 左Alt、Windowsキー | Command(⌘) |
+| 左Alt、Windowsキー | Command(⌘)。ほかのキーと同時に押せる |
 | 右Alt | Option |
 
 マウスはそのまま使えます。
