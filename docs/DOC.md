@@ -57,7 +57,7 @@ registerへの書込みの直後の枠では、pointerに関係なく同じregis
 
 重なった回数は`GS-DOC-GLU-COUNTS`に数え、診断の`doc.overlaps`へ出力する。根拠はMAMEの記述で、DOCGRADEの測定によると説明されている。CPUの1 cycle内の位相は再現していないため、境界の1〜数tickは実機と違う可能性がある。
 
-analog filter、swap時の余分な標本、長時間のregister減衰は再現していない(tque3886)。ROM診断はheadlessで、音が出たという検証にはしない。音の出力は[PLAYER.md](PLAYER.md)を参照。
+swapで奇数番から偶数番へ戻る時の1標本分の無音(Apple Technical Note 11)は再現し、`test-doc-mix.ps1`で確かめている。analog filterと、長時間のregister減衰は再現していない。理由は[DOC_REFERENCE.md](DOC_REFERENCE.md#音源の細部の調査2026-12-26tque3886)。ROM診断はheadlessで、音が出たという検証にはしない。音の出力は[PLAYER.md](PLAYER.md)を参照。
 
 ## 検証と診断
 

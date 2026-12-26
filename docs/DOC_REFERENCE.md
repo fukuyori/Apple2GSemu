@@ -57,3 +57,15 @@ MAMEのES5503 v3.0冒頭はscan・swap・sync・one-shot・IRQ・sampleの動作
 TN23はvolume0のoscillatorがDOC RAM先頭pageをscanしてtimer IRQを作ると説明する。波形内zeroは早期完了を起こすため、PCM出力を捨ててもscanやIRQを停止してはいけない。TN11はodd→even swap時に最大1sample期間のzero-crossing出力が挿入されると説明する。状態engineを先行する場合も、後続PCM hookがこの期間を保持できる形にする。通常のeven→odd swapと混同しない。
 
 可聴PCM、アナログvolume曲線、最高有効oscillatorの出力重み、filter、外部ADC入力などを、registerとtimerの機能試験だけで受入済みとはしない。動作・波形・IRQ・時間の検査結果は別々に記録する。
+
+## 音源の細部の調査(2026-12-26、tque3886)
+
+| 項目 | 資料から分かること | 今の実装 |
+|---|---|---|
+| swap時の余分な標本 | Technical Note 11: 奇数番から偶数番へ切り替わる時だけ、1標本以下の間、出力が中央値になる。逆向きでは起きない。固定MAMEの説明も同じ | 再現済み。偶数番は次の自分の番で起き、音はその次の番から出る。`tests/doc-mix.fs`の5番が、手で導いた期待値と照合する |
+| 出力のフィルター | Technical Note 11: 出力のフィルターのため、約26 kHzの標本化で得られる忠実度を超えない。遮断周波数、次数、回路定数の記載はない | 専用のフィルターはない。合成と出力が毎秒26,320標本なので、約13.2 kHzより上の成分は出力に含まれない |
+| registerの減衰 | 固定MAMEだけが、約1.5秒の間走査されなかった声のregisterを全bit 1にする。ERSの「dynamic」と「refresh」は外付けRAMの説明で、registerの保持時間の記載は見つからなかった | registerは失われない |
+
+フィルターについて、[DOCの解説](https://git.applefritter.com/Apple-2-SW/ksherlock-iigs/wiki/Ensoniq-DOC)には「26 kHzのlow pass filter」とあるが、根拠は示されていない。[Csa2のFAQ](https://vincenzoscarpa.it/biblioteca/retrofaq/AppleIIFAQ/Csa2SOUND.html)の17.7 kHzは、本体ではなく自作ステレオカードの値。実機の周波数特性の測定は見つからなかった。
+
+音の拡張端子のピン3(アナログ出力)のインピーダンスは、個体により4.5〜9 kΩの幅がある([Technical Note 9](https://apple2.gs/technotes/tn-iigs-009))。
