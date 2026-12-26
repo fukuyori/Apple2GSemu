@@ -33,6 +33,10 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 
 3799で操作遅延が報告されたため、OSファイル試験controllerは`WaitMilliseconds=0`で再準備した。通常playerの既定は1のまま。[待機の実測と比較](PLAYER_LATENCY.md)参照。runnerは100000 opportunitiesごととcleanup前に、入力・描画・待機の累計時間とFIFO件数を`PLAYER-OBSERVE`へ記録する。timeoutでも専用process終了後にstdout/stderrを保持する。観測はゲスト時刻や入力を追加しない。
 
+### 5.25インチ媒体の明示接続
+
+`-Floppy525Image`で140KBのDOS順イメージ(`.dsk`、`.do`)をスロット6のドライブ1へ接続する。`-Pram`が必須で、`-StorageImage`は省略できる。[5.25インチディスク](FLOPPY525.md#プレイヤー)を参照。
+
 ### 3.5インチ媒体の明示接続
 
 `-Floppy35Image`で標準800KBのProDOS順2MGまたは1画像入りZIPをunit1へ接続する。StorageImageとPramを併用し、既定のblock起動を維持する。3.5媒体だけからの起動を選ぶ引数ではない。指定しなければ従来の未接続構成と保存キーを使う。

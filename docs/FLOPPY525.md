@@ -7,7 +7,7 @@ tque3782。対象はスロット6のドライブ1、140KBでDOS 3.3順のイメ�
 | イメージとトラックの相互変換 | 3891 | 完了 |
 | ドライブの機械モデル | 3892 | 完了 |
 | IWMへの接続と3.5インチとの切替 | 3893 | 完了 |
-| プレイヤーでの指定と別保存 | 3894 | これから |
+| プレイヤーでの指定と別保存 | 3894 | 完了 |
 | ProDOS 2.4の起動確認 | 3895 | これから |
 
 ## トラックの形
@@ -58,6 +58,20 @@ tque3782。対象はスロット6のドライブ1、140KBでDOS 3.3順のイメ�
 - 選択を外しても、約1.2秒は回り続ける(IWMの遅延、16,777,216 tick)。
 - 読取りをまとめて進める処理は`src/floppy-track.fs`へ移し、3.5インチと共用する。
 
+## プレイヤー
+
+```powershell
+pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow -Floppy525Image <イメージ> -Pram <PRAM>
+```
+
+`-Floppy525Image`には`.dsk`か`.do`を指定する。`-Pram`は必須。`-StorageImage`を省くと、媒体は5.25インチだけになる。`-StorageImage`と`-Floppy35Image`は同時に指定できる。
+
+- 元のイメージには書かない。作業フォルダーへ複製した`floppy525-input.dsk`を読み、終了時に`floppy525-output.dsk`へ出力する。
+- 正常に終わった時は、PRAMと他の媒体と一緒に1つの保存世代(schema 3)へ入れ、次回はそこから始める。`-NoPersistence`なら保存世代を使わない。5.25インチを指定しない時の保存の形式とキーは、これまでと同じ。
+- 変更したトラックを復号できない時は、保存世代を更新せずに停止し、磁束を`floppy525-raw`へ書き出す。
+
+所有と後片付けは`src/player-floppy525.fs`、ファイルの準備は`scripts/player-floppy525.ps1`が受け持つ。
+
 ## 試験
 
 ```powershell
@@ -66,8 +80,11 @@ pwsh -NoProfile -File scripts/test-gcr525.ps1 -Image <イメージ>
 pwsh -NoProfile -File scripts/test-floppy525-drive.ps1
 pwsh -NoProfile -File scripts/test-floppy525.ps1
 pwsh -NoProfile -File scripts/test-floppy525.ps1 -Image <イメージ>
+pwsh -NoProfile -File scripts/test-player-floppy525.ps1
 ```
 
 `-Image`は、複製した媒体の全35トラックを変換して読み戻し、出力が元と一致することを確かめる。トラックの形は、復号部品を使わない別の読取りモデル(最上位bitが1になるまでセルを送るラッチ)でも照合する。この試験はIWMを通らない。
 
 `test-floppy525.ps1`は、DOSと同じ手順(ソフトスイッチ、7 cycleごとの確認、32 cycleごとの書込み)で、IWMを通して読み書きする。3.5インチとの切替、書込み保護、壊れたトラック、まとめ処理と1段ずつの処理の一致も確かめる。ROMやOSは動かさないため、起動の確認にはならない。
+
+`test-player-floppy525.ps1`は、生成したイメージで、保存、次回の読込み、3種類の媒体の同時指定、壊れた保存の拒否を確かめる。窓は開かない。

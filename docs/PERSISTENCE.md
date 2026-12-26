@@ -4,6 +4,8 @@
 
 3792/3793で、optional `-Floppy35Image`を同じ保存世代へ加えた。指定無しは従来の4role identity/key、schema1、2payload、selection形を維持する。指定ありはseed ZIP/2MGのpath・length・hashをFloppy35 roleとしてidentityへ追加し、schema2の`media.2mg`・`pram.bin`・`floppy35.2mg`・manifestを検証してからcurrentを原子的に置換する。既存保存先を上書き移行せず、異なるidentityとして管理する。
 
+3894で、optional `-Floppy525Image`を加えた。指定した時だけ、Floppy525 roleをidentityへ追加し、schema3で`floppy525.dsk`を同じ世代へ保存する。この時はblock媒体を省略でき、省略した世代には`media.2mg`を置かない。schema1と2の形とキーは変えていない。
+
 3.5画像の準備は全backup/CRC/read-only privatecopy。保存時はstrict800KB formatと全payload/source/hash/CASを再照合し、欠損や破損、schema不一致ではseedへ黙って戻さない。旧generationと、前回currentは保持する。3.5のquiesce・save・raw退避・endのerrorも正常世代公開を止める。timeout時のRAM raw取得は保証せず、前の世代を保持する。
 
 legacy102検査は`build/player-state-test-cb60681fa2ad4973a9a936ce2b0bc7c2/result.json`、3asset/CAS/中断/破損51検査は`build/player-state-floppy35-39b5113e6ae246edb9e1fff114d20765/result.json`。通常playerのheadless2回でschema2のsaveA→loadA→saveBも成功した。[PLAYER.md](PLAYER.md)に証跡とnative受入手順を記録する。
