@@ -85,7 +85,17 @@ VARIABLE N.CI
  1 N.SLOW +! N-REQ> n class N-TICKS N-RESYNC ;
 : N-OPLAST ( -- ) N.IP @ 1- C@ GS-BUS-LAST-DATA ! ;
 : BUS-R ( a -- b ) 1 N.SLOW +! N-REQ> GS-BUS-C@ -1 GS-CYCLES +! N-RESYNC ;
-: BUS-W ( b a -- ) 1 N.SLOW +! N-REQ> GS-BUS-C! -1 GS-CYCLES +! N-RESYNC ;
+: N-SHR-W { b a | goal line -- done? } \ a pixel shadowed to Super Hi-Res whose line the beam does not fetch before this write
+ GS-SHR-ENABLED @ 0= GS-SHR-STAGED @ OR GS-SHR-UPDATING @ OR GS-BUS-TRACE-XT @ OR N.CI @ OR N.CLS @ 2 = OR
+ a 65535 AND 40192 >= OR IF FALSE EXIT THEN
+ GS-TICKS @ GS-CC-SLOW TO goal goal N.E5 @ < 0= IF FALSE EXIT THEN
+ a 65535 AND 8192 - 160 / TO line
+ GS-SHR-FRAME @ line GS-SHR-LINE @ < IF 1+ THEN GS-VIDEO-FRAME-TICKS * 14606 + line 912 * + goal > 0= IF FALSE EXIT THEN
+ GS-TICKS @ 1+ 50 / 1+ 50 * 1- DUP N.R ! N.E5 @ MIN N.H ! goal GS-TICKS !
+ b 255 AND GS-BUS-LAST-DATA ! b a 8 RSHIFT CELLS GS-WRITE-PAGES + @ a 255 AND + C! b a GS-MMU-CACHED-SHADOW C! TRUE ;
+: BUS-W ( b a -- )
+ DUP 8 RSHIFT GS-MMU-SHADOW-INTERLEAVED + C@ IF 2DUP N-SHR-W IF 2DROP EXIT THEN THEN
+ 1 N.SLOW +! N-REQ> GS-BUS-C! -1 GS-CYCLES +! N-RESYNC ;
 : RBS ( a -- b )
  DUP 8 RSHIFT DUP CELLS N.RP + @ ( a p e ) DUP IF
   SWAP 1 SWAP GS-MMU-READ-CLASSES + C@ GS-TICKS @ N.H @ < IF 2DROP 5 GS-TICKS +! ELSE SLOWD THEN + C@

@@ -24,11 +24,11 @@ rendererを呼ばなくてもSCB IRQが進むよう、次にIRQを要求するSC
 
 ## 行単位の処理
 
-2026-12-25。`GS-SHR-TO`は、期限の来たstageを行ごとにまとめて進める。取得時刻は`GS-SHR-PROCESS`のstageと同じで、行の途中まで進んだ場合はstage単位に戻る。guestのvideo memory書込みは必ず先に`GS-SHR-TO`を呼ぶため、まとめた区間の中で入力は変わらない。前回の描画と画素・palette・SCBが同じ行は、画面へ書き直さない。
+2026-12-25。`GS-SHR-TO`は、期限の来たstageを行ごとにまとめて進める。取得時刻は`GS-SHR-PROCESS`のstageと同じで、行の途中まで進んだ場合はstage単位に戻る。guestのvideo memory書込みは先に`GS-SHR-TO`を呼ぶため、まとめた区間の中で入力は変わらない。例外は高速コアの`N-SHR-W`で、まとめた区間に含まれない行の画素だけを、呼ばずに書く([PERFORMANCE.md](PERFORMANCE.md))。前回の描画と画素・palette・SCBが同じ行は、画面へ書き直さない。
 
 eventは、IRQを要求するSCBの時刻(なければその画面の最終行)にだけ入れる。それ以外の行の状態は遅れるため、変数を直接読む診断は先に`GS-SHR-CATCH-UP`を呼ぶ。`GS-SHR-SCB-FETCHES`と`GS-SHR-PIXEL-GROUPS`は読む前に自分で追いつく。
 
-`GS-SHR-STAGED`をTRUEにすると、1行ごとにeventを入れる従来処理になる。`test-shr-batch.ps1`は両方を同じ乱数操作で動かし、IRQの時刻・読取り値・画面・内部状態を照合する。
+`GS-SHR-STAGED`をTRUEにすると、1行ごとにeventを入れる従来処理になる。`test-shr-batch.ps1`は両方を同じ乱数操作で動かし、IRQの時刻・読取り値・画面・内部状態を照合する。画面へ書くプログラムを高速コアで動かし、CPUの状態と時刻も照合する。
 
 ## MMU・legacyとの接続
 

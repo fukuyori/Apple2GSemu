@@ -3,7 +3,7 @@
 .SYNOPSIS
 SHRの行単位処理を、1行ごとにeventを入れる従来処理と照合する。
 .DESCRIPTION
-生成したmemoryと乱数操作だけを使う。part0はengine単体の全状態、part1はbus経由の操作だけで、IRQの時刻・読取り値・画面を比べる。
+生成したmemoryと乱数操作だけを使う。part0はengine単体の全状態、part1はbus経由の操作だけで、IRQの時刻・読取り値・画面を比べる。part2は高速コアで画面へ書くプログラムを動かし、CPUの状態と時刻も比べる。
 #>
 [CmdletBinding()]
 param([string]$Sigma='',[ValidateRange(1,10000)][int]$Cases=25,[ValidateRange(1,600)][int]$TimeoutSeconds=180)
@@ -23,9 +23,9 @@ $before=Get-ShrBatchHashes
 [IO.File]::WriteAllText((Join-Path $work 'inputs-before.json'),$before)
 $watch=[Diagnostics.Stopwatch]::StartNew();$jobs=@()
 try {
- foreach($part in 0..5){
+ foreach($part in 0..7){
   $entry=Join-Path $work "part$part.fs"
-  [IO.File]::WriteAllText($entry,": XB-PART $($part%2) ;`n: XB-SEED $($part+1) ;`n: XB-CASES $Cases ;`nINCLUDE tests/shr-batch.fs`n")
+  [IO.File]::WriteAllText($entry,": XB-PART $($part%3) ;`n: XB-SEED $($part+1) ;`n: XB-CASES $(if($part%3-eq2){[Math]::Max(1,[int]($Cases/5))}else{$Cases}) ;`nINCLUDE tests/shr-batch.fs`n")
   $info=[Diagnostics.ProcessStartInfo]::new()
   $info.FileName=$exe;$info.WorkingDirectory=$root;$info.UseShellExecute=$false;$info.CreateNoWindow=$true
   $info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true
