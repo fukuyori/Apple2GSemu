@@ -95,11 +95,13 @@ Firmware Reference Beta Draft Appendix E、印刷E-12（PDF174ページ、`tmp/p
 
 | read | bit7の状態 | C025との対応 |
 | --- | --- | --- |
-| C061 | gameport SW0またはCommand/Open Appleが有効なら1 | C025 bit7 Command |
-| C062 | gameport SW1またはOption/Closed Appleが有効なら1 | C025 bit6 Option |
+| C061 | gameport SW0またはCommand/Open Appleが有効なら1 | C025 bit7 Command(値の元は別。下の2026-12-26の追記) |
+| C062 | gameport SW1またはOption/Closed Appleが有効なら1 | C025 bit6 Option(同上) |
 | C063 | gameport SW2。MAMEはShiftとの合成を行わない | ShiftはC025 bit0として独立 |
 
-SW0/SW1とmodifierをORすること、C063へShiftを合成しないことは、MAMEの参照配線として明記する。IIeのShift-key modificationをIIgs標準入力へ推測で追加しない。gameport状態とmodifier状態を別々に保持し、同じmodifier状態をC025/C061/C062で参照する。
+SW0/SW1とmodifierをORすること、C063へShiftを合成しないことは、MAMEの参照配線として明記する。IIeのShift-key modificationをIIgs標準入力へ推測で追加しない。gameport状態とmodifier状態を別々に保持する。
+
+**2026-12-26の追記(値の元の訂正)**: 当初はC061/C062をC025と同じmodifier状態から作っていた。本物のMCU firmwareで調べると、他のキーを押している間はC025のCommand/Optionが変わらない。一方、MCUのport 3はすぐに変わる(bit5=Command、bit4=Option)。参照のMAMEもC061/C062をport 3の最後の出力から作っている。そこで`GS-ADB-PINS`にport 3の出力を保持し、C061/C062はこれとgameport SWのORとした。C025はfirmwareが書いた値のまま返す。Super Mario Bros.で、6(右)を押したまま左Alt(Command)でジャンプできないことから見つかった。
 
 下位7bitにMAMEがfloating busの下位7bitを合成していることを確認した。これは一次資料のundefinedを具体化する互換モデル方針であり、全実機phaseで同値になるという測定保証ではない。既存の走査floating busへ接続する場合、bit7は入力状態から、下位7bitは現在のfloating値から合成する。floating経路を有効にしていない場合の扱いは診断の設定として明記し、実機仕様として0と断定しない。
 

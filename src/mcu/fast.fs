@@ -456,8 +456,11 @@ GS-MCU-ROM 3068 + CONSTANT M.TOP \ no fast instruction starts here or later: PC 
  GS-MCU-P @ 124 AND M.C @ OR M.NZ @ 255 AND 0= 2 AND OR M.NZ @ 384 AND IF 128 OR THEN GS-MCU-P !
  M.IP @ M.BASE - 8191 AND GS-MCU-PC !
  M.PREV @ DUP C@ GS-MCU-OP ! M.BASE - GS-MCU-INSTRUCTION-PC ! M-MAT ;
+: M-PINS? ( b a -- flag ) \ C061 or C062 would change
+ 232 = IF GS-MCU-DDR ELSE GS-MCU-PORTS THEN 3 + C@ AND 48 AND GS-ADB-PINS @ <> ;
 : M-GUARD! ( b a -- )
- DUP 228 230 WITHIN IF 2DUP M-P2? 0= IF 2DROP TRUE M.SYNC ! EXIT THEN THEN GS-MCU-MEM! ;
+ DUP 228 230 WITHIN IF 2DUP M-P2? 0= IF 2DROP TRUE M.SYNC ! EXIT THEN THEN
+ DUP 232 234 WITHIN IF 2DUP M-PINS? IF 2DROP TRUE M.SYNC ! EXIT THEN THEN GS-MCU-MEM! ;
 : M-STEP { | a x y s p pc cycles ports spent -- } \ one present-core instruction, undone when the host would see it
  1 M.SLOWS +! FALSE M.SYNC !
  GS-MCU-STOP @ IF 16 TO spent ELSE

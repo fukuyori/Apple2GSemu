@@ -20,7 +20,7 @@ C000..C00F readはkeyboard latchのMAME互換mirrorとして同じ値・副作�
 
 flushはbufferの通知とstrobeを消し、最後のASCII・modifier・heldを保持する。keyboard MCU resetはこれらも初期化する。初回の空latch・mode0はHLEの決定的な初期方針であり、実機の全reset byteを保証しない。初期configは無効とし、setConfig/synch前のreadConfigで00固定応答を返さない。
 
-C061は外部SW0とCommand、C062はSW1とOption、C063は外部SW2からbit7を合成する。`GS-ADB-SWITCHES`はSW0..2のbitmaskで、新規時は0とする。keyboard MCU resetでは外部switchを消さず保持する。無入力は入力状態から非assertを計算し、C063へShiftを接続しない。下位7bitは一次資料ではundefinedのため、MAME互換方針でfloating値を合成する。C015等のstatus下位0ルールを流用しない。
+C061は外部SW0とCommand、C062はSW1とOption、C063は外部SW2からbit7を合成する。CommandとOptionは、C025ではなくMCUのport 3の出力(`GS-ADB-PINS`)から取る。他のキーを押している間、firmwareはC025を更新しないため(2026-12-26に訂正、[ADB_REFERENCE.md](ADB_REFERENCE.md))。`GS-ADB-SWITCHES`はSW0..2のbitmaskで、新規時は0とする。keyboard MCU resetでは外部switchを消さず保持する。無入力は入力状態から非assertを計算し、C063へShiftを接続しない。下位7bitは一次資料ではundefinedのため、MAME互換方針でfloating値を合成する。C015等のstatus下位0ルールを流用しない。
 
 ## 対応範囲とstrict境界
 

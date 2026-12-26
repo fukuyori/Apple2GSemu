@@ -62,12 +62,16 @@ $expected=@(
  @(20,'the macOS chord is Control-Reset too',@('^\*','^\]list$','10 +PRINT 123 \* 1000','^\]')),
  @(21,'an empty game port reads 255',@('^\]print pdl\(0\) - 5$','^250$','^\]')))
 $failed=@()
+# step, then what the 65C816 reads just before the step's key change: Command (C061), Option (C062), a key is held (C010)
+$switches='21 0 0 0','22 0 0 1','23 1 0 1','24 1 1 1','25 0 1 1','26 0 0 1','27 0 0 0','28 1 0 0','29 1 0 1','30 0 0 1'
+$seen=@($log-split"`n"|Where-Object{$_-match'^MB-SWITCHES '}|ForEach-Object{($_-replace'^MB-SWITCHES ').Trim()})
+if(($seen-join',')-ne($switches-join',')){$failed+='Command and Option with another key held: '+($seen-join', ')}
 foreach($check in $expected){
  $at=0;$ok=$screens.ContainsKey($check[0])
  if($ok){foreach($pattern in $check[2]){while($at-lt$screens[$check[0]].Count-and$screens[$check[0]][$at]-notmatch$pattern){$at++};if($at-ge$screens[$check[0]].Count){$ok=$false;break};$at++}}
  if(-not$ok){$failed+=$check[1]}
 }
-[ordered]@{passed=($failed.Count-eq0);failed=$failed;checks=$expected.Count;core=$(if($ReferenceCore){'reference'}else{'fast'})
+[ordered]@{passed=($failed.Count-eq0);failed=$failed;checks=($expected.Count+$switches.Count);core=$(if($ReferenceCore){'reference'}else{'fast'})
  romSha256=(Get-FileHash -LiteralPath $assets[0]).Hash;frame=$report.frame.raw;screens=(Join-Path $work 'screens.txt');work=$work}|ConvertTo-Json
 if($failed.Count){throw "MONITOR-BASIC failed: $($failed-join'; '). See $work"}
 'MONITOR-BASIC-PASS'
