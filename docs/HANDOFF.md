@@ -47,7 +47,7 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 ## 12月26日に直した表示
 
 - 画面の本体も、外枠と同じApple IIgsの固定色を使う(`4b890de`)。[VIDEO_RENDERER.md](VIDEO_RENDERER.md)
-- 3908: 起動からの速度を測った。平均は実機の1.1〜1.9倍。[PLAYER_SPEED.md](PLAYER_SPEED.md)
+- 3908: 起動からの速度を測った。仮の値で、平均は実機の1.1〜1.9倍。ただしSuper Mario Bros.のゲーム画面は約0.75倍(3915、原因は未調査)。他の処理を止めて測り直す。測定はレモンの合図を待つ。[PLAYER_SPEED.md](PLAYER_SPEED.md)
 - 3902: プレイヤーは`roms/344s0047.bin`があれば、実機の字形で文字を表示する(`4249e08`)。[PLAYER.md](PLAYER.md)
 
 ## 残っているタスク
