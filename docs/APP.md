@@ -8,7 +8,17 @@
 | ROMとディスクの読込み | `src/app-files.fs` | 実装済み(#3918) |
 | 保存、引継ぎ、二重起動の防止 | `src/app-save.fs` | 実装済み(#3919) |
 | 起動と終了 | `src/app.fs` | 実装済み。窓を開く本番の経路は未確認 |
-| 作成スクリプトと受入れ | — | 未実装(#3920) |
+| 作成スクリプト | `scripts/build-app.ps1` | 実装済み(#3920)。窓での受入れはまだ |
+
+## 作り方と使い方
+
+```powershell
+pwsh -NoProfile -File scripts/build-app.ps1
+build/app/apple2gs.exe --rom roms/ROM --mcu-rom roms/341s0345.bin --pram <256byteのPRAM> `
+  --char-rom roms/344s0047.bin --disk <2IMGかZIP>
+```
+
+`build/app/apple2gs.exe`ができる。ROMとディスクは含まない。署名はなく、配布物ではない。配布用のスクリプトは#3131と#3132で作る。
 
 ## 起動の順序
 

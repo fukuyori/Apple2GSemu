@@ -19,19 +19,8 @@ function Wait-Program($Started,[int]$Milliseconds=30000){
   [pscustomobject]@{Exit=$Started.Process.ExitCode;Text=($Started.Out.GetAwaiter().GetResult()+$Started.Err.GetAwaiter().GetResult())-replace"`r",''}
  }finally{$Started.Process.Dispose()}
 }
-# One file for the parts: Sigma accepts at most 64 source files.
-$parts=@('floppy-track','gcr35','floppy35-drive','floppy35-media','floppy35','player-floppy35',
- 'gcr525','floppy525-media','floppy525-drive','floppy525','player-floppy525','app-cli','app-files','app-save','app')
-$version=[IO.File]::ReadAllText((Join-Path $root 'VERSION')).Trim()
-[IO.File]::WriteAllText((Join-Path $work 'parts.fs'),(@(": GS-APP-VERSION S`" $version`" ;")+
- @($parts|ForEach-Object {[IO.File]::ReadAllText((Join-Path $root "src/$_.fs"))}))-join"`n")
-$head=@"
-INCLUDE src/apple2gs.fs ALSO GS DEFINITIONS DECIMAL
-INCLUDE src/mcu.fs
-INCLUDE src/player.fs
-INCLUDE src/player-native.fs
-INCLUDE $relative/parts.fs
-"@
+. (Join-Path $PSScriptRoot 'app-source.ps1')
+$head=New-PlayerAppSource $root $relative
 function New-File([string]$Name,[byte[]]$Bytes){$path=Join-Path $work $Name;[IO.File]::WriteAllBytes($path,$Bytes);$path}
 function New-Image([int]$Blocks){
  $bytes=[byte[]]::new(64+$Blocks*512);[Text.Encoding]::ASCII.GetBytes('2IMGTEST').CopyTo($bytes,0)
