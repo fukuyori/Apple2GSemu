@@ -59,7 +59,8 @@ $expected=@(
  @(12,'the Monitor runs code',@('^\*300g$','^A$','^\*')),
  @(14,'Control-C returns to BASIC with the program kept',@('^\]list$','10 +PRINT 123 \* 1000','^\]')),
  @(15,'the Monitor is entered again',@('^\]call -151$','^\*')),
- @(20,'the macOS chord is Control-Reset too',@('^\*','^\]list$','10 +PRINT 123 \* 1000','^\]')))
+ @(20,'the macOS chord is Control-Reset too',@('^\*','^\]list$','10 +PRINT 123 \* 1000','^\]')),
+ @(21,'an empty game port reads 255',@('^\]print pdl\(0\) - 5$','^250$','^\]')))
 $failed=@()
 foreach($check in $expected){
  $at=0;$ok=$screens.ContainsKey($check[0])
