@@ -236,7 +236,7 @@ VARIABLE PR-OBS-POINTER-MAX VARIABLE PR-OBS-MOUSE-MAX VARIABLE PR-OBS-KEY-MAX
  ELSE GS-PLAYER-REASON @ GS-PLAYER-STP = IF 2 ELSE 0 THEN RD-REASON ! THEN THEN
  ." PLAYER-RESULT " GS-PLAYER-REASON @ . GS-PLAYER-ERROR @ . PR-CLEANUP-ERROR @ .
  GS-PLAYER-STEPS @ . GS-PLAYER-OPPORTUNITIES @ . GS-PLAYER-IDLES @ . GS-PLAYER-SLICES @ . CR
- ." PLAYER-SOUND " GS-PN-SOUND-ERROR @ . GS-PN-UNDERRUNS @ . GS-PN-DROPPED @ . GS-PN-PEAK @ . GS-PN-REBASES @ . GS-PN-SKIPPED @ . GS-PN-STALL-MAX @ . CR
+ ." PLAYER-SOUND " GS-PN-SOUND-ERROR @ . GS-PN-UNDERRUNS @ . GS-PN-DROPPED @ . GS-PN-PEAK @ . GS-PN-REBASES @ . GS-PN-SKIPPED @ . GS-PN-STALL-MAX @ . GS-PN-QUEUE-LOW @ . GS-PN-QUEUE-HIGH @ . CR
  ." PLAYER-SECONDARY " GS-PLAYER-SECONDARY-ERROR @ . PR-DETACH-ERROR @ . CR
  ." PLAYER-SNAPSHOT " 16 0 DO GS-PLAYER-SNAPSHOT I CELLS + @ . LOOP CR
  GS-PLAYER-ERROR @ PR-CLEANUP-ERROR @ OR GS-PLAYER-SECONDARY-ERROR @ OR 0=
@@ -468,11 +468,12 @@ try {
   if($Floppy35Image){$publishArguments.Floppy35=$floppyOutputs.Image}
   $statePublished=Publish-PlayerState @publishArguments
  }
- $soundMatch=[regex]::Match($stdout,'(?m)^PLAYER-SOUND (-?\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)\s*$')
+ $soundMatch=[regex]::Match($stdout,'(?m)^PLAYER-SOUND (-?\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (-?\d+) (\d+)\s*$')
  if(-not$soundMatch.Success){throw 'Player sound result missing.'}
- $soundValues=@(1..7|ForEach-Object{[long]$soundMatch.Groups[$_].Value})
+ $soundValues=@(1..9|ForEach-Object{[long]$soundMatch.Groups[$_].Value})
  $sound=[ordered]@{enabled=[bool]($RunWindow-and$FastTicks-and-not$NoSound);error=$soundValues[0];underruns=$soundValues[1]
-  droppedFrames=$soundValues[2];peak=$soundValues[3];clockRestarts=$soundValues[4]}
+  droppedFrames=$soundValues[2];peak=$soundValues[3];clockRestarts=$soundValues[4]
+  queuedMinimum=$(if($soundValues[7]-ge0){$soundValues[7]}else{$null});queuedMaximum=$(if($soundValues[7]-ge0){$soundValues[8]}else{$null})}
  $display=[ordered]@{skippedFrames=$soundValues[5];longestStallMicroseconds=$soundValues[6]}
  $result=[ordered]@{success=$true;mode=$(if($RunWindow){'native-window'}else{'headless'})
   mouseMotionPolicy=$(if($RunWindow){$mouseMotionPolicy}else{'not-polled'})
