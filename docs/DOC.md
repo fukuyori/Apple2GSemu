@@ -14,7 +14,7 @@ core loaderは`src/doc.fs`を読み込むが、自動接続しない。MMU reset
 
 2026-12-25。各oscillatorについて、次の0 sample・桁あふれ・halt変化・IRQまでを「静かな区間」とし、その間のvisitは最後の値を直接計算する。それ以外のslotは従来の`GS-DOC-SCAN-SLOT`が処理する。eventは、IRQ lineが変わりうる時刻か、1画面(238944 tick)後の早い方だけに入れる。IRQを変えないRAM転送とregister読取りは、専用のeventを持たず、GLU accessまたはSYNCの時に反映する。
 
-oscillatorの内部値は`GS-DOC-TIME`より遅れていることがある。変数を直接読む診断は、先に`GS-DOC-SYNC`を呼ぶ。`GS-DOC-REG@`と`GS-DOC-REG!`は自分で追いつく。`GS-DOC-RAM`を直接書いた場合は`GS-DOC-FORGET-ALL`で予測を捨てる。隣接slotのregister読取り競合(-4640)は、発生したslotではなく、次のaccess・SYNC・eventの時に停止することがある。
+oscillatorの内部値は`GS-DOC-TIME`より遅れていることがある。変数を直接読む診断は、先に`GS-DOC-SYNC`を呼ぶ。`GS-DOC-REG@`と`GS-DOC-REG!`は自分で追いつく。`GS-DOC-RAM`を直接書いた場合は`GS-DOC-FORGET-ALL`で予測を捨てる。
 
 `GS-DOC-STEPWISE`をattach前にTRUEにすると、1 slotごとにeventを入れる従来処理になる。`test-doc-batch.ps1`は両方を同じ乱数操作で動かし、IRQの全edgeの時刻、読取り値、RAM、最終状態を照合する。
 
@@ -45,9 +45,19 @@ C03C〜Fのcontrol、pointer、data latch、RAMとDOC register access、auto inc
 
 engineはfrequency、table alignment/size/resolution、sample-before-add、zero/end、free-run・one-shot・sync/AM・swap、無音timer、IRQ提示とackを扱う。原本ERSの全記述と一致するという意味ではなく、E1 encoding・sample順序・IE/control write・同slot IRQ ackは固定MAME互換契約を選んだ。
 
-busyは常時0ではなく、request、capture、転送、解除のphaseを持つ。busy中の重複data accessは-4641、隣接slotのDOC register競合は-4640で停止する。固定参照のbusy中drop・queue・置換、同register再使用やAND競合の全挙動を再現したとは扱わない。
+busyは常時0ではなく、request、capture、転送、解除のphaseを持つ。転送が終わる前のdata accessは、停止せずに固定参照と同じ扱いにする(2026-12-26、tque3887。以前は-4641と-4640で停止していた)。
 
-可聴PCM出力、analog mixer・volume曲線・filter、最高有効oscillatorの出力重み、長時間register decayは後続P5の対象。現在のROM診断はheadlessで、音が出たという検証にはしない。P5の既存tque3120〜3124へ進捗と残範囲を記録する。
+| 転送の段階(枠の先頭をSとする) | 読出し | 書込み |
+|---|---|---|
+| Sまで(開始待ち) | 無視 | 待っている要求に置き換わる。読出しに置き換わった時、読出しlatchにはDOCが最後に読んだbyteが入る |
+| SからS+4 tick(転送中) | 無視 | 失われる |
+| S+4からS+10 tick(解除待ち) | 無視 | 最後の1件だけ次の枠で実行する |
+
+registerへの書込みの直後の枠では、pointerに関係なく同じregisterへ読み書きする。その読出しの値は、DOCが最後に読んだbyteとのANDになる。無視された読出しは、pointerも進めない。
+
+重なった回数は`GS-DOC-GLU-COUNTS`に数え、診断の`doc.overlaps`へ出力する。根拠はMAMEの記述で、DOCGRADEの測定によると説明されている。CPUの1 cycle内の位相は再現していないため、境界の1〜数tickは実機と違う可能性がある。
+
+analog filter、swap時の余分な標本、長時間のregister減衰は再現していない(tque3886)。ROM診断はheadlessで、音が出たという検証にはしない。音の出力は[PLAYER.md](PLAYER.md)を参照。
 
 ## 検証と診断
 

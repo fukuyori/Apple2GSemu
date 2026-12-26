@@ -159,6 +159,7 @@ GS-SHR-SCB-FETCHES @ . GS-SHR-PIXEL-GROUPS @ . GS-SHR-SCB @ . GS-SHR-LAST-BYTE @
 GS-MMU-NEWVIDEO @ . GS-MMU-LCWRITE @ . GS-MMU-80STORE @ . GS-SLOT-C800-OWNER @ . CR
 GS-DOC-SYNC ." ROM-DOC-STATE " GS-DOC-CONTROL @ . GS-DOC-ADDRESS @ . GS-DOC-READ-BUFFER @ .
 GS-DOC-STATE @ . GS-DOC-IRQ @ . GS-DOC-ENABLED @ . GS-DOC-SLOT-NUMBER @ . GS-DOC-TIME @ . CR
+." ROM-DOC-OVERLAPS " GS-DOC-GLU-COUNTS DUP @ . CELL+ DUP @ . CELL+ DUP @ . CELL+ DUP @ . CELL+ @ . CR
 ." ROM-RTC-SECONDS " GS-RTC-SECONDS@ . CR
 ." ROM-MCU-STATE " GS-MCU-PC @ . GS-MCU-INSTRUCTION-PC @ . GS-MCU-OP @ .
 GS-MCU-LAST-ADDRESS @ . GS-MCU-LAST-WRITING @ . GS-MCU-CYCLES @ . GS-MCU-TIME @ .
@@ -247,6 +248,12 @@ try {
  $docNames=@('control','address','readBuffer','accessState','irq','enabledOscillators','slotNumber','ticks')
  if($docValues.Count-ne $docNames.Count){throw 'Unexpected DOC state format.'}
  $docState=[ordered]@{};for($i=0;$i-lt$docNames.Count;$i++){$docState[$docNames[$i]]=$docValues[$i]}
+ $overlapMatch=[regex]::Match($stdout,'(?m)^ROM-DOC-OVERLAPS (\d+) (\d+) (\d+) (\d+) (\d+)\s*$')
+ if(-not $overlapMatch.Success){throw 'Missing DOC overlap counts.'}
+ $docOverlaps=[ordered]@{};$overlapIndex=0
+ foreach($name in 'readsIgnored','requestsReplaced','writesLost','writesQueued','adjacentRegister'){
+  $overlapIndex++;$docOverlaps[$name]=[long]$overlapMatch.Groups[$overlapIndex].Value
+ }
  $docCountMatch=[regex]::Match($stdout,'(?m)^ROM-DOC-COUNT (\d+)')
  if(-not $docCountMatch.Success){throw 'Missing DOC transfer count.'}
  $docTransfers=@([regex]::Matches($stdout,'(?m)^ROM-DOC ([^\r\n]+)') | ForEach-Object {
@@ -337,7 +344,7 @@ try {
    clockPolicy='16 GS ticks per CPU cycle; timer input oscillator/16';firmwareSha256=$mcuHash}
   adb=[ordered]@{backend='M50740 firmware via GLU';status=[long]$gluMatch.Groups[1].Value;irq=[long]$gluMatch.Groups[2].Value
    transferCount=[long]$adbCountMatch.Groups[1].Value;lastTransfers=$adbTransfers}
-  doc=[ordered]@{attached=$true;state=$docState;adcPolicy='unconnected input requires explicit ADC hook';pcmOutput='not attached';transferCount=[long]$docCountMatch.Groups[1].Value;lastTransfers=$docTransfers}
+  doc=[ordered]@{attached=$true;state=$docState;adcPolicy='unconnected input requires explicit ADC hook';pcmOutput='not attached';transferCount=[long]$docCountMatch.Groups[1].Value;lastTransfers=$docTransfers;overlaps=$docOverlaps}
   iwm=[ordered]@{attached=$true;drives=0;sense=1;flux='no transitions';transferCount=[long]$iwmCountMatch.Groups[1].Value;lastTransfers=$iwmTransfers;state=$iwmState}
   storage=[ordered]@{attached=[bool]$storageCopy;media=$storageCopy;state=$storageState;export=$storageExport
    commandCount=[long]([regex]::Match($stdout,'(?m)^ROM-STORAGE-COUNT (\d+)').Groups[1].Value)
