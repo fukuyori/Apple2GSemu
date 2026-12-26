@@ -35,40 +35,51 @@ VARIABLE GS-GCR525-OUT
  GS-GCR525-OUT @ destination - GS-GCR525-CELLS <> IF GS-GCR525-BAD-ARGUMENT THROW THEN ;
 : GS-GCR525-READ-BITS { source cells position width | value -- value }
  width 0 ?DO value 1 LSHIFT source position I + cells MOD + C@ OR TO value LOOP value ;
-: GS-GCR525-READ-HEADER { source cells position | hi lo -- valid? }
+\ The read latch waits for a 1, so empty cells before a nibble do not count. ProDOS leaves one
+\ after the data mark: its first data byte comes 36 cycles after the mark, not 32.
+: GS-GCR525-NIBBLE { source cells position -- value after }
+ 8 0 DO source position cells MOD + C@ IF LEAVE THEN 1 +TO position LOOP
+ source cells position 8 GS-GCR525-READ-BITS position 8 + ;
+: GS-GCR525-MARK? { source cells position last -- after found? } \ position follows D5
+ source cells position GS-GCR525-NIBBLE TO position $AA <> IF 0 FALSE EXIT THEN
+ source cells position GS-GCR525-NIBBLE TO position last = position SWAP ;
+: GS-GCR525-READ-HEADER { source cells position | hi -- after valid? }
  4 0 DO
-  source cells position I 16 * + 8 GS-GCR525-READ-BITS TO hi
-  source cells position I 16 * + 8 + 8 GS-GCR525-READ-BITS TO lo
-  hi lo GS-GCR-44-DECODE 0= IF DROP FALSE UNLOOP EXIT THEN GS-GCR525-HEADER I + C!
+  source cells position GS-GCR525-NIBBLE TO position TO hi
+  source cells position GS-GCR525-NIBBLE TO position
+  hi SWAP GS-GCR-44-DECODE 0= IF DROP 0 FALSE UNLOOP EXIT THEN GS-GCR525-HEADER I + C!
  LOOP
- source cells position 64 + 16 GS-GCR525-READ-BITS $DEAA =
- 0 4 0 DO GS-GCR525-HEADER I + C@ XOR LOOP 0= AND ;
+ source cells position GS-GCR525-NIBBLE TO position $DE <> IF 0 FALSE EXIT THEN
+ source cells position GS-GCR525-NIBBLE TO position $AA <> IF 0 FALSE EXIT THEN
+ position 0 4 0 DO GS-GCR525-HEADER I + C@ XOR LOOP 0= ;
 \ The data field belongs to this address field only if no other address field comes first.
 : GS-GCR525-FIND-DATA { source cells position | shift -- after found? }
  cells 0 DO
-  shift 1 LSHIFT source position I + cells MOD + C@ OR $FFFFFF AND TO shift
-  shift $D5AA96 = IF 0 FALSE UNLOOP EXIT THEN
-  shift $D5AAAD = IF position I + 1+ TRUE UNLOOP EXIT THEN
+  shift 1 LSHIFT source position I + cells MOD + C@ OR 255 AND TO shift
+  shift $D5 = IF
+   source cells position I + 1+ $96 GS-GCR525-MARK? NIP IF 0 FALSE UNLOOP EXIT THEN
+   source cells position I + 1+ $AD GS-GCR525-MARK? IF TRUE UNLOOP EXIT THEN DROP THEN
  LOOP 0 FALSE ;
-: GS-GCR525-READ-SECTOR { source cells position track destination | body -- sector valid? }
- source cells position GS-GCR525-READ-HEADER 0= IF 0 FALSE EXIT THEN
+: GS-GCR525-READ-SECTOR { source cells start track destination | position -- sector valid? }
+ source cells start GS-GCR525-READ-HEADER 0= IF DROP 0 FALSE EXIT THEN TO position
  GS-GCR525-HEADER 1+ C@ track <> GS-GCR525-HEADER 2 + C@ 15 > OR IF 0 FALSE EXIT THEN
- source cells position 80 + GS-GCR525-FIND-DATA 0= IF DROP 0 FALSE EXIT THEN TO body
- body 2760 + position 24 - - cells > IF 0 FALSE EXIT THEN
- source cells body 2744 + 16 GS-GCR525-READ-BITS $DEAA <> IF 0 FALSE EXIT THEN
- 343 0 DO source cells body I 8 * + 8 GS-GCR525-READ-BITS GS-GCR525-CODE I + C! LOOP
+ source cells position GS-GCR525-FIND-DATA 0= IF DROP 0 FALSE EXIT THEN TO position
+ 343 0 DO source cells position GS-GCR525-NIBBLE TO position GS-GCR525-CODE I + C! LOOP
+ source cells position GS-GCR525-NIBBLE TO position $DE <> IF 0 FALSE EXIT THEN
+ source cells position GS-GCR525-NIBBLE TO position $AA <> IF 0 FALSE EXIT THEN
+ position start 24 - - cells > IF 0 FALSE EXIT THEN
  GS-GCR525-HEADER 2 + C@ GS-GCR525-CODE destination GS-GCR-DECODE-62 ;
 CREATE GS-GCR525-SECTOR 256 ALLOT
 : GS-GCR525-SAME? { left right -- flag }
  256 0 DO left I + C@ right I + C@ <> IF FALSE UNLOOP EXIT THEN LOOP TRUE ;
 \ Damaged fields are skipped. Every sector must be found; two copies must agree.
-: GS-GCR525-DECODE-TRACK { source cells track destination | shift found sector place -- valid? }
+: GS-GCR525-DECODE-TRACK { source cells track destination | shift found sector place after -- valid? }
  cells 24 < IF FALSE EXIT THEN
- 23 0 DO shift 1 LSHIFT source cells 23 - I + + C@ OR TO shift LOOP
+ 7 0 DO shift 1 LSHIFT source cells 7 - I + + C@ OR TO shift LOOP
  cells 0 DO
-  shift 1 LSHIFT source I + C@ OR $FFFFFF AND TO shift
-  shift $D5AA96 = IF
-   source cells I 1+ track GS-GCR525-SECTOR GS-GCR525-READ-SECTOR IF
+  shift 1 LSHIFT source I + C@ OR 255 AND TO shift
+  shift $D5 = IF source cells I 1+ $96 GS-GCR525-MARK? ELSE 0 FALSE THEN SWAP TO after IF
+   source cells after track GS-GCR525-SECTOR GS-GCR525-READ-SECTOR IF
     TO sector sector GS-GCR525-LOGICAL 256 * GS-GCR525-STAGE + TO place
     found sector RSHIFT 1 AND IF
      GS-GCR525-SECTOR place GS-GCR525-SAME? 0= IF FALSE UNLOOP EXIT THEN
