@@ -41,7 +41,9 @@ Apple IIgs Hardware Reference第2版p81、Figure4-13/Table4-11を画像で読み
 
 16色のRGB値は、Apple IIgs TN63 Table 1の固定色を使う(2026-12-26)。文字、文字の背景、LoRes、HGR、DHGR、外枠が同じ`GS-VIDEO-PALETTE`を共用し、同じ色番号は同じ色になる。値の一覧は[BORDER_REFERENCE.md](BORDER_REFERENCE.md)。以前はIIe由来のNTSC近似色を使い、外枠と違う色になっていた。
 
-`src/font.fs` は指定参照のa2rs由来ASCII128字fontを使う。Mega IIの文字ROMと一致する証拠はない。ALTCHARの60..7Fは互換小文字だが、40..5FのMouseText図形は未実装でinverse uppercaseへfallbackする。実機MouseTextや各地域ROM glyph、SHRを本rendererの実装済み範囲へ含めない。ROMから抜いたfontは同梱していない。
+`GS-VIDEO-CHARSET! ( address -- )`に文字ROMの先頭2,048 byteを渡すと、以後はその字形を使う。プレイヤーは`roms/344s0047.bin`(Mega II、`-CharacterRom`で変更可)があれば読み込み、なければ次の代用fontを使う。ROMでは数字と大文字の最下行が空き、40..5FのMouseTextも実物の字形になる。点滅と反転の規則は固定MAMEの`get_text_character`(BSD-3-Clause)で確認した。点滅の位相は代用fontと同じ。使うのは先頭のUS文字だけで、LANGSELによる切替はしない。ROMは登録しない。
+
+`src/font.fs` は指定参照のa2rs由来ASCII128字fontを使う。字形はMega IIの文字ROMと異なり、大文字も8行すべてを使うため上下の行と接する。ALTCHARの60..7Fは互換小文字だが、40..5FのMouseText図形は未実装でinverse uppercaseへfallbackする。実機MouseTextや各地域ROM glyph、SHRを本rendererの実装済み範囲へ含めない。ROMから抜いたfontは同梱していない。
 
 著作権・許諾は [apple2e-MIT.txt](../licenses/apple2e-MIT.txt) と [a2rs-MIT.txt](../licenses/a2rs-MIT.txt) に保持した。両ファイルは指定参照のLICENSE/noticeを変更せず複写している。
 

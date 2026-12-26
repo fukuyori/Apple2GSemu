@@ -36,6 +36,8 @@ All three saved payloads are published in one generation after a normal exit.
 .PARAMETER Floppy525Image
 Optional 140KB DOS-order .dsk/.do in slot 6 drive 1; requires Pram. Without StorageImage
 the guest starts from it. The original is never written; changes are saved with the generation.
+.PARAMETER CharacterRom
+Mega II character ROM (344s0047.bin) for the text glyphs. Without the default file the built-in font is used.
 .PARAMETER RtcSeconds
 Optional fixed local-1904 epoch seconds for repeatable diagnostics.
 Omit to use the PC local calendar once at startup, then advance in guest time.
@@ -65,7 +67,7 @@ With FastTicks, run the same slices on the reference core, to compare the result
 #>
 [CmdletBinding()]
 param([switch]$RunWindow,[switch]$Headless,[switch]$PrepareOnly,[string]$Sigma='',
- [string]$Rom='roms/ROM',[string]$McuRom='roms/341s0345.bin',
+ [string]$Rom='roms/ROM',[string]$McuRom='roms/341s0345.bin',[string]$CharacterRom='roms/344s0047.bin',
  [string]$StorageImage='',[string]$Pram='',[string]$Floppy35Image='',[string]$Floppy525Image='',
  [string]$StateDirectory='',[switch]$NoPersistence,[switch]$ExactMouseMotion,[switch]$RelativeMouse,
  [ValidateRange(0,143181815)][int]$FastTicks=0,[switch]$ReferenceCore,[switch]$NoSound,[switch]$StraightSound,
@@ -81,11 +83,17 @@ if($Floppy35Image-and-not$StorageImage){throw 'Floppy35Image requires StorageIma
 if($RunWindow-and-not$PSBoundParameters.ContainsKey('FastTicks')){$FastTicks=238944}
 if($ReferenceCore-and-not$FastTicks){throw 'ReferenceCore requires FastTicks.'}
 $root=Split-Path -Parent $PSScriptRoot
-foreach($assetName in @('Rom','McuRom','StorageImage','Pram','Floppy35Image','Floppy525Image')){
+foreach($assetName in @('Rom','McuRom','CharacterRom','StorageImage','Pram','Floppy35Image','Floppy525Image')){
  $assetValue=Get-Variable -Name $assetName -ValueOnly
  if($assetValue-and-not[IO.Path]::IsPathRooted($assetValue)){
   Set-Variable -Name $assetName -Value (Join-Path $root $assetValue)
  }
+}
+if(-not$PSBoundParameters.ContainsKey('CharacterRom')-and-not(Test-Path -LiteralPath $CharacterRom)){$CharacterRom=''}
+if($CharacterRom){
+ $CharacterRom=(Resolve-Path -LiteralPath $CharacterRom).Path
+ if($CharacterRom-match'["\r\n]'){throw 'Character ROM path cannot contain quotes or newlines.'}
+ if((Get-FileHash -LiteralPath $CharacterRom).Hash-ne'3B5FD244527DA93EF66E17F61DBE9465CE5174651B82D8E7B2AB19F75815E390'){throw 'CharacterRom requires the fingerprinted Mega II image 344S0047.'}
 }
 if(-not$Sigma){$Sigma='sigma'}
 $exe=(Get-Command $Sigma -ErrorAction Stop).Source
@@ -97,7 +105,7 @@ $files=@($source.FullName)+@($PSCommandPath,(Join-Path $PSScriptRoot 'trace-rom.
  (Join-Path $PSScriptRoot 'player-state.ps1'),(Join-Path $PSScriptRoot 'player-floppy35.ps1'),(Join-Path $PSScriptRoot 'player-floppy525.ps1'),
  (Join-Path $PSScriptRoot 'rtc-time.ps1'),(Join-Path $PSScriptRoot 'storage-media.ps1'),
  (Join-Path $root 'tests/rom/diagnostic.fs'),$exe)
-foreach($asset in @($Rom,$McuRom,$StorageImage,$Pram,$Floppy35Image,$Floppy525Image)){
+foreach($asset in @($Rom,$McuRom,$CharacterRom,$StorageImage,$Pram,$Floppy35Image,$Floppy525Image)){
  if($asset){$files+=if([IO.Path]::IsPathRooted($asset)){$asset}else{Join-Path $root $asset}}
 }
 function Get-PlayerHashes {
@@ -161,6 +169,13 @@ if($floppyIncludes.Count){
  [IO.File]::WriteAllText((Join-Path $work 'floppy35-run.fs'),(($floppyIncludes+$floppyDefinitions)-join[Environment]::NewLine))
  $floppyIncludes=@('INCLUDE '+$relative+'/floppy35-run.fs')
 }
+$charsetWord=if($CharacterRom){@"
+CREATE PR-CHARSET-BYTES 2048 ALLOT
+: PR-CHARSET { | file -- }
+ S" $($CharacterRom.Replace('\','/'))" R/O BIN OPEN-FILE THROW TO file
+ PR-CHARSET-BYTES 2048 file READ-FILE THROW 2048 <> IF -4511 THROW THEN file CLOSE-FILE THROW
+ PR-CHARSET-BYTES GS-VIDEO-CHARSET! ;
+"@}else{': PR-CHARSET ;'}
 $fixture=@'
 VARIABLE PR-CLEANUP-ERROR VARIABLE PR-OUTER-ERROR VARIABLE PR-DETACH-ERROR
 \ Passive timing/queue observations; never pump input or advance guest time.
@@ -229,7 +244,9 @@ VARIABLE PR-OBS-POINTER-MAX VARIABLE PR-OBS-MOUSE-MAX VARIABLE PR-OBS-KEY-MAX
  ['] GS-PLAYER-NATIVE-END CATCH TO error
  ['] GS-PLAYER-DETACH CATCH DUP PR-DETACH-ERROR !
  error IF DROP ELSE TO error THEN error THROW ;
+@@CHARSET@@
 : PR-RUN
+ PR-CHARSET
  @@F35MOUNT@@
  @@F525MOUNT@@
  GS-PLAYER-RESET GS-PLAYER-ATTACH
@@ -266,6 +283,7 @@ $fixture=$fixture.Replace('@@WORK@@',$relative).Replace('@@SLICE@@',[string]$Sli
  Replace('@@WAIT@@',[string]$WaitMilliseconds).Replace('@@SLICES@@',[string]$MaxSlices).
  Replace('@@WINDOW@@',$windowLiteral).Replace('@@TRACK@@',$(if($RelativeMouse){'FALSE'}else{'TRUE'})).Replace('@@MAC@@',$(if($IsMacOS){'TRUE'}else{'FALSE'})).Replace('@@SOUND@@',$(if($NoSound){'FALSE'}else{'TRUE'})).Replace('@@LEVELS@@',$(if($StraightSound){'FALSE'}else{'TRUE'})).
  Replace('@@MOUSEPOLICY@@',$(if($ExactMouseMotion){'FALSE GS-INPUT-MOUSE-COALESCE !'}else{''})).
+ Replace('@@CHARSET@@',$charsetWord).
  Replace('@@F525MOUNT@@',$(if($Floppy525Image){'PR-F525-MOUNT'}else{''})).
  Replace('@@F525SAVE@@',$(if($Floppy525Image){"['] PR-F525-SAVE CATCH PR-F525-SAVE-ERROR !"}else{''})).
  Replace('@@F35MOUNT@@',$(if($Floppy35Image){'PR-F35-MOUNT'}else{''})).
@@ -527,6 +545,7 @@ try {
   opportunities=$values[4];idles=$values[5];slices=$values[6];maxSlices=$MaxSlices;sliceSize=$SliceSize
   fastTicks=$FastTicks;sound=$sound;display=$display
   fingerprintsMatch=$true;snapshotFingerprintsMatch=$true;report=$summary.report;work=$work;floppy35=$floppyResult;floppy525=$floppy525Result
+ characterRom=$(if($CharacterRom){$CharacterRom}else{$null})
   persistence=[ordered]@{enabled=$persistenceEnabled;directory=$(if($stateSession){$stateSession.Directory}else{$null})
    loadedGeneration=$(if($stateLoaded){$stateLoaded.Generation}else{$null})
    savedGeneration=$(if($statePublished){$statePublished.Generation}else{$null})

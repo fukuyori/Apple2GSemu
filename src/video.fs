@@ -18,7 +18,19 @@ VARIABLE GS-VIDEO-CACHE-RESET-XT
 : GS-VIDEO-TEXT-ADDRESS ( y column -- address ) SWAP 8 / GS-VIDEO-TEXT-OFFSET + GS-VIDEO-DISPLAY-PAGE2? IF $800 ELSE $400 THEN + ;
 : GS-VIDEO-HGR-ADDRESS ( y column -- address ) SWAP GS-VIDEO-HGR-OFFSET + GS-VIDEO-DISPLAY-PAGE2? IF $4000 ELSE $2000 THEN + ;
 : GS-VIDEO-TEXT-LINE? ( y -- flag ) 160 >= GS-MMU-MIXED @ AND GS-MMU-TEXT @ OR ;
+\ 256 glyphs of a Mega II character ROM, bit 6 on the left. Until one is loaded the font of font.fs is used.
+CREATE GS-VIDEO-CHARSET 2048 ALLOT GS-VIDEO-CHARSET 2048 ERASE
+VARIABLE GS-VIDEO-CHARSET-LOADED FALSE GS-VIDEO-CHARSET-LOADED !
+\ The ROM holds inverse capitals in $00-$3F and MouseText in $40-$5F. Codes and their
+\ meaning: get_text_character in the fixed MAME apple2video.cpp (BSD-3-Clause), reimplemented.
+: GS-VIDEO-CHARSET-ROW { code y | mask -- bits }
+ code 255 AND TO code
+ code $40 $80 WITHIN IF
+  GS-MMU-ALTCHAR @ IF code $60 >= IF code $80 OR TO code 127 TO mask THEN
+  ELSE code 63 AND TO code GS-VIDEO-FLASH @ 0= IF 127 TO mask THEN THEN THEN
+ GS-VIDEO-CHARSET code 8 * + y 7 AND + C@ mask XOR ;
 : GS-VIDEO-CHAR-ROW { code y | ascii inverse -- bits }
+ GS-VIDEO-CHARSET-LOADED @ IF code y GS-VIDEO-CHARSET-ROW EXIT THEN
  code 127 AND TO ascii
  ascii 32 < IF ascii 64 + TO ascii THEN
  code $C0 AND 0= TO inverse

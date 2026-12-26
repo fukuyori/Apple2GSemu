@@ -33,6 +33,10 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 
 3799で操作遅延が報告されたため、OSファイル試験controllerは`WaitMilliseconds=0`で再準備した。通常playerの既定は1のまま。[待機の実測と比較](PLAYER_LATENCY.md)参照。runnerは100000 opportunitiesごととcleanup前に、入力・描画・待機の累計時間とFIFO件数を`PLAYER-OBSERVE`へ記録する。timeoutでも専用process終了後にstdout/stderrを保持する。観測はゲスト時刻や入力を追加しない。
 
+### 文字の形
+
+`roms/344s0047.bin`があれば、その字形で文字を表示する。別の場所にある時は`-CharacterRom`で指定する。既定の場所にない時は、代用のフォントで動く。[描画の説明](VIDEO_RENDERER.md)を参照。
+
 ### 5.25インチ媒体の明示接続
 
 `-Floppy525Image`で140KBのDOS順イメージ(`.dsk`、`.do`)をスロット6のドライブ1へ接続する。`-Pram`が必須で、`-StorageImage`は省略できる。[5.25インチディスク](FLOPPY525.md#プレイヤー)を参照。
