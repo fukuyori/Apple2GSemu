@@ -55,8 +55,8 @@ The default is one video frame, 238944, with RunWindow, and 0 without a window.
 A window with FastTicks also plays sound and keeps the guest at real speed.
 .PARAMETER NoSound
 With RunWindow and FastTicks, play no sound; the host clock sets the speed.
-.PARAMETER MeasuredSound
-音量registerをMAMEが示すApple IIgsの測定値の曲線で扱い、最高有効の声を3倍にする。省略時は直線で1倍。
+.PARAMETER StraightSound
+音量registerを直線で扱い、どの声も1倍にする。省略時はMAMEが示すApple IIgsの測定値の曲線で、最高有効の声は3倍。
 .PARAMETER ReferenceCore
 With FastTicks, run the same slices on the reference core, to compare the results.
 #>
@@ -65,7 +65,7 @@ param([switch]$RunWindow,[switch]$Headless,[switch]$PrepareOnly,[string]$Sigma='
  [string]$Rom='roms/ROM',[string]$McuRom='roms/341s0345.bin',
  [string]$StorageImage='',[string]$Pram='',[string]$Floppy35Image='',
  [string]$StateDirectory='',[switch]$NoPersistence,[switch]$ExactMouseMotion,[switch]$RelativeMouse,
- [ValidateRange(0,143181815)][int]$FastTicks=0,[switch]$ReferenceCore,[switch]$NoSound,[switch]$MeasuredSound,
+ [ValidateRange(0,143181815)][int]$FastTicks=0,[switch]$ReferenceCore,[switch]$NoSound,[switch]$StraightSound,
  [Nullable[uint32]]$RtcSeconds=$null,
  [ValidateRange(1,1000000)][int]$MaxSlices=1000000,
  [ValidateRange(1,10000)][int]$SliceSize=1000,
@@ -250,7 +250,7 @@ VARIABLE PR-OBS-POINTER-MAX VARIABLE PR-OBS-MOUSE-MAX VARIABLE PR-OBS-KEY-MAX
 $fixture=$fixture.Replace('@@WORK@@',$relative).Replace('@@SLICE@@',[string]$SliceSize).
  Replace('@@FAST@@',[string]$FastTicks).Replace('@@FASTCORE@@',$(if($ReferenceCore){'FALSE'}else{'TRUE'})).
  Replace('@@WAIT@@',[string]$WaitMilliseconds).Replace('@@SLICES@@',[string]$MaxSlices).
- Replace('@@WINDOW@@',$windowLiteral).Replace('@@TRACK@@',$(if($RelativeMouse){'FALSE'}else{'TRUE'})).Replace('@@MAC@@',$(if($IsMacOS){'TRUE'}else{'FALSE'})).Replace('@@SOUND@@',$(if($NoSound){'FALSE'}else{'TRUE'})).Replace('@@LEVELS@@',$(if($MeasuredSound){'TRUE'}else{'FALSE'})).
+ Replace('@@WINDOW@@',$windowLiteral).Replace('@@TRACK@@',$(if($RelativeMouse){'FALSE'}else{'TRUE'})).Replace('@@MAC@@',$(if($IsMacOS){'TRUE'}else{'FALSE'})).Replace('@@SOUND@@',$(if($NoSound){'FALSE'}else{'TRUE'})).Replace('@@LEVELS@@',$(if($StraightSound){'FALSE'}else{'TRUE'})).
  Replace('@@MOUSEPOLICY@@',$(if($ExactMouseMotion){'FALSE GS-INPUT-MOUSE-COALESCE !'}else{''})).
  Replace('@@F35MOUNT@@',$(if($Floppy35Image){'PR-F35-MOUNT'}else{''})).
  Replace('@@F35SAVE@@',$(if($Floppy35Image){"['] PR-F35-SAVE CATCH PR-F35-SAVE-ERROR !"}else{''})).
@@ -473,7 +473,7 @@ try {
  $soundMatch=[regex]::Match($stdout,'(?m)^PLAYER-SOUND (-?\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (-?\d+) (\d+)\s*$')
  if(-not$soundMatch.Success){throw 'Player sound result missing.'}
  $soundValues=@(1..9|ForEach-Object{[long]$soundMatch.Groups[$_].Value})
- $sound=[ordered]@{enabled=[bool]($RunWindow-and$FastTicks-and-not$NoSound);levels=$(if($MeasuredSound){'measured'}else{'straight'});error=$soundValues[0];underruns=$soundValues[1]
+ $sound=[ordered]@{enabled=[bool]($RunWindow-and$FastTicks-and-not$NoSound);levels=$(if($StraightSound){'straight'}else{'measured'});error=$soundValues[0];underruns=$soundValues[1]
   droppedFrames=$soundValues[2];peak=$soundValues[3];clockRestarts=$soundValues[4]
   queuedMinimum=$(if($soundValues[7]-ge0){$soundValues[7]}else{$null});queuedMaximum=$(if($soundValues[7]-ge0){$soundValues[8]}else{$null})}
  $display=[ordered]@{skippedFrames=$soundValues[5];longestStallMicroseconds=$soundValues[6]}
