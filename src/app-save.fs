@@ -53,7 +53,10 @@ VARIABLE GS-APP-SLOT VARIABLE GS-APP-LOCK \ slot 1 or 2 of the save in use, 0 fo
  GS-APP-PATH-LENGTH @ GS-APP-FOLDER-LENGTH ! GS-APP-PATH GS-APP-NEW-FOLDER ;
 : GS-APP-LOCK-PATH ( -- address length ) GS-APP-FOLDER 2DROP S" /lock" GS-APP-PATH+ GS-APP-PATH ;
 CREATE GS-APP-LOCK-IDS 4 CELLS ALLOT \ two cells that name this run, then the two in the file
-: GS-APP-LOCK-OWN ( -- address length ) \ a file of this run only: the time and a place in its memory
+\ Two runs can start in the same microsecond, and Sigma tells nothing that differs between them. The moments
+\ of many clock readings do: they shift with everything the processor does in between. About 0.3 ms.
+: GS-APP-RUN-NUMBER ( -- n ) 0 4000 0 DO NTIME DROP XOR 6364136223846793005 * DUP 29 RSHIFT XOR LOOP ;
+: GS-APP-LOCK-OWN ( -- address length ) \ a file of this run only: the time and its number
  GS-APP-LOCK-PATH 2DROP S" -" GS-APP-PATH+ BASE @ >R HEX GS-APP-LOCK-IDS 2@ <# #S #> R> BASE ! GS-APP-PATH+ GS-APP-PATH ;
 : GS-APP-LOCK-STOP ( address length -- ) GS-APP-LOCK-OWN DELETE-FILE DROP GS-APP-STOP ;
 : GS-APP-IN-USE S" このディスクの組合せは、別のapple2gsで使用中です" GS-APP-LOCK-STOP ;
@@ -61,7 +64,7 @@ CREATE GS-APP-LOCK-IDS 4 CELLS ALLOT \ two cells that name this run, then the tw
 \ be replaced was left behind. Each run renames a file of its own to it; of several at the same moment
 \ the last one finds its own numbers there. No step depends on how long another takes.
 : GS-APP-TAKE-LOCK { | file length -- }
- UTIME DROP 0 GS-APP-MEMORY @ GS-APP-LOCK-IDS 2! GS-APP-LOCK-IDS 2 CELLS + 2 CELLS ERASE
+ UTIME DROP GS-APP-RUN-NUMBER GS-APP-LOCK-IDS 2! GS-APP-LOCK-IDS 2 CELLS + 2 CELLS ERASE
  GS-APP-LOCK-OWN W/O BIN CREATE-FILE IF DROP S" 保存先に書き込めません" GS-APP-LOCK-STOP THEN TO file
  GS-APP-LOCK-IDS 2 CELLS file WRITE-FILE file CLOSE-FILE OR IF S" 保存先に書き込めません" GS-APP-LOCK-STOP THEN
  GS-APP-LOCK-OWN TO length GS-APP-PATH-2 length MOVE

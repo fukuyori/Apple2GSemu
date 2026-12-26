@@ -30,8 +30,10 @@ CREATE T-BUFFER 4096 ALLOT
  GS-APP-FLOPPY35 GS-APP-GIVEN? IF T-BUFFER 1500 GS-PF35-MEDIA @ GS-F35-WRITE-SECTOR THEN
  GS-APP-FLOPPY525 GS-APP-GIVEN? IF T-BUFFER 20 GS-PF525-MEDIA @ GS-F525-TRACK-STORE THEN ;
 \ T_AT: a time in microseconds. From then on, for 3 s, take the lock as often as possible, each time for 2 ms.
+\ T_STEP: try only at every multiple of this time, so that all programs try in the same microsecond.
 : T-RACE { at -- } GS-APP-LOAD GS-APP-GIVE-LOCK BEGIN UTIME DROP at < WHILE REPEAT
  BEGIN UTIME DROP at 3000000 + < WHILE
+  S" T_STEP" T-WORD ?DUP IF UTIME DROP OVER / 1+ * BEGIN UTIME DROP OVER < WHILE REPEAT DROP THEN
   ['] GS-APP-TAKE-LOCK CATCH 0= IF ." TOOK " UTIME DROP . 2 MS UTIME DROP . CR GS-APP-GIVE-LOCK THEN REPEAT ;
 : T-RUN ( -- failed? )
  S" T_AT" T-WORD ?DUP IF T-RACE FALSE EXIT THEN
@@ -116,13 +118,16 @@ try{
 Assert-That (Test-Path "$set/lock") 'the killed run left its lock'
 Assert-Run (Invoke-Keeper $state $media) 0 'FOUND 33 33 33 33 ' 'the next run after a killed one'
 # Four programs take the lock again and again: no two may have it at the same time.
-$at=[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()*1000+1500000
-$many=@(1..4|ForEach-Object {Start-Program $program ($base+$media+@('--state-dir',(Join-Path $work "race"))) @{T_AT="$at"}})
-$took=@($many|ForEach-Object {[regex]::Matches((Wait-Program $_).Text,'TOOK (\d+) (\d+)')|ForEach-Object {
- [pscustomobject]@{From=[long]$_.Groups[1].Value;To=[long]$_.Groups[2].Value}}}|Sort-Object From)
-# One that comes late may take the lock after another gave it back; only times that overlap are wrong.
-$twice=0;$last=0L;foreach($item in $took){if($item.From-lt$last){$twice++};$last=[Math]::Max($last,$item.To)}
-Assert-That ($took.Count-ge50-and$twice-eq0) "the lock has one owner: $($took.Count) taken, $twice while another had it"
+# Then the same with every attempt of the four in the same microsecond.
+foreach($step in 0,10000){
+ $at=[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()*1000+1500000
+ $many=@(1..4|ForEach-Object {Start-Program $program ($base+$media+@('--state-dir',(Join-Path $work "race"))) @{T_AT="$at";T_STEP="$step"}})
+ $took=@($many|ForEach-Object {[regex]::Matches((Wait-Program $_).Text,'TOOK (\d+) (\d+)')|ForEach-Object {
+  [pscustomobject]@{From=[long]$_.Groups[1].Value;To=[long]$_.Groups[2].Value}}}|Sort-Object From)
+ # One that comes late may take the lock after another gave it back; only times that overlap are wrong.
+ $twice=0;$last=0L;foreach($item in $took){if($item.From-lt$last){$twice++};$last=[Math]::Max($last,$item.To)}
+ Assert-That ($took.Count-ge50-and$twice-eq0) "the lock has one owner (step $step): $($took.Count) taken, $twice while another had it"
+}
 
 # A save that did not finish has no record: the one before it is used, and its slot is written again.
 $state2=Join-Path $work 'state2'
