@@ -10,6 +10,7 @@ param([string]$Sigma='',[string]$Rom='roms/ROM',[string]$McuRom='roms/341s0345.b
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'player-state.ps1')
+. (Join-Path $PSScriptRoot 'player-floppy35.ps1')
 if(-not$Sigma){$Sigma='sigma'}
 $Sigma=(Get-Command $Sigma -ErrorAction Stop).Source
 $relative='build/player-floppy525-'+[guid]::NewGuid().ToString('N')
@@ -56,6 +57,16 @@ if(-not$output.Contains('PLAYER-FLOPPY525-PASS')-or-not$count.Success){throw "Ow
 $script:checks+=[int]$count.Groups[1].Value
 Assert-P5 ((Get-P5Hash (Join-Path $work 'save.dsk'))-eq(Get-P5Hash $disk)) 'An unchanged disk was not saved as it was.'
 Assert-P5 ((Get-Item (Join-Path $work 'damaged.dsk')).Length-eq0-and(Get-Item (Join-Path $work 'raw.gsft')).Length-gt24) 'A damaged track was saved, or its flux was lost.'
+# The names of the raw track files, as the player gives them to the emulator.
+$names=@(Get-PlayerRawPathDefinitions 'N35' "$relative/floppy35-raw" 3 160)+@(Get-PlayerRawPathDefinitions 'N525' "$relative/floppy525-raw" 2 35)
+$names+=': NAMES 160 0 DO I N35 TYPE CR LOOP 35 0 DO I N525 TYPE CR LOOP 160 [''] N35 CATCH . -1 [''] N525 CATCH . 35 [''] N525 CATCH . CR ;','NAMES BYE'
+[IO.File]::WriteAllText((Join-Path $work 'names.fs'),($names-join"`n"))
+Push-Location $root
+try{$output=(& $Sigma "$relative/names.fs" 2>&1|Out-String)}finally{Pop-Location}
+$expected=@(0..159|ForEach-Object{"$relative/floppy35-raw/track-{0:D3}.gsft"-f$_})+@(0..34|ForEach-Object{"$relative/floppy525-raw/track-{0:D2}.gsft"-f$_})
+$listed=@($output-split'\r?\n'|Where-Object{$_-match'gsft\s*$'}|ForEach-Object{$_.Trim()})
+Assert-P5 (($listed-join'|')-ceq($expected-join'|')) 'The raw track names are wrong.'
+Assert-P5 ([regex]::Matches($output,'-4970').Count-eq3) 'A track outside the disk was given a name.'
 $player=Join-Path $PSScriptRoot 'run-player.ps1';$store=Join-Path $work 'store'
 $common=@{Headless=$true;Sigma=$Sigma;Rom=$Rom;McuRom=$McuRom;Pram=$pram;StateDirectory=$store
  MaxSlices=1;SliceSize=1;WaitMilliseconds=0;TimeoutSeconds=30;RtcSeconds=[uint32]3880865506}

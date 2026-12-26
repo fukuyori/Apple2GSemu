@@ -1,6 +1,6 @@
 #requires -Version 7.0
 # Optional 5.25-inch image for the player. Dot-sourcing defines functions only.
-# Requires the private player-state.ps1 helper to have been loaded by the caller.
+# Requires the private player-state.ps1 and player-floppy35.ps1 helpers to have been loaded by the caller.
 
 function Assert-PlayerFloppy525Image([string]$Path) {
     $fingerprint=Get-PlayerStateFingerprint $Path
@@ -39,15 +39,9 @@ function New-PlayerFloppy525Outputs([string]$Work) {
 
 # The Forth words that own the image during one run. $Relative is the work folder.
 function Get-PlayerFloppy525Definitions([string]$Relative) {
-    $lines=@('VARIABLE PR-F525-SAVE-ERROR VARIABLE PR-F525-RAW-ERROR VARIABLE PR-F525-END-ERROR VARIABLE PR-F525-STARTED',
-     'CREATE PR-F525-RAW-XTS 35 CELLS ALLOT')
-    for($i=0;$i-lt35;$i++){
-        $n=$i.ToString('00')
-        $lines+=": PR-F525-RAW-$n S`" $Relative/floppy525-raw/track-$n.gsft`" ;"
-        $lines+="' PR-F525-RAW-$n PR-F525-RAW-XTS $i CELLS + !"
-    }
+    $lines=@('VARIABLE PR-F525-SAVE-ERROR VARIABLE PR-F525-RAW-ERROR VARIABLE PR-F525-END-ERROR VARIABLE PR-F525-STARTED')
+    $lines+=Get-PlayerRawPathDefinitions 'PR-F525-RAW-PATH' "$Relative/floppy525-raw" 2 35
     $lines+=@'
-: PR-F525-RAW-PATH ( track -- address length ) CELLS PR-F525-RAW-XTS + @ EXECUTE ;
 : PR-F525-MOUNT ['] PR-F525-RAW-PATH GS-PF525-RAW-PATH-XT ! S" @@WORK@@/floppy525-input.dsk" GS-PF525-MOUNT TRUE PR-F525-STARTED ! ;
 : PR-F525-SAVE S" @@WORK@@/floppy525-output.dsk" GS-PF525-SAVE ;
 : PR-F525-FINISH

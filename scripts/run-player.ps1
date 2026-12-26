@@ -138,15 +138,9 @@ if($Floppy35Image){
  $floppyIncludes+=@('gcr35.fs','floppy35-drive.fs','floppy35-media.fs','floppy35.fs','player-floppy35.fs')|
   ForEach-Object {[IO.File]::ReadAllText((Join-Path $work "src/$_"))}
  $floppyDefinitions=@('VARIABLE PR-F35-SAVE-ERROR VARIABLE PR-F35-QUIESCE-ERROR',
-  'VARIABLE PR-F35-RAW-ERROR VARIABLE PR-F35-END-ERROR VARIABLE PR-F35-STARTED',
-  'CREATE PR-F35-RAW-XTS 160 CELLS ALLOT')
- for($i=0;$i-lt160;$i++){
-  $pathWord='PR-F35-RAW-'+$i.ToString('000')
-  $floppyDefinitions+=(': '+$pathWord+' S" '+$relative+'/floppy35-raw/track-'+$i.ToString('000')+'.gsft" ;')
-  $floppyDefinitions+=("' "+$pathWord+' PR-F35-RAW-XTS '+$i+' CELLS + !')
- }
+  'VARIABLE PR-F35-RAW-ERROR VARIABLE PR-F35-END-ERROR VARIABLE PR-F35-STARTED')
+ $floppyDefinitions+=Get-PlayerRawPathDefinitions 'PR-F35-RAW-PATH' "$relative/floppy35-raw" 3 160
  $floppyBody=@'
-: PR-F35-RAW-PATH DUP 0< OVER 160 >= OR IF DROP -4970 THROW THEN CELLS PR-F35-RAW-XTS + @ EXECUTE ;
 : PR-F35-MOUNT ['] PR-F35-RAW-PATH GS-PF35-RAW-PATH-XT ! S" @@WORK@@/floppy35-input.2mg" GS-PF35-MOUNT TRUE PR-F35-STARTED !
  ['] GS-F35A-PREBUILD GS-PLAYER-IDLE-XT ! ;
 : PR-F35-SAVE GS-PF35-QUIESCE S" @@WORK@@/floppy35-output.2mg" GS-PF35-SAVE ;

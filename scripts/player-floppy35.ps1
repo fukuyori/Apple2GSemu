@@ -2,6 +2,14 @@
 # Optional player floppy preparation. Dot-sourcing defines functions only.
 # Requires the private player-state.ps1 helper to have been loaded by the caller.
 
+# One Forth word that puts the track number into one stored name: ( track -- address length ).
+function Get-PlayerRawPathDefinitions([string]$Word,[string]$Directory,[int]$Digits,[int]$Tracks) {
+    $name="$Directory/track-"+('0'*$Digits)+'.gsft';$last=$name.Length-6
+    $body=@(for($i=0;$i-lt$Digits;$i++){"10 /MOD SWAP 48 + $Word-NAME $($last-$i) + C!"})-join' '
+    return @("CREATE $Word-NAME $($name.Length) ALLOT S`" $name`" $Word-NAME SWAP MOVE",
+     ": $Word DUP 0< OVER $Tracks >= OR IF DROP -4970 THROW THEN $body DROP $Word-NAME $($name.Length) ;")
+}
+
 function Assert-PlayerFloppy35Image([string]$Path) {
     $fingerprint=Get-PlayerStateFingerprint $Path
     if($fingerprint.Length-lt819264-or$fingerprint.Length-gt64MB){throw 'Floppy35 requires a complete 800KB 2IMG container, at most 64 MiB.'}

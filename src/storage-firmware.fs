@@ -1,279 +1,151 @@
-\ Original guest storage firmware generator. Only public entry signatures and
-\ instruction semantics are used; no Apple, CFFA or other firmware is copied.
-\ Public ProDOS C780 / SmartPort C783. Local frame, measured from body S:
-\ 1..2 param pointer, 3 param bank then result code, 4 command, 5 unit,
-\ 6..8 buffer24, 9..12 block32, 13..14 returned byte count, 15 entry kind.
-\ 16 result slot, 17 saved DBR then result X, 18 saved P, 19..20 caller RTS.
-\ E1 PEA/PLB have wide-stack semantics, so locals use individual PHA and
-\ DBR changes use a guarded helper. Wrapped indirect helpers preserve B/Y
-\ and use no ZP or other RAM. Maximum stack use is 35 bytes including JSR.
-\ CFFF is RTS, allowing its opcode fetch to release C800 before stack return.
-\ The resulting bytes execute on the ordinary guest 65C816 bus/CPU path.
--4721 CONSTANT GS-STORAGE-FW-BAD-ASSEMBLY
-VARIABLE GS-STORAGE-FW-SIZE VARIABLE GS-SF-PC VARIABLE GS-SF-FIXUP-COUNT
-CREATE GS-SF-LABELS 128 CELLS ALLOT CREATE GS-SF-FIXUPS 1024 3 * CELLS ALLOT
-: SF-HOST ( address -- host )
- DUP $C700 $C800 WITHIN IF $C700 - GS-SLOT-ROM7 + EXIT THEN
- DUP $C800 $D000 WITHIN IF $C800 - GS-SLOT-EXPANSION + EXIT THEN
- DROP GS-STORAGE-FW-BAD-ASSEMBLY THROW ;
-: SF-ORG GS-SF-PC ! ;
-: SF-B, GS-SF-PC @ SF-HOST C! 1 GS-SF-PC +! ;
-: SF-W, DUP 255 AND SF-B, 8 RSHIFT SF-B, ;
-: SF-L, DUP 65535 AND SF-W, 16 RSHIFT SF-B, ;
-: SF-MARK CELLS GS-SF-LABELS + DUP @ IF GS-STORAGE-FW-BAD-ASSEMBLY THROW THEN GS-SF-PC @ SWAP ! ;
-: SF-FIX { kind label | row -- }
- GS-SF-FIXUP-COUNT @ 1024 >= IF GS-STORAGE-FW-BAD-ASSEMBLY THROW THEN
- GS-SF-FIXUPS GS-SF-FIXUP-COUNT @ 3 * CELLS + TO row
- GS-SF-PC @ row ! label row CELL+ ! kind row 2 CELLS + ! 1 GS-SF-FIXUP-COUNT +! ;
-: SF-JMP $4C SF-B, 2 SWAP SF-FIX 0 SF-W, ;
-: SF-JSR $20 SF-B, 2 SWAP SF-FIX 0 SF-W, ;
-: SF-BR { opcode label -- } opcode SF-B, 1 label SF-FIX 0 SF-B, ;
-: SF-IF { opcode label -- } opcode $20 XOR SF-B, 3 SF-B, label SF-JMP ;
-: SF-I $A9 SF-B, SF-B, ;
-: SF-X $A2 SF-B, SF-B, ;
-: SF-Y $A0 SF-B, SF-B, ;
-: SF-S@ SF-X 90 SF-JSR ;
-: SF-S! SF-X 91 SF-JSR ;
-: SF-P@ SF-X 92 SF-JSR ;
-: SF-P! SF-X 93 SF-JSR ;
-: SF-INLINE@ 100 SF-JSR ;
-: SF-L@ $AF SF-B, SF-L, ;
-: SF-L! $8F SF-B, SF-L, ;
-: SF-A@ $AD SF-B, SF-W, ;
-: SF-A! $8D SF-B, SF-W, ;
-: SF-CMP $C9 SF-B, SF-B, ;
-: SF-AND $29 SF-B, SF-B, ;
-: SF-ADC $69 SF-B, SF-B, ;
-: SF-ORA $09 SF-B, SF-B, ;
-: SF-BANK! 98 SF-JSR ;
-: SF-PROLOGUE
- $08 SF-B, $78 SF-B, $D8 SF-B, $8B SF-B, $48 SF-B,
- 0 SF-I 15 0 DO $48 SF-B, LOOP SF-BANK! ;
-: SF-RESOLVE { | row patch target kind delta -- }
- GS-SF-FIXUP-COUNT @ 0 DO
-  GS-SF-FIXUPS I 3 * CELLS + TO row row @ TO patch
-  row CELL+ @ CELLS GS-SF-LABELS + @ TO target row 2 CELLS + @ TO kind
-  target 0= IF GS-STORAGE-FW-BAD-ASSEMBLY THROW THEN
-  kind 1 = IF target patch 1+ - TO delta
-   delta -128 < delta 127 > OR IF GS-STORAGE-FW-BAD-ASSEMBLY THROW THEN delta 255 AND patch SF-HOST C!
-  ELSE target 255 AND patch SF-HOST C! target 8 RSHIFT patch 1+ SF-HOST C! THEN
- LOOP ;
-: SF-ERROR { code label -- } label SF-MARK code SF-I 3 SF-S! 16 SF-JMP ;
-: SF-WRAP-LOAD
- 90 SF-MARK $08 SF-B, $8A SF-B, $18 SF-B, 4 SF-ADC $48 SF-B,
- $BA SF-B, $8A SF-B, $E8 SF-B, $18 SF-B, $7F SF-B, $000100 SF-L,
- $AA SF-B, $68 SF-B, $28 SF-B, $BF SF-B, $000100 SF-L, $60 SF-B, ;
-: SF-WRAP-STORE
- 91 SF-MARK $08 SF-B, $48 SF-B, $8A SF-B, $18 SF-B, 5 SF-ADC $48 SF-B,
- $BA SF-B, $8A SF-B, $E8 SF-B, $18 SF-B, $7F SF-B, $000100 SF-L,
- $AA SF-B, $68 SF-B, $68 SF-B, $28 SF-B, $9F SF-B, $000100 SF-L, $60 SF-B, ;
-: SF-PTR-BUILD { pad writing | saved high-adjust low-adjust -- }
- writing IF 1 pad + TO saved 6 pad + TO high-adjust 6 pad + TO low-adjust
- ELSE 1 pad + TO saved 5 pad + TO high-adjust 5 pad + TO low-adjust THEN
- saved SF-X 90 SF-JSR $18 SF-B, high-adjust SF-ADC $AA SF-B, 90 SF-JSR $48 SF-B,
- saved 1+ SF-X 90 SF-JSR $18 SF-B, low-adjust SF-ADC $AA SF-B, 90 SF-JSR $48 SF-B,
- writing IF
-  4 pad + SF-X 90 SF-JSR $93 SF-B, 1 SF-B,
-  4 pad + 0 DO $68 SF-B, LOOP $28 SF-B, $60 SF-B,
- ELSE
-  $B3 SF-B, 1 SF-B, $AA SF-B,
-  3 pad + 0 DO $68 SF-B, LOOP $28 SF-B, $8A SF-B, $60 SF-B,
- THEN ;
-: SF-POINTER-LOAD-HEAD
- 92 SF-MARK $08 SF-B, $DA SF-B, $BA SF-B, $E0 SF-B, 2 SF-B, $B0 94 SF-IF
-  $E0 SF-B, 1 SF-B, $F0 96 SF-BR
-  0 SF-I $48 SF-B, 1 FALSE SF-PTR-BUILD
- 96 SF-MARK 0 SF-I $48 SF-B, $48 SF-B, 2 FALSE SF-PTR-BUILD ;
-: SF-POINTER-STORE-HEAD
- 93 SF-MARK $08 SF-B, $48 SF-B, $DA SF-B, $BA SF-B, $E0 SF-B, 2 SF-B, $B0 95 SF-IF
-  $E0 SF-B, 1 SF-B, $F0 97 SF-IF
-  0 SF-I $48 SF-B, 1 TRUE SF-PTR-BUILD
- 97 SF-MARK 0 SF-I $48 SF-B, $48 SF-B, 2 TRUE SF-PTR-BUILD ;
-: SF-WRAP-POINTERS
- SF-POINTER-LOAD-HEAD 94 SF-MARK 0 FALSE SF-PTR-BUILD
- SF-POINTER-STORE-HEAD 95 SF-MARK 0 TRUE SF-PTR-BUILD ;
-VARIABLE GS-STORAGE-FIRMWARE-BUILD-XT
-: GS-STORAGE-FIRMWARE-BUILD
- GS-STORAGE-FIRMWARE-BUILD-XT @ ?DUP IF EXECUTE ELSE GS-STORAGE-FW-BAD-ASSEMBLY THROW THEN ;
-: SF-PRODOS
- 0 SF-MARK SF-PROLOGUE
- 2 SF-I 15 SF-S!
- $42 SF-A@ 4 SF-S! $43 SF-A@ $F0 SF-AND $70 SF-CMP $D0 15 SF-IF
- 1 SF-I 5 SF-S!
- $44 SF-A@ 6 SF-S! $45 SF-A@ 7 SF-S!
- $46 SF-A@ 9 SF-S! $47 SF-A@ 10 SF-S! 2 SF-JMP ;
-: SF-SMARTPORT
- 1 SF-MARK SF-PROLOGUE
- 19 SF-S@ 1 SF-S! 20 SF-S@ 2 SF-S!
- 1 SF-Y SF-INLINE@ 4 SF-S! $40 SF-AND $F0 30 SF-BR
- 1 SF-I 15 SF-S!
- 30 SF-MARK
- 15 SF-S@ $F0 31 SF-BR
- 19 SF-S@ $18 SF-B, 5 SF-ADC 19 SF-S! 20 SF-S@ 0 SF-ADC 20 SF-S! 32 SF-JMP
- 31 SF-MARK 19 SF-S@ $18 SF-B, 3 SF-ADC 19 SF-S! 20 SF-S@ 0 SF-ADC 20 SF-S!
- 32 SF-MARK
- 2 SF-Y SF-INLINE@ 6 SF-S! $C8 SF-B, SF-INLINE@ 7 SF-S!
- 15 SF-S@ $F0 33 SF-BR
- $C8 SF-B, SF-INLINE@ 8 SF-S! $C8 SF-B, SF-INLINE@ 0 SF-CMP $D0 14 SF-IF
- 33 SF-MARK
- 6 SF-S@ 1 SF-S! 7 SF-S@ 2 SF-S! 8 SF-S@ 3 SF-S!
- 3 SF-S@ SF-BANK!
- 4 SF-S@ $BF SF-AND 4 SF-S! 6 SF-CMP $B0 9 SF-IF
- 3 SF-CMP $F0 34 SF-BR 5 SF-CMP $F0 34 SF-BR
- 0 SF-Y 1 SF-P@ 3 SF-CMP $D0 10 SF-IF 35 SF-JMP
- 34 SF-MARK 0 SF-Y 1 SF-P@ 1 SF-CMP $D0 10 SF-IF
- 35 SF-MARK 1 SF-Y 1 SF-P@ 5 SF-S!
- 4 SF-S@ 5 SF-CMP $F0 8 SF-IF
- 5 SF-S@ 2 SF-CMP $B0 11 SF-IF
- 4 SF-S@ 3 SF-CMP $F0 9 SF-IF
- 0 SF-CMP $F0 36 SF-BR 4 SF-CMP $F0 36 SF-BR
- 5 SF-S@ 1 SF-CMP $D0 11 SF-IF
- 36 SF-MARK
- 2 SF-Y 1 SF-P@ 6 SF-S! $C8 SF-B, 1 SF-P@ 7 SF-S! $C8 SF-B,
- 0 SF-I 8 SF-S! 15 SF-S@ $F0 37 SF-BR
- 1 SF-P@ 8 SF-S! $C8 SF-B, 1 SF-P@ 0 SF-CMP $D0 14 SF-IF $C8 SF-B,
- 37 SF-MARK
- 1 SF-P@ 9 SF-S!
- 4 SF-S@ 1 SF-CMP $F0 39 SF-BR 2 SF-CMP $D0 2 SF-IF
- 39 SF-MARK $C8 SF-B, 1 SF-P@ 10 SF-S! $C8 SF-B, 1 SF-P@ 11 SF-S!
- 15 SF-S@ $F0 2 SF-IF $C8 SF-B, 1 SF-P@ 12 SF-S! 2 SF-JMP ;
-: SF-DISPATCH
- 2 SF-MARK 4 SF-S@ 0 SF-CMP $F0 3 SF-IF 1 SF-CMP $F0 4 SF-IF
- 2 SF-CMP $F0 5 SF-IF 4 SF-CMP $F0 7 SF-IF 5 SF-CMP $F0 8 SF-IF 9 SF-JMP ;
-: SF-MAILBOX
- 17 SF-MARK $00C0F0 SF-L@ $80 SF-AND $D0 17 SF-BR $00C0F2 SF-L@ $60 SF-B,
- 18 SF-MARK 0 SF-I $00C0FB SF-L! $00C0F3 SF-L!
- 11 SF-S@ $00C0F4 SF-L! 12 SF-S@ $00C0F5 SF-L!
- 13 SF-S@ $00C0F6 SF-L! 14 SF-S@ $00C0F7 SF-L! $60 SF-B, ;
-: SF-IO
- 4 SF-MARK 18 SF-JSR 1 SF-I $00C0F1 SF-L! 17 SF-JSR 0 SF-CMP $D0 38 SF-IF
- 19 SF-JSR 0 SF-I 13 SF-S! 2 SF-I 14 SF-S! 0 SF-I 38 SF-JMP
- 5 SF-MARK 18 SF-JSR 20 SF-JSR 2 SF-I $00C0F1 SF-L! 17 SF-JSR 38 SF-JMP
- 7 SF-MARK 9 SF-S@ 0 SF-CMP $D0 12 SF-IF
- 8 SF-S@ SF-BANK! 0 SF-Y 6 SF-P@ 0 SF-CMP $D0 13 SF-IF
- $C8 SF-B, 6 SF-P@ 0 SF-CMP $D0 13 SF-IF 40 SF-JMP
- 8 SF-MARK 5 SF-S@ 0 SF-CMP $D0 11 SF-IF
- 40 SF-MARK 0 SF-I $00C0FB SF-L! $00C0F3 SF-L! $00C0F1 SF-L!
- 17 SF-JSR 0 SF-CMP $F0 73 SF-BR $2F SF-CMP $D0 38 SF-IF
- 4 SF-S@ 5 SF-CMP $F0 15 SF-IF $2F SF-I 38 SF-JMP
- 73 SF-MARK 0 SF-I 38 SF-JMP ;
-: SF-OUTA 6 SF-P! $C8 SF-B, ;
-: SF-OUTI SF-I SF-OUTA ;
-: SF-STATUS
- 3 SF-MARK 15 SF-S@ 2 SF-CMP $F0 68 SF-IF
- 5 SF-S@ 0 SF-CMP $F0 22 SF-IF
- 9 SF-S@ 0 SF-CMP $F0 41 SF-IF 3 SF-CMP $D0 12 SF-IF
- 41 SF-MARK
- 0 SF-I $00C0FB SF-L! $00C0F3 SF-L! $00C0F1 SF-L! 17 SF-JSR
- 0 SF-CMP $F0 72 SF-BR $2F SF-CMP $D0 38 SF-IF
- 72 SF-MARK
- 8 SF-S@ SF-BANK! 0 SF-Y
- $00C0F0 SF-L@ 3 SF-AND 3 SF-CMP $F0 74 SF-BR
- 1 SF-CMP $F0 42 SF-BR 2 SF-CMP $F0 75 SF-BR $E0 SF-I 43 SF-JMP
- 42 SF-MARK $F0 SF-I 43 SF-JMP
- 74 SF-MARK $B4 SF-I 43 SF-JMP
- 75 SF-MARK $A4 SF-I
- 43 SF-MARK SF-OUTA
- $00C0FC SF-L@ SF-OUTA $00C0FD SF-L@ SF-OUTA $00C0FE SF-L@ SF-OUTA
- 15 SF-S@ 1 SF-CMP $D0 44 SF-IF $00C0FF SF-L@ SF-OUTA
- 44 SF-MARK 9 SF-S@ 3 SF-CMP $F0 23 SF-IF
- 45 SF-MARK $98 SF-B, 13 SF-S! 0 SF-I 38 SF-JMP
- 22 SF-MARK 9 SF-S@ 0 SF-CMP $D0 12 SF-IF
- 8 SF-S@ SF-BANK! 0 SF-Y 1 SF-OUTI
- 0 SF-I 7 0 DO SF-OUTA LOOP 45 SF-JMP
- 23 SF-MARK 13 SF-OUTI
- S" Virtual Block   " 0 DO DUP I + C@ SF-OUTI LOOP DROP
- 2 SF-OUTI $A0 SF-OUTI 1 SF-OUTI 0 SF-OUTI 45 SF-JMP
- 68 SF-MARK
- 0 SF-I $00C0FB SF-L! $00C0F3 SF-L! $00C0F1 SF-L! 17 SF-JSR 0 SF-CMP $D0 38 SF-IF
- $00C0FE SF-L@ 0 SF-CMP $D0 14 SF-IF $00C0FF SF-L@ 0 SF-CMP $D0 14 SF-IF
- $00C0FC SF-L@ 13 SF-S! $00C0FD SF-L@ 14 SF-S! 0 SF-I 38 SF-JMP ;
-: SF-BUFFER-NEXT { high bank skip -- }
- high SF-S@ $18 SF-B, 1 SF-ADC high SF-S! $90 skip SF-IF
- bank SF-S@ $18 SF-B, 1 SF-ADC bank SF-S! SF-BANK! skip SF-MARK ;
-: SF-COPY-POINTERS
- \ COPY called from the body adds 2 stack bytes; this helper adds 2 more.
- \ Its pointer is S+10/11. Only words wholly in page1 use (d,S),Y.
- \ The wrap-safe generic helpers still handle every other stack position.
- 101 SF-MARK $BA SF-B, $E0 SF-B, $F5 SF-B, $B0 103 SF-BR
- $B3 SF-B, 10 SF-B, $60 SF-B,
- 103 SF-MARK 8 SF-X 92 SF-JMP
- 102 SF-MARK $BA SF-B, $E0 SF-B, $F5 SF-B, $B0 104 SF-BR
- $93 SF-B, 10 SF-B, $60 SF-B,
- 104 SF-MARK 8 SF-X 93 SF-JMP ;
-: SF-COPY
- 19 SF-MARK 10 SF-S@ SF-BANK! 0 SF-Y
- 60 SF-MARK $00C0FA SF-L@ 102 SF-JSR $C8 SF-B, $D0 60 SF-BR
- 9 10 62 SF-BUFFER-NEXT
- 61 SF-MARK $00C0FA SF-L@ 102 SF-JSR $C8 SF-B, $D0 61 SF-BR $60 SF-B,
- 20 SF-MARK 10 SF-S@ SF-BANK! 0 SF-Y
- 63 SF-MARK 101 SF-JSR $00C0FA SF-L! $C8 SF-B, $D0 63 SF-BR
- 9 10 65 SF-BUFFER-NEXT
- 64 SF-MARK 101 SF-JSR $00C0FA SF-L! $C8 SF-B, $D0 64 SF-BR $60 SF-B, ;
-: SF-RETURNS
- $01 9 SF-ERROR $04 10 SF-ERROR $11 11 SF-ERROR $21 12 SF-ERROR
- $22 13 SF-ERROR $27 14 SF-ERROR $28 15 SF-ERROR
- 38 SF-MARK 3 SF-S!
- 16 SF-MARK
- 15 SF-S@ 2 SF-CMP $D0 70 SF-BR
- 3 SF-S@ 0 SF-CMP $F0 70 SF-BR $28 SF-CMP $F0 70 SF-BR $2B SF-CMP $F0 70 SF-BR
- $2F SF-CMP $F0 71 SF-BR $11 SF-CMP $F0 71 SF-BR
- $27 SF-I 3 SF-S! 70 SF-JMP 71 SF-MARK $28 SF-I 3 SF-S!
- 70 SF-MARK
- 17 SF-S@ SF-BANK! 13 SF-S@ 17 SF-S!
- 3 SF-S@ 16 SF-S! 14 SF-S@ $A8 SF-B,
- 15 0 DO $68 SF-B, LOOP $68 SF-B, $FA SF-B, $28 SF-B, $D8 SF-B, 1 SF-CMP
- $4C SF-B, $CFFF SF-W, ;
-: SF-INLINE-HELPER
- \ JSR inline data belongs to bank00 code and wraps at FFFF, unlike data pointers.
- \ Save B and DP with byte pushes; avoid E1 PHD/PLD wide-stack crossings.
- 100 SF-MARK $EB SF-B, $48 SF-B, $7B SF-B, $48 SF-B, $EB SF-B, $48 SF-B,
- 7 SF-X 90 SF-JSR $EB SF-B, 6 SF-X 90 SF-JSR $5B SF-B,
- $BB SF-B, $B5 SF-B, 0 SF-B, $AA SF-B,
- $68 SF-B, $EB SF-B, $68 SF-B, $5B SF-B, $68 SF-B, $EB SF-B, $8A SF-B, $60 SF-B, ;
-: SF-PUSH-RTS DUP 8 RSHIFT SF-I $48 SF-B, 255 AND SF-I $48 SF-B, ;
-: SF-BOOT
- 24 SF-MARK $78 SF-B, $D8 SF-B, 0 SF-I SF-BANK!
- $C7 SF-I $07F8 SF-A! 1 SF-I $42 SF-A! $70 SF-I $43 SF-A!
- 0 SF-I $44 SF-A! $46 SF-A! $47 SF-A! 8 SF-I $45 SF-A!
- $20 SF-B, $C70B SF-W, $B0 25 SF-BR
- $0800 SF-A@ 1 SF-CMP $D0 25 SF-BR $0801 SF-A@ $F0 25 SF-BR
- $70 SF-X $0800 SF-PUSH-RTS $4C SF-B, $CFFF SF-W,
- 25 SF-MARK $00 SF-A@ 0 SF-CMP $D0 26 SF-BR $01 SF-A@ $C7 SF-CMP $D0 26 SF-BR
- $FAB9 SF-PUSH-RTS $4C SF-B, $CFFF SF-W,
- 26 SF-MARK $20 SF-B, $C7E8 SF-W, 0 SF-X
- 27 SF-MARK $BD SF-B, $C765 SF-W, $F0 28 SF-BR $20 SF-B, $C7E0 SF-W, $E8 SF-B, $80 27 SF-BR
- 28 SF-MARK $DFFF SF-PUSH-RTS $4C SF-B, $CFFF SF-W, ;
-: SF-PRECLEAR { target -- }
- \ Hardware Reference p186: IRQ firmware uses MSLOT to restore this ROM.
- $08 SF-B, $48 SF-B, $C7 SF-I $07F8 SF-A!
- $00CFFF SF-L@ $68 SF-B, $28 SF-B, target SF-JMP ;
-: SF-BANK-HELPER
- 98 SF-MARK $BA SF-B, $E0 SF-B, 0 SF-B, $D0 99 SF-BR
- $48 SF-B, $48 SF-B, $AB SF-B, $68 SF-B, $60 SF-B,
- 99 SF-MARK $48 SF-B, $AB SF-B, $60 SF-B, ;
-: GS-SF-EMIT-BUILD
- GS-SLOT-ROM7 256 255 FILL GS-SLOT-EXPANSION 2048 255 FILL
- GS-SF-LABELS 128 CELLS ERASE 0 GS-SF-FIXUP-COUNT !
- $C700 SF-ORG $A2 SF-B, $20 SF-B, $A0 SF-B, 0 SF-B, $A9 SF-B, 3 SF-B, $A9 SF-B, 0 SF-B,
- $4C SF-B, $C7D0 SF-W,
- $C70B SF-ORG $20 SF-B, $C780 SF-W, $60 SF-B,
- $C710 SF-ORG SF-WRAP-LOAD SF-WRAP-STORE 95 SF-MARK 0 TRUE SF-PTR-BUILD
- GS-SF-PC @ $C765 <> IF GS-STORAGE-FW-BAD-ASSEMBLY THROW THEN
- S" I/O ERROR" 0 DO DUP I + C@ 128 OR SF-B, LOOP DROP $8D SF-B, 0 SF-B,
- SF-BANK-HELPER
- $C780 SF-ORG $4C SF-B, $C7B0 SF-W, $4C SF-B, $C7C0 SF-W,
- $C789 SF-ORG 94 SF-MARK 0 FALSE SF-PTR-BUILD
- $C7B0 SF-ORG 0 SF-PRECLEAR $C7C0 SF-ORG 1 SF-PRECLEAR
- $C7D0 SF-ORG $00CFFF SF-L@ 24 SF-JMP
- $C7E0 SF-ORG $20 SF-B, $FDED SF-W, $00CFFF SF-L@ $60 SF-B,
- $C7E8 SF-ORG $20 SF-B, $FE93 SF-W, $20 SF-B, $FE89 SF-W,
- $20 SF-B, $FB39 SF-W, $20 SF-B, $FC58 SF-W, $00CFFF SF-L@ $60 SF-B,
- GS-SF-PC @ $C7FB > IF GS-STORAGE-FW-BAD-ASSEMBLY THROW THEN
- $C7FB SF-ORG $80 SF-B, 0 SF-B, 0 SF-B, 7 SF-B, $80 SF-B,
- $C800 SF-ORG SF-PRODOS SF-SMARTPORT SF-DISPATCH SF-MAILBOX SF-IO SF-STATUS SF-COPY SF-RETURNS
- SF-COPY-POINTERS SF-POINTER-LOAD-HEAD SF-POINTER-STORE-HEAD SF-INLINE-HELPER SF-BOOT
- GS-SF-PC @ $CFFF > IF GS-STORAGE-FW-BAD-ASSEMBLY THROW THEN
- GS-SF-PC @ $C800 - GS-STORAGE-FW-SIZE !
- $CFFF SF-ORG $60 SF-B, SF-RESOLVE ;
-' GS-SF-EMIT-BUILD GS-STORAGE-FIRMWARE-BUILD-XT !
+\ Made by scripts/build-storage-firmware.ps1 from src/storage-firmware-source.fs. Do not edit.
+\ Original guest storage firmware of the virtual slot 7 card, kept as data to save code space.
+2036 CONSTANT GS-STORAGE-FW-SIZE
+CREATE GS-STORAGE-FW-BYTES \ C700-C7FF, then C800 on
+$A2 C, $20 C, $A0 C, $00 C, $A9 C, $03 C, $A9 C, $00 C, $4C C, $D0 C, $C7 C, $20 C, $80 C, $C7 C, $60 C, $FF C,
+$08 C, $8A C, $18 C, $69 C, $04 C, $48 C, $BA C, $8A C, $E8 C, $18 C, $7F C, $00 C, $01 C, $00 C, $AA C, $68 C,
+$28 C, $BF C, $00 C, $01 C, $00 C, $60 C, $08 C, $48 C, $8A C, $18 C, $69 C, $05 C, $48 C, $BA C, $8A C, $E8 C,
+$18 C, $7F C, $00 C, $01 C, $00 C, $AA C, $68 C, $68 C, $28 C, $9F C, $00 C, $01 C, $00 C, $60 C, $A2 C, $01 C,
+$20 C, $10 C, $C7 C, $18 C, $69 C, $06 C, $AA C, $20 C, $10 C, $C7 C, $48 C, $A2 C, $02 C, $20 C, $10 C, $C7 C,
+$18 C, $69 C, $06 C, $AA C, $20 C, $10 C, $C7 C, $48 C, $A2 C, $04 C, $20 C, $10 C, $C7 C, $93 C, $01 C, $68 C,
+$68 C, $68 C, $68 C, $28 C, $60 C, $C9 C, $AF C, $CF C, $A0 C, $C5 C, $D2 C, $D2 C, $CF C, $D2 C, $8D C, $00 C,
+$BA C, $E0 C, $00 C, $D0 C, $05 C, $48 C, $48 C, $AB C, $68 C, $60 C, $48 C, $AB C, $60 C, $FF C, $FF C, $FF C,
+$4C C, $B0 C, $C7 C, $4C C, $C0 C, $C7 C, $FF C, $FF C, $FF C, $A2 C, $01 C, $20 C, $10 C, $C7 C, $18 C, $69 C,
+$05 C, $AA C, $20 C, $10 C, $C7 C, $48 C, $A2 C, $02 C, $20 C, $10 C, $C7 C, $18 C, $69 C, $05 C, $AA C, $20 C,
+$10 C, $C7 C, $48 C, $B3 C, $01 C, $AA C, $68 C, $68 C, $68 C, $28 C, $8A C, $60 C, $FF C, $FF C, $FF C, $FF C,
+$08 C, $48 C, $A9 C, $C7 C, $8D C, $F8 C, $07 C, $AF C, $FF C, $CF C, $00 C, $68 C, $28 C, $4C C, $00 C, $C8 C,
+$08 C, $48 C, $A9 C, $C7 C, $8D C, $F8 C, $07 C, $AF C, $FF C, $CF C, $00 C, $68 C, $28 C, $4C C, $5E C, $C8 C,
+$AF C, $FF C, $CF C, $00 C, $4C C, $82 C, $CF C, $FF C, $FF C, $FF C, $FF C, $FF C, $FF C, $FF C, $FF C, $FF C,
+$20 C, $ED C, $FD C, $AF C, $FF C, $CF C, $00 C, $60 C, $20 C, $93 C, $FE C, $20 C, $89 C, $FE C, $20 C, $39 C,
+$FB C, $20 C, $58 C, $FC C, $AF C, $FF C, $CF C, $00 C, $60 C, $FF C, $FF C, $80 C, $00 C, $00 C, $07 C, $80 C,
+$08 C, $78 C, $D8 C, $8B C, $48 C, $A9 C, $00 C, $48 C, $48 C, $48 C, $48 C, $48 C, $48 C, $48 C, $48 C, $48 C,
+$48 C, $48 C, $48 C, $48 C, $48 C, $48 C, $20 C, $70 C, $C7 C, $A9 C, $02 C, $A2 C, $0F C, $20 C, $26 C, $C7 C,
+$AD C, $42 C, $00 C, $A2 C, $04 C, $20 C, $26 C, $C7 C, $AD C, $43 C, $00 C, $29 C, $F0 C, $C9 C, $70 C, $F0 C,
+$03 C, $4C C, $06 C, $CE C, $A9 C, $01 C, $A2 C, $05 C, $20 C, $26 C, $C7 C, $AD C, $44 C, $00 C, $A2 C, $06 C,
+$20 C, $26 C, $C7 C, $AD C, $45 C, $00 C, $A2 C, $07 C, $20 C, $26 C, $C7 C, $AD C, $46 C, $00 C, $A2 C, $09 C,
+$20 C, $26 C, $C7 C, $AD C, $47 C, $00 C, $A2 C, $0A C, $20 C, $26 C, $C7 C, $4C C, $34 C, $CA C, $08 C, $78 C,
+$D8 C, $8B C, $48 C, $A9 C, $00 C, $48 C, $48 C, $48 C, $48 C, $48 C, $48 C, $48 C, $48 C, $48 C, $48 C, $48 C,
+$48 C, $48 C, $48 C, $48 C, $20 C, $70 C, $C7 C, $A2 C, $13 C, $20 C, $10 C, $C7 C, $A2 C, $01 C, $20 C, $26 C,
+$C7 C, $A2 C, $14 C, $20 C, $10 C, $C7 C, $A2 C, $02 C, $20 C, $26 C, $C7 C, $A0 C, $01 C, $20 C, $64 C, $CF C,
+$A2 C, $04 C, $20 C, $26 C, $C7 C, $29 C, $40 C, $F0 C, $07 C, $A9 C, $01 C, $A2 C, $0F C, $20 C, $26 C, $C7 C,
+$A2 C, $0F C, $20 C, $10 C, $C7 C, $F0 C, $1C C, $A2 C, $13 C, $20 C, $10 C, $C7 C, $18 C, $69 C, $05 C, $A2 C,
+$13 C, $20 C, $26 C, $C7 C, $A2 C, $14 C, $20 C, $10 C, $C7 C, $69 C, $00 C, $A2 C, $14 C, $20 C, $26 C, $C7 C,
+$4C C, $DC C, $C8 C, $A2 C, $13 C, $20 C, $10 C, $C7 C, $18 C, $69 C, $03 C, $A2 C, $13 C, $20 C, $26 C, $C7 C,
+$A2 C, $14 C, $20 C, $10 C, $C7 C, $69 C, $00 C, $A2 C, $14 C, $20 C, $26 C, $C7 C, $A0 C, $02 C, $20 C, $64 C,
+$CF C, $A2 C, $06 C, $20 C, $26 C, $C7 C, $C8 C, $20 C, $64 C, $CF C, $A2 C, $07 C, $20 C, $26 C, $C7 C, $A2 C,
+$0F C, $20 C, $10 C, $C7 C, $F0 C, $14 C, $C8 C, $20 C, $64 C, $CF C, $A2 C, $08 C, $20 C, $26 C, $C7 C, $C8 C,
+$20 C, $64 C, $CF C, $C9 C, $00 C, $F0 C, $03 C, $4C C, $FC C, $CD C, $A2 C, $06 C, $20 C, $10 C, $C7 C, $A2 C,
+$01 C, $20 C, $26 C, $C7 C, $A2 C, $07 C, $20 C, $10 C, $C7 C, $A2 C, $02 C, $20 C, $26 C, $C7 C, $A2 C, $08 C,
+$20 C, $10 C, $C7 C, $A2 C, $03 C, $20 C, $26 C, $C7 C, $A2 C, $03 C, $20 C, $10 C, $C7 C, $20 C, $70 C, $C7 C,
+$A2 C, $04 C, $20 C, $10 C, $C7 C, $29 C, $BF C, $A2 C, $04 C, $20 C, $26 C, $C7 C, $C9 C, $06 C, $90 C, $03 C,
+$4C C, $CA C, $CD C, $C9 C, $03 C, $F0 C, $15 C, $C9 C, $05 C, $F0 C, $11 C, $A0 C, $00 C, $A2 C, $01 C, $20 C,
+$9C C, $CE C, $C9 C, $03 C, $F0 C, $03 C, $4C C, $D4 C, $CD C, $4C C, $6A C, $C9 C, $A0 C, $00 C, $A2 C, $01 C,
+$20 C, $9C C, $CE C, $C9 C, $01 C, $F0 C, $03 C, $4C C, $D4 C, $CD C, $A0 C, $01 C, $A2 C, $01 C, $20 C, $9C C,
+$CE C, $A2 C, $05 C, $20 C, $26 C, $C7 C, $A2 C, $04 C, $20 C, $10 C, $C7 C, $C9 C, $05 C, $D0 C, $03 C, $4C C,
+$08 C, $CB C, $A2 C, $05 C, $20 C, $10 C, $C7 C, $C9 C, $02 C, $90 C, $03 C, $4C C, $DE C, $CD C, $A2 C, $04 C,
+$20 C, $10 C, $C7 C, $C9 C, $03 C, $D0 C, $03 C, $4C C, $CA C, $CD C, $C9 C, $00 C, $F0 C, $10 C, $C9 C, $04 C,
+$F0 C, $0C C, $A2 C, $05 C, $20 C, $10 C, $C7 C, $C9 C, $01 C, $F0 C, $03 C, $4C C, $DE C, $CD C, $A0 C, $02 C,
+$A2 C, $01 C, $20 C, $9C C, $CE C, $A2 C, $06 C, $20 C, $26 C, $C7 C, $C8 C, $A2 C, $01 C, $20 C, $9C C, $CE C,
+$A2 C, $07 C, $20 C, $26 C, $C7 C, $C8 C, $A9 C, $00 C, $A2 C, $08 C, $20 C, $26 C, $C7 C, $A2 C, $0F C, $20 C,
+$10 C, $C7 C, $F0 C, $18 C, $A2 C, $01 C, $20 C, $9C C, $CE C, $A2 C, $08 C, $20 C, $26 C, $C7 C, $C8 C, $A2 C,
+$01 C, $20 C, $9C C, $CE C, $C9 C, $00 C, $F0 C, $03 C, $4C C, $FC C, $CD C, $C8 C, $A2 C, $01 C, $20 C, $9C C,
+$CE C, $A2 C, $09 C, $20 C, $26 C, $C7 C, $A2 C, $04 C, $20 C, $10 C, $C7 C, $C9 C, $01 C, $F0 C, $07 C, $C9 C,
+$02 C, $F0 C, $03 C, $4C C, $34 C, $CA C, $C8 C, $A2 C, $01 C, $20 C, $9C C, $CE C, $A2 C, $0A C, $20 C, $26 C,
+$C7 C, $C8 C, $A2 C, $01 C, $20 C, $9C C, $CE C, $A2 C, $0B C, $20 C, $26 C, $C7 C, $A2 C, $0F C, $20 C, $10 C,
+$C7 C, $D0 C, $03 C, $4C C, $34 C, $CA C, $C8 C, $A2 C, $01 C, $20 C, $9C C, $CE C, $A2 C, $0C C, $20 C, $26 C,
+$C7 C, $4C C, $34 C, $CA C, $A2 C, $04 C, $20 C, $10 C, $C7 C, $C9 C, $00 C, $D0 C, $03 C, $4C C, $46 C, $CB C,
+$C9 C, $01 C, $D0 C, $03 C, $4C C, $9B C, $CA C, $C9 C, $02 C, $D0 C, $03 C, $4C C, $C4 C, $CA C, $C9 C, $04 C,
+$D0 C, $03 C, $4C C, $D6 C, $CA C, $C9 C, $05 C, $D0 C, $03 C, $4C C, $08 C, $CB C, $4C C, $CA C, $CD C, $AF C,
+$F0 C, $C0 C, $00 C, $29 C, $80 C, $D0 C, $F8 C, $AF C, $F2 C, $C0 C, $00 C, $60 C, $A9 C, $00 C, $8F C, $FB C,
+$C0 C, $00 C, $8F C, $F3 C, $C0 C, $00 C, $A2 C, $0B C, $20 C, $10 C, $C7 C, $8F C, $F4 C, $C0 C, $00 C, $A2 C,
+$0C C, $20 C, $10 C, $C7 C, $8F C, $F5 C, $C0 C, $00 C, $A2 C, $0D C, $20 C, $10 C, $C7 C, $8F C, $F6 C, $C0 C,
+$00 C, $A2 C, $0E C, $20 C, $10 C, $C7 C, $8F C, $F7 C, $C0 C, $00 C, $60 C, $20 C, $6C C, $CA C, $A9 C, $01 C,
+$8F C, $F1 C, $C0 C, $00 C, $20 C, $5F C, $CA C, $C9 C, $00 C, $F0 C, $03 C, $4C C, $10 C, $CE C, $20 C, $48 C,
+$CD C, $A9 C, $00 C, $A2 C, $0D C, $20 C, $26 C, $C7 C, $A9 C, $02 C, $A2 C, $0E C, $20 C, $26 C, $C7 C, $A9 C,
+$00 C, $4C C, $10 C, $CE C, $20 C, $6C C, $CA C, $20 C, $89 C, $CD C, $A9 C, $02 C, $8F C, $F1 C, $C0 C, $00 C,
+$20 C, $5F C, $CA C, $4C C, $10 C, $CE C, $A2 C, $09 C, $20 C, $10 C, $C7 C, $C9 C, $00 C, $F0 C, $03 C, $4C C,
+$E8 C, $CD C, $A2 C, $08 C, $20 C, $10 C, $C7 C, $20 C, $70 C, $C7 C, $A0 C, $00 C, $A2 C, $06 C, $20 C, $9C C,
+$CE C, $C9 C, $00 C, $F0 C, $03 C, $4C C, $F2 C, $CD C, $C8 C, $A2 C, $06 C, $20 C, $9C C, $CE C, $C9 C, $00 C,
+$F0 C, $03 C, $4C C, $F2 C, $CD C, $4C C, $14 C, $CB C, $A2 C, $05 C, $20 C, $10 C, $C7 C, $C9 C, $00 C, $F0 C,
+$03 C, $4C C, $DE C, $CD C, $A9 C, $00 C, $8F C, $FB C, $C0 C, $00 C, $8F C, $F3 C, $C0 C, $00 C, $8F C, $F1 C,
+$C0 C, $00 C, $20 C, $5F C, $CA C, $C9 C, $00 C, $F0 C, $18 C, $C9 C, $2F C, $F0 C, $03 C, $4C C, $10 C, $CE C,
+$A2 C, $04 C, $20 C, $10 C, $C7 C, $C9 C, $05 C, $D0 C, $03 C, $4C C, $06 C, $CE C, $A9 C, $2F C, $4C C, $10 C,
+$CE C, $A9 C, $00 C, $4C C, $10 C, $CE C, $A2 C, $0F C, $20 C, $10 C, $C7 C, $C9 C, $02 C, $D0 C, $03 C, $4C C,
+$03 C, $CD C, $A2 C, $05 C, $20 C, $10 C, $C7 C, $C9 C, $00 C, $D0 C, $03 C, $4C C, $0B C, $CC C, $A2 C, $09 C,
+$20 C, $10 C, $C7 C, $C9 C, $00 C, $D0 C, $03 C, $4C C, $71 C, $CB C, $C9 C, $03 C, $F0 C, $03 C, $4C C, $E8 C,
+$CD C, $A9 C, $00 C, $8F C, $FB C, $C0 C, $00 C, $8F C, $F3 C, $C0 C, $00 C, $8F C, $F1 C, $C0 C, $00 C, $20 C,
+$5F C, $CA C, $C9 C, $00 C, $F0 C, $07 C, $C9 C, $2F C, $F0 C, $03 C, $4C C, $10 C, $CE C, $A2 C, $08 C, $20 C,
+$10 C, $C7 C, $20 C, $70 C, $C7 C, $A0 C, $00 C, $AF C, $F0 C, $C0 C, $00 C, $29 C, $03 C, $C9 C, $03 C, $F0 C,
+$12 C, $C9 C, $01 C, $F0 C, $09 C, $C9 C, $02 C, $F0 C, $0F C, $A9 C, $E0 C, $4C C, $BA C, $CB C, $A9 C, $F0 C,
+$4C C, $BA C, $CB C, $A9 C, $B4 C, $4C C, $BA C, $CB C, $A9 C, $A4 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C,
+$AF C, $FC C, $C0 C, $00 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C, $AF C, $FD C, $C0 C, $00 C, $A2 C, $06 C,
+$20 C, $FA C, $CE C, $C8 C, $AF C, $FE C, $C0 C, $00 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C, $A2 C, $0F C,
+$20 C, $10 C, $C7 C, $C9 C, $01 C, $F0 C, $03 C, $4C C, $F4 C, $CB C, $AF C, $FF C, $C0 C, $00 C, $A2 C, $06 C,
+$20 C, $FA C, $CE C, $C8 C, $A2 C, $09 C, $20 C, $10 C, $C7 C, $C9 C, $03 C, $D0 C, $03 C, $4C C, $58 C, $CC C,
+$98 C, $A2 C, $0D C, $20 C, $26 C, $C7 C, $A9 C, $00 C, $4C C, $10 C, $CE C, $A2 C, $09 C, $20 C, $10 C, $C7 C,
+$C9 C, $00 C, $F0 C, $03 C, $4C C, $E8 C, $CD C, $A2 C, $08 C, $20 C, $10 C, $C7 C, $20 C, $70 C, $C7 C, $A0 C,
+$00 C, $A9 C, $01 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C, $A9 C, $00 C, $A2 C, $06 C, $20 C, $FA C, $CE C,
+$C8 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C, $A2 C, $06 C, $20 C,
+$FA C, $CE C, $C8 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C, $A2 C,
+$06 C, $20 C, $FA C, $CE C, $C8 C, $4C C, $00 C, $CC C, $A9 C, $0D C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C,
+$A9 C, $56 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C, $A9 C, $69 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C,
+$A9 C, $72 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C, $A9 C, $74 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C,
+$A9 C, $75 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C, $A9 C, $61 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C,
+$A9 C, $6C C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C, $A9 C, $20 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C,
+$A9 C, $42 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C, $A9 C, $6C C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C,
+$A9 C, $6F C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C, $A9 C, $63 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C,
+$A9 C, $6B C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C, $A9 C, $20 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C,
+$A9 C, $20 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C, $A9 C, $20 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C,
+$A9 C, $02 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C, $A9 C, $A0 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C,
+$A9 C, $01 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C, $A9 C, $00 C, $A2 C, $06 C, $20 C, $FA C, $CE C, $C8 C,
+$4C C, $00 C, $CC C, $A9 C, $00 C, $8F C, $FB C, $C0 C, $00 C, $8F C, $F3 C, $C0 C, $00 C, $8F C, $F1 C, $C0 C,
+$00 C, $20 C, $5F C, $CA C, $C9 C, $00 C, $F0 C, $03 C, $4C C, $10 C, $CE C, $AF C, $FE C, $C0 C, $00 C, $C9 C,
+$00 C, $F0 C, $03 C, $4C C, $FC C, $CD C, $AF C, $FF C, $C0 C, $00 C, $C9 C, $00 C, $F0 C, $03 C, $4C C, $FC C,
+$CD C, $AF C, $FC C, $C0 C, $00 C, $A2 C, $0D C, $20 C, $26 C, $C7 C, $AF C, $FD C, $C0 C, $00 C, $A2 C, $0E C,
+$20 C, $26 C, $C7 C, $A9 C, $00 C, $4C C, $10 C, $CE C, $A2 C, $0A C, $20 C, $10 C, $C7 C, $20 C, $70 C, $C7 C,
+$A0 C, $00 C, $AF C, $FA C, $C0 C, $00 C, $20 C, $8F C, $CE C, $C8 C, $D0 C, $F6 C, $A2 C, $09 C, $20 C, $10 C,
+$C7 C, $18 C, $69 C, $01 C, $A2 C, $09 C, $20 C, $26 C, $C7 C, $B0 C, $03 C, $4C C, $7E C, $CD C, $A2 C, $0A C,
+$20 C, $10 C, $C7 C, $18 C, $69 C, $01 C, $A2 C, $0A C, $20 C, $26 C, $C7 C, $20 C, $70 C, $C7 C, $AF C, $FA C,
+$C0 C, $00 C, $20 C, $8F C, $CE C, $C8 C, $D0 C, $F6 C, $60 C, $A2 C, $0A C, $20 C, $10 C, $C7 C, $20 C, $70 C,
+$C7 C, $A0 C, $00 C, $20 C, $82 C, $CE C, $8F C, $FA C, $C0 C, $00 C, $C8 C, $D0 C, $F6 C, $A2 C, $09 C, $20 C,
+$10 C, $C7 C, $18 C, $69 C, $01 C, $A2 C, $09 C, $20 C, $26 C, $C7 C, $B0 C, $03 C, $4C C, $BF C, $CD C, $A2 C,
+$0A C, $20 C, $10 C, $C7 C, $18 C, $69 C, $01 C, $A2 C, $0A C, $20 C, $26 C, $C7 C, $20 C, $70 C, $C7 C, $20 C,
+$82 C, $CE C, $8F C, $FA C, $C0 C, $00 C, $C8 C, $D0 C, $F6 C, $60 C, $A9 C, $01 C, $A2 C, $03 C, $20 C, $26 C,
+$C7 C, $4C C, $15 C, $CE C, $A9 C, $04 C, $A2 C, $03 C, $20 C, $26 C, $C7 C, $4C C, $15 C, $CE C, $A9 C, $11 C,
+$A2 C, $03 C, $20 C, $26 C, $C7 C, $4C C, $15 C, $CE C, $A9 C, $21 C, $A2 C, $03 C, $20 C, $26 C, $C7 C, $4C C,
+$15 C, $CE C, $A9 C, $22 C, $A2 C, $03 C, $20 C, $26 C, $C7 C, $4C C, $15 C, $CE C, $A9 C, $27 C, $A2 C, $03 C,
+$20 C, $26 C, $C7 C, $4C C, $15 C, $CE C, $A9 C, $28 C, $A2 C, $03 C, $20 C, $26 C, $C7 C, $4C C, $15 C, $CE C,
+$A2 C, $03 C, $20 C, $26 C, $C7 C, $A2 C, $0F C, $20 C, $10 C, $C7 C, $C9 C, $02 C, $D0 C, $2A C, $A2 C, $03 C,
+$20 C, $10 C, $C7 C, $C9 C, $00 C, $F0 C, $21 C, $C9 C, $28 C, $F0 C, $1D C, $C9 C, $2B C, $F0 C, $19 C, $C9 C,
+$2F C, $F0 C, $0E C, $C9 C, $11 C, $F0 C, $0A C, $A9 C, $27 C, $A2 C, $03 C, $20 C, $26 C, $C7 C, $4C C, $48 C,
+$CE C, $A9 C, $28 C, $A2 C, $03 C, $20 C, $26 C, $C7 C, $A2 C, $11 C, $20 C, $10 C, $C7 C, $20 C, $70 C, $C7 C,
+$A2 C, $0D C, $20 C, $10 C, $C7 C, $A2 C, $11 C, $20 C, $26 C, $C7 C, $A2 C, $03 C, $20 C, $10 C, $C7 C, $A2 C,
+$10 C, $20 C, $26 C, $C7 C, $A2 C, $0E C, $20 C, $10 C, $C7 C, $A8 C, $68 C, $68 C, $68 C, $68 C, $68 C, $68 C,
+$68 C, $68 C, $68 C, $68 C, $68 C, $68 C, $68 C, $68 C, $68 C, $68 C, $FA C, $28 C, $D8 C, $C9 C, $01 C, $4C C,
+$FF C, $CF C, $BA C, $E0 C, $F5 C, $B0 C, $03 C, $B3 C, $0A C, $60 C, $A2 C, $08 C, $4C C, $9C C, $CE C, $BA C,
+$E0 C, $F5 C, $B0 C, $03 C, $93 C, $0A C, $60 C, $A2 C, $08 C, $4C C, $FA C, $CE C, $08 C, $DA C, $BA C, $E0 C,
+$02 C, $90 C, $03 C, $4C C, $89 C, $C7 C, $E0 C, $01 C, $F0 C, $27 C, $A9 C, $00 C, $48 C, $A2 C, $02 C, $20 C,
+$10 C, $C7 C, $18 C, $69 C, $06 C, $AA C, $20 C, $10 C, $C7 C, $48 C, $A2 C, $03 C, $20 C, $10 C, $C7 C, $18 C,
+$69 C, $06 C, $AA C, $20 C, $10 C, $C7 C, $48 C, $B3 C, $01 C, $AA C, $68 C, $68 C, $68 C, $68 C, $28 C, $8A C,
+$60 C, $A9 C, $00 C, $48 C, $48 C, $A2 C, $03 C, $20 C, $10 C, $C7 C, $18 C, $69 C, $07 C, $AA C, $20 C, $10 C,
+$C7 C, $48 C, $A2 C, $04 C, $20 C, $10 C, $C7 C, $18 C, $69 C, $07 C, $AA C, $20 C, $10 C, $C7 C, $48 C, $B3 C,
+$01 C, $AA C, $68 C, $68 C, $68 C, $68 C, $68 C, $28 C, $8A C, $60 C, $08 C, $48 C, $DA C, $BA C, $E0 C, $02 C,
+$90 C, $03 C, $4C C, $3E C, $C7 C, $E0 C, $01 C, $D0 C, $03 C, $4C C, $37 C, $CF C, $A9 C, $00 C, $48 C, $A2 C,
+$02 C, $20 C, $10 C, $C7 C, $18 C, $69 C, $07 C, $AA C, $20 C, $10 C, $C7 C, $48 C, $A2 C, $03 C, $20 C, $10 C,
+$C7 C, $18 C, $69 C, $07 C, $AA C, $20 C, $10 C, $C7 C, $48 C, $A2 C, $05 C, $20 C, $10 C, $C7 C, $93 C, $01 C,
+$68 C, $68 C, $68 C, $68 C, $68 C, $28 C, $60 C, $A9 C, $00 C, $48 C, $48 C, $A2 C, $03 C, $20 C, $10 C, $C7 C,
+$18 C, $69 C, $08 C, $AA C, $20 C, $10 C, $C7 C, $48 C, $A2 C, $04 C, $20 C, $10 C, $C7 C, $18 C, $69 C, $08 C,
+$AA C, $20 C, $10 C, $C7 C, $48 C, $A2 C, $06 C, $20 C, $10 C, $C7 C, $93 C, $01 C, $68 C, $68 C, $68 C, $68 C,
+$68 C, $68 C, $28 C, $60 C, $EB C, $48 C, $7B C, $48 C, $EB C, $48 C, $A2 C, $07 C, $20 C, $10 C, $C7 C, $EB C,
+$A2 C, $06 C, $20 C, $10 C, $C7 C, $5B C, $BB C, $B5 C, $00 C, $AA C, $68 C, $EB C, $68 C, $5B C, $68 C, $EB C,
+$8A C, $60 C, $78 C, $D8 C, $A9 C, $00 C, $20 C, $70 C, $C7 C, $A9 C, $C7 C, $8D C, $F8 C, $07 C, $A9 C, $01 C,
+$8D C, $42 C, $00 C, $A9 C, $70 C, $8D C, $43 C, $00 C, $A9 C, $00 C, $8D C, $44 C, $00 C, $8D C, $46 C, $00 C,
+$8D C, $47 C, $00 C, $A9 C, $08 C, $8D C, $45 C, $00 C, $20 C, $0B C, $C7 C, $B0 C, $17 C, $AD C, $00 C, $08 C,
+$C9 C, $01 C, $D0 C, $10 C, $AD C, $01 C, $08 C, $F0 C, $0B C, $A2 C, $70 C, $A9 C, $08 C, $48 C, $A9 C, $00 C,
+$48 C, $4C C, $FF C, $CF C, $AD C, $00 C, $00 C, $C9 C, $00 C, $D0 C, $10 C, $AD C, $01 C, $00 C, $C9 C, $C7 C,
+$D0 C, $09 C, $A9 C, $FA C, $48 C, $A9 C, $B9 C, $48 C, $4C C, $FF C, $CF C, $20 C, $E8 C, $C7 C, $A2 C, $00 C,
+$BD C, $65 C, $C7 C, $F0 C, $06 C, $20 C, $E0 C, $C7 C, $E8 C, $80 C, $F5 C, $A9 C, $DF C, $48 C, $A9 C, $FF C,
+$48 C, $4C C, $FF C, $CF C,
+: GS-STORAGE-FIRMWARE-BUILD ( -- ) \ CFFF is RTS; the rest above the body is empty
+ GS-STORAGE-FW-BYTES GS-SLOT-ROM7 256 MOVE GS-SLOT-EXPANSION 2048 255 FILL
+ GS-STORAGE-FW-BYTES 256 + GS-SLOT-EXPANSION GS-STORAGE-FW-SIZE MOVE 96 GS-SLOT-EXPANSION 2047 + C! ;

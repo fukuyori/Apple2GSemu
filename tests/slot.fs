@@ -1,5 +1,6 @@
 \ Slot ROM routing is tested with synthetic bytes, not ROM assets.
 INCLUDE src/apple2gs.fs ALSO GS DEFINITIONS DECIMAL
+INCLUDE src/storage-firmware-source.fs
 VARIABLE SL-CHECKS
 : SL= 2DUP <> IF ." SLOT expected/got " . . CR -4720 THROW THEN 2DROP 1 SL-CHECKS +! ;
 : SL-FLOAT 239 ;
