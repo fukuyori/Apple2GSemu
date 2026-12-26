@@ -1,5 +1,35 @@
 # 検証記録
 
+## 現在の状態(2026-12-26)
+
+### 窓で、レモンの操作で確認したこと
+
+| 内容 | 版 | 参照 |
+|---|---|---|
+| System 6の起動、Finderの操作、Teachでのコピー、保存、読み直し | `run-player.ps1` | [OS_FILE_OPERATIONS.md](OS_FILE_OPERATIONS.md) |
+| synthLABの音と10分の継続 | `run-player.ps1` | [PLAYER_SPEED.md](PLAYER_SPEED.md) |
+| 5.25インチのProDOS 2.4の起動、書込み、保存、再開 | `run-player.ps1` | [FLOPPY525.md](FLOPPY525.md) |
+| 単体の実行ファイル: System 6、音、保存と引継ぎ、二重起動の拒否 | 署名なし | [APP.md](APP.md) |
+| 単体の実行ファイル: 3.5インチのArkanoid II | 署名なし | [C02C_READ.md](C02C_READ.md) |
+
+### 自動試験
+
+- 全試験95本: `3d561d0`の内容で合格。`video-host`と`video-integration`は小さな窓を短時間開く。
+- `test-app`(109検査)、`test-app-save`(81検査): `4961ae5`の内容で合格。`test-app-cli`は95本に含む。
+- `test-player-persistence`: `3d561d0`の変更を入れた内容で合格。
+- 実ディスクでの比較: 単体の実行ファイルと`run-player.ps1`で、CPUの状態、画面、PRAM、各ディスクが一致。`$C01E`の修正前の版で行った。
+
+### 確認していないこと
+
+- インストール、アンインストール、アンインストーラーの署名
+- 署名付きの実行ファイルでの窓
+- Windows 11以外のWindows、macOS、Linux
+- Tetrisの実際の遊び(窓なしでタイトルまで確認)
+- 他の処理を止めた状態での速度([PLAYER_SPEED.md](PLAYER_SPEED.md)は仮の値)
+- 実機との直接の比較。資料と、MAMEなどの参照実装との照合だけ
+
+以下は段階ごとの記録。「未検証」などの記述は、それぞれの時点のもの。
+
 ## P0：2026-12-18
 
 担当ロク。サブ担当の成果物をメインで再実行した。結果はエミュレータの起動確認ではない。

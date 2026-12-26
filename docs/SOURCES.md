@@ -1,5 +1,19 @@
 # 参照資料と確認範囲
 
+## 取り込んだものと許諾(2026-12-26)
+
+| 元 | 使った所 | 許諾の表示 |
+|---|---|---|
+| Apple2e(同じ作者) | `src/video.fs`、`src/video-scanner.fs` | `licenses/apple2e-MIT.txt` |
+| a2rs | `src/font.fs`の字形、`src/video.fs`、`src/video-scanner.fs` | `licenses/a2rs-MIT.txt` |
+| MAME `es5503.cpp` | `src/doc.fs`の音量の表 | `licenses/mame-es5503-BSD-3-Clause.txt` |
+| MAME `flopimg.cpp` | GCRの64 byteの表 | `licenses/mame-gcr-BSD-3-Clause.txt` |
+| Forth Sigma | 実行ファイルに含まれる実行部分 | 配布物の`licenses/FORTH-Sigma-*` |
+
+MAMEのそのほかの部分は、動作の照合に使っただけで移植していない。KEGS(GPLv3)も動作の照合だけに使い、コードは取り込んでいない。
+
+以下は開発中に確認した資料の記録。
+
 確認日：2026-12-18（SCCは2026-12-23追記）。計画書の `[L番号]` と `[W番号]` は本書に対応する。
 
 ## ローカル実装
