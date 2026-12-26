@@ -22,8 +22,8 @@ CREATE PC-EXPECTED GS-DOC-MIX-BINS CELLS ALLOT
   16 PC-RANDOM GS-DOC-CONTROL ! GS-DOC-CONTROL @ 15 AND 1+ TO volume
   GS-PN-BIN @ TO bin 900 PC-RANDOM 1+ TO count
   count 1+ 0 DO I CELLS PC-EXPECTED + OFF LOOP
-  count 0 DO 600000 PC-RANDOM 300000 - DUP bin I + GS-DOC-MIX-CELL !
-   volume * 128 / I CELLS PC-EXPECTED + +! LOOP
+  count 0 DO 600000 PC-RANDOM 300000 - 256 * 256 PC-RANDOM + DUP bin I + GS-DOC-MIX-CELL !
+   volume * 32768 / I CELLS PC-EXPECTED + +! LOOP
   bin 544 * TO tick
   6 PC-RANDOM 0 ?DO \ an edge holds its level from the first bin that starts at or after it
    bin count + 544 * tick - PC-RANDOM tick + TO value

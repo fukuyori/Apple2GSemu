@@ -162,7 +162,37 @@ CREATE GS-DOC-PAGE-ZEROS 256 ALLOT GS-DOC-PAGE-ZEROS 256 ERASE
  acc voice GS-DOC-WAVE-SHIFT RSHIFT voice GS-DOC-WAVE-MASK AND voice GS-DOC-WAVE-BASE OR 65535 AND GS-DOC-RAM + C@ ;
 \ Waveform mixing, off by default; it changes no guest-visible state. MIX-BUFFER is a ring of bins of
 \ 544 ticks, the scan period of 32 voices: 26320 bins per second. A bin holds the sum over the voices of
-\ (sample - 128) * volume at its start. The reader clears bins, at least once every 4096.
+\ (sample - 128) * level at its start, where a level is 256 for each volume step. The reader clears bins, at least once every 4096.
+\ What a volume register is worth in the mix, times 256. Straight is the plain product. Measured follows
+\ the level MAME reports for an Apple IIgs and lets the uppermost enabled voice count three times; the
+\ table comes from the constants of its es5503.cpp, see licenses/mame-es5503-BSD-3-Clause.txt.
+CREATE GS-DOC-MEASURED-LEVELS
+0 , -274 , -274 , -274 , -274 , -274 , -273 , -273 , -272 , -272 , -270 , -268 , -266 , -261 , -255 ,
+-246 , -233 , -215 , -189 , -152 , -103 , -38 , 45 , 147 , 269 , 409 , 567 , 740 , 925 , 1120 , 1324 ,
+1534 , 1749 , 1969 , 2193 , 2419 , 2648 , 2880 , 3113 , 3348 , 3585 , 3823 , 4063 , 4304 , 4547 , 4790 ,
+5035 , 5280 , 5527 , 5775 , 6024 , 6273 , 6524 , 6775 , 7028 , 7281 , 7535 , 7789 , 8045 , 8301 , 8558 ,
+8816 , 9074 , 9333 , 9592 , 9853 , 10114 , 10375 , 10637 , 10900 , 11163 , 11427 , 11692 , 11957 , 12222 ,
+12488 , 12755 , 13022 , 13290 , 13558 , 13827 , 14096 , 14365 , 14635 , 14906 , 15177 , 15448 , 15720 ,
+15992 , 16265 , 16538 , 16812 , 17086 , 17360 , 17635 , 17910 , 18186 , 18462 , 18738 , 19015 , 19292 ,
+19569 , 19847 , 20125 , 20404 , 20683 , 20962 , 21242 , 21522 , 21802 , 22083 , 22364 , 22645 , 22926 ,
+23208 , 23491 , 23773 , 24056 , 24339 , 24623 , 24907 , 25191 , 25475 , 25760 , 26045 , 26330 , 26616 ,
+26902 , 27188 , 27474 , 27761 , 28048 , 28335 , 28623 , 28910 , 29198 , 29487 , 29775 , 30064 , 30353 ,
+30643 , 30932 , 31222 , 31512 , 31803 , 32093 , 32384 , 32675 , 32967 , 33258 , 33550 , 33842 , 34135 ,
+34427 , 34720 , 35013 , 35306 , 35600 , 35893 , 36187 , 36481 , 36776 , 37070 , 37365 , 37660 , 37956 ,
+38251 , 38547 , 38843 , 39139 , 39435 , 39731 , 40028 , 40325 , 40622 , 40920 , 41217 , 41515 , 41813 ,
+42111 , 42409 , 42708 , 43006 , 43305 , 43605 , 43904 , 44203 , 44503 , 44803 , 45103 , 45403 , 45704 ,
+46004 , 46305 , 46606 , 46907 , 47209 , 47510 , 47812 , 48114 , 48416 , 48718 , 49020 , 49323 , 49626 ,
+49929 , 50232 , 50535 , 50839 , 51142 , 51446 , 51750 , 52054 , 52358 , 52663 , 52968 , 53272 , 53577 ,
+53882 , 54188 , 54493 , 54799 , 55105 , 55410 , 55717 , 56023 , 56329 , 56636 , 56942 , 57249 , 57556 ,
+57863 , 58171 , 58478 , 58786 , 59094 , 59402 , 59710 , 60018 , 60326 , 60635 , 60943 , 61252 , 61561 ,
+61870 , 62180 , 62489 , 62799 , 63108 , 63418 , 63728 , 64038 , 64348 , 64659 , 64969 , 65280 ,
+CREATE GS-DOC-LEVELS 256 CELLS ALLOT VARIABLE GS-DOC-MEASURED VARIABLE GS-DOC-TOP-WEIGHT
+: GS-DOC-MEASURED! ( flag -- ) \ takes effect on what is mixed from now on
+ 0<> DUP GS-DOC-MEASURED ! IF 3 GS-DOC-TOP-WEIGHT ! GS-DOC-MEASURED-LEVELS GS-DOC-LEVELS 256 CELLS MOVE ELSE
+  1 GS-DOC-TOP-WEIGHT ! 256 0 DO I 256 * GS-DOC-LEVELS I CELLS + ! LOOP THEN ;
+FALSE GS-DOC-MEASURED!
+: GS-DOC-MIX-LEVEL ( volume voice -- level )
+ SWAP CELLS GS-DOC-LEVELS + @ SWAP GS-DOC-ENABLED @ 1- = IF GS-DOC-TOP-WEIGHT @ * THEN ;
 VARIABLE GS-DOC-MIX-ON 4096 CONSTANT GS-DOC-MIX-BINS CREATE GS-DOC-MIX-BUFFER GS-DOC-MIX-BINS CELLS ALLOT
 GS-DOC-MIX-BUFFER GS-DOC-MIX-BINS CELLS ERASE
 VARIABLE GS-DOC-MIX-AT \ tick of the first visit being mixed
@@ -181,13 +211,13 @@ VARIABLE GS-DOC-AM-VOICE -1 GS-DOC-AM-VOICE ! VARIABLE GS-DOC-AM-VOLUME VARIABLE
  count 0 DO
   at GS-DOC-AM-AT @ < IF GS-DOC-AM-VOLUME @ ELSE
    source at GS-DOC-AM-AT @ - period / source GS-DOC-WAVE-STEP * GS-DOC-AM-ACC @ + GS-DOC-WAVE-SAMPLE THEN TO volume
-  voice acc GS-DOC-WAVE-SAMPLE 128 - volume * TO sample
+  voice acc GS-DOC-WAVE-SAMPLE 128 - volume voice GS-DOC-MIX-LEVEL * TO sample
   at period + GS-DOC-MIX-BIN at GS-DOC-MIX-BIN ?DO sample I GS-DOC-MIX-CELL +! LOOP
   voice GS-DOC-WAVE-STEP acc + TO acc at period + TO at LOOP ;
 : GS-DOC-MIX-VOICE { voice acc count | freq volume shift mask base period at first last -- } \ count running visits
  GS-DOC-MIX-ON @ 0= IF EXIT THEN voice acc GS-DOC-AM-NOTE voice GS-DOC-AM-SOURCE? IF EXIT THEN
  GS-DOC-AM-VOICE @ voice = IF voice acc count GS-DOC-MIX-MODULATED EXIT THEN
- GS-DOC-REGS 64 + voice + C@ TO volume volume 0= IF EXIT THEN
+ GS-DOC-REGS 64 + voice + C@ voice GS-DOC-MIX-LEVEL TO volume volume 0= IF EXIT THEN
  voice GS-DOC-WAVE-STEP TO freq voice GS-DOC-WAVE-SHIFT TO shift
  voice GS-DOC-WAVE-MASK TO mask voice GS-DOC-WAVE-BASE GS-DOC-RAM + TO base
  GS-DOC-SCAN-PERIOD 16 * TO period GS-DOC-MIX-AT @ TO at
@@ -200,7 +230,8 @@ VARIABLE GS-DOC-AM-VOICE -1 GS-DOC-AM-VOICE ! VARIABLE GS-DOC-AM-VOLUME VARIABLE
 : GS-DOC-MIX-SLOT { | voice sample -- } \ GS-DOC-SCAN-SLOT, with the visit added to the mix
  GS-DOC-MIX-ON @ 0= GS-DOC-SCAN @ 31 > OR IF GS-DOC-SCAN-SLOT EXIT THEN
  GS-DOC-SCAN @ TO voice voice GS-DOC-CONTROL@ 1 AND GS-DOC-SCAN-SLOT IF EXIT THEN
- GS-DOC-BUS @ 0= voice GS-DOC-AM-SOURCE? OR IF EXIT THEN GS-DOC-BUS @ 128 - GS-DOC-REGS 64 + voice + C@ * TO sample
+ GS-DOC-BUS @ 0= voice GS-DOC-AM-SOURCE? OR IF EXIT THEN GS-DOC-BUS @ 128 -
+ GS-DOC-REGS 64 + voice + C@ voice GS-DOC-MIX-LEVEL * TO sample
  GS-DOC-SCAN-PERIOD 16 * GS-DOC-TIME @ + GS-DOC-MIX-BIN GS-DOC-TIME @ GS-DOC-MIX-BIN ?DO sample I GS-DOC-MIX-CELL +! LOOP ;
 : GS-DOC-LOOK-HALTED { voice acc ctrl | partner -- visits }
  GS-DOC-PREV-HALT voice + C@ 0= IF 0 EXIT THEN
