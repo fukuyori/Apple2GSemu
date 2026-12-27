@@ -1,5 +1,5 @@
 \ What the standalone player keeps between runs: the settings and every disk, as ordinary files.
-\ Include in GS after app-files.fs. docs/APP.md describes the folder.
+\ Include in GS after state.fs. docs/APP.md describes the folder.
 BASE @ DECIMAL
 ALSO EXTENSION ALSO GS DEFINITIONS
 4 CONSTANT GS-APP-ROLES \ 0 settings, 1 hard disk, 2 3.5-inch, 3 5.25-inch
@@ -113,15 +113,29 @@ CREATE GS-APP-LOCK-IDS 4 CELLS ALLOT \ two cells that name this run, then the tw
  role 2 = IF GS-APP-PATH GS-PF35-SAVE THEN role 3 = IF GS-APP-PATH GS-PF525-SAVE THEN
  GS-APP-PATH size GS-APP-SLURP TO memory memory 0= IF GS-MEDIA-HOST-IO THROW THEN
  memory size role GS-APP-RECORD GS-APP-SAVED GS-APP-NOTE memory FREE DROP ;
+: GS-APP-STATE-PATH ( slot -- address length ) >R S" state.bin" R> GS-APP-SLOT-FILE ;
+\ Before the disks, because writing them ends a disk write that the guest has not finished. Its number is
+\ that of the record to come, so without that record it is never used. The disks matter more: go on after an error.
+: GS-APP-STORE-STATE { slot -- }
+ GS-APP-RECORD CELL+ @ 1+ slot GS-APP-STATE-PATH ['] GS-STATE-SAVE CATCH IF 2DROP DROP
+  slot GS-APP-STATE-PATH DELETE-FILE DROP S" 続きから始めるための状態は保存できませんでした" GS-APP-ERROR CR THEN ;
 : GS-APP-STORE { | slot file -- } \ into the slot that is not in use; its record comes last
  GS-PLAYER-DRAIN-STORAGE GS-RTC-SYNC
  GS-APP-SLOT @ 1 = IF 2 ELSE 1 THEN TO slot slot GS-APP-SLOT-FOLDER GS-APP-NEW-FOLDER
  S" save.dat" slot GS-APP-SLOT-FILE 2DUP DELETE-FILE DROP FILE-STATUS NIP 0= IF GS-MEDIA-HOST-IO THROW THEN
- GS-APP-ROLES 0 DO I slot GS-APP-STORE-ROLE LOOP
+ slot GS-APP-STORE-STATE GS-APP-ROLES 0 DO I slot GS-APP-STORE-ROLE LOOP
  GS-APP-MARK GS-APP-RECORD ! 1 GS-APP-RECORD CELL+ +! GS-APP-RECORD GS-APP-RECORD-CRC GS-APP-RECORD 18 CELLS + !
  S" save.new" slot GS-APP-SLOT-FILE DUP >R GS-APP-PATH-2 SWAP MOVE GS-APP-PATH-2 R@ W/O BIN CREATE-FILE THROW TO file
  GS-APP-RECORD GS-APP-RECORD-BYTES file WRITE-FILE THROW file CLOSE-FILE THROW
- GS-APP-PATH-2 R> S" save.dat" slot GS-APP-SLOT-FILE RENAME-FILE THROW slot GS-APP-SLOT ! ;
+ GS-APP-PATH-2 R> S" save.dat" slot GS-APP-SLOT-FILE RENAME-FILE THROW slot GS-APP-SLOT !
+ 3 slot - GS-APP-STATE-PATH DELETE-FILE DROP ; \ only the newest state can be used, and it is large
+: GS-APP-CONTINUE ( -- ) \ the machine as it was at the save in use; call it after the power-on
+ GS-APP-SLOT @ IF GS-APP-RECORD CELL+ @ GS-APP-SLOT @ GS-APP-STATE-PATH GS-STATE-LOAD ELSE GS-STATE-NONE THEN
+ CASE GS-STATE-GOOD OF GS-PLAYER-RESET EXIT ENDOF
+  GS-STATE-FOREIGN OF S" 保存した状態は、別の版のapple2gsのものです" GS-APP-ERROR ENDOF
+  GS-STATE-DAMAGED OF S" 保存した状態が壊れています" GS-APP-ERROR ENDOF
+  S" 続きから始めるための状態がありません" GS-APP-ERROR ENDCASE CR
+ ." --resumeを付けなければ、保存したディスクから起動します。" CR GS-APP-FAILED THROW ;
 : GS-APP-CLOSE-SAVE { | error -- failed? } \ after a run that ended as the user wanted
  GS-APP-SAVING? 0= IF FALSE EXIT THEN
  ['] GS-APP-STORE CATCH TO error error GS-APP-FAILED = IF TRUE EXIT THEN

@@ -18,6 +18,7 @@ TRUE S" --floppy35" GS-APP-OPTION: GS-APP-FLOPPY35
 TRUE S" --floppy525" GS-APP-OPTION: GS-APP-FLOPPY525
 TRUE S" --char-rom" GS-APP-OPTION: GS-APP-CHAR-ROM
 TRUE S" --state-dir" GS-APP-OPTION: GS-APP-STATE-DIR
+FALSE S" --resume" GS-APP-OPTION: GS-APP-RESUME
 FALSE S" --no-save" GS-APP-OPTION: GS-APP-NO-SAVE
 FALSE S" --no-sound" GS-APP-OPTION: GS-APP-NO-SOUND
 FALSE S" --help" GS-APP-OPTION: GS-APP-HELP
@@ -51,7 +52,9 @@ VARIABLE GS-APP-ERRORS
  GS-APP-FLOPPY35 GS-APP-GIVEN? GS-APP-DISK GS-APP-GIVEN? 0= AND IF
   S" --floppy35には--diskも必要です。" GS-APP-ERROR CR THEN
  GS-APP-NO-SAVE GS-APP-GIVEN? GS-APP-STATE-DIR GS-APP-GIVEN? AND IF
-  S" --no-saveと--state-dirは一緒に使えません。" GS-APP-ERROR CR THEN ;
+  S" --no-saveと--state-dirは一緒に使えません。" GS-APP-ERROR CR THEN
+ GS-APP-NO-SAVE GS-APP-GIVEN? GS-APP-RESUME GS-APP-GIVEN? AND IF
+  S" --no-saveと--resumeは一緒に使えません。" GS-APP-ERROR CR THEN ;
 : GS-APP-TITLE ." Apple IIgs Emulator " GS-APP-VERSION TYPE CR ;
 : GS-APP-USAGE
  GS-APP-TITLE CR
@@ -67,6 +70,7 @@ VARIABLE GS-APP-ERRORS
  ." その他" CR
  ."   --char-rom FILE    文字ROM (344S0047)。省略すると内蔵の字形" CR
  ."   --state-dir DIR    設定とディスクの保存先" CR
+ ."   --resume           前回終了した時の続きから始める" CR
  ."   --no-save          保存しない" CR
  ."   --no-sound         音を出さない" CR
  ."   --help             この説明を表示" CR

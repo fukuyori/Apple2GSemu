@@ -19,7 +19,7 @@ INCLUDE src/app-cli.fs
 : SHOW ( option -- ) DUP GS-APP-GIVEN? IF DUP GS-APP-NAME TYPE ." =[" GS-APP-VALUE TYPE ." ]" CR ELSE DROP THEN ;
 : MAIN GS-APP-ARGUMENTS CASE
  GS-APP-START OF ." START" CR GS-APP-ROM SHOW GS-APP-MCU-ROM SHOW GS-APP-PRAM SHOW GS-APP-DISK SHOW GS-APP-FLOPPY35 SHOW
-  GS-APP-FLOPPY525 SHOW GS-APP-CHAR-ROM SHOW GS-APP-STATE-DIR SHOW GS-APP-NO-SAVE SHOW GS-APP-NO-SOUND SHOW ENDOF
+  GS-APP-FLOPPY525 SHOW GS-APP-CHAR-ROM SHOW GS-APP-STATE-DIR SHOW GS-APP-RESUME SHOW GS-APP-NO-SAVE SHOW GS-APP-NO-SOUND SHOW ENDOF
  GS-APP-REFUSED OF DEPTH IF ." DEPTH" CR THEN QUIT ENDOF ENDCASE DEPTH IF ." DEPTH" CR QUIT THEN ;
 ' MAIN APP-ENTRY!
 SAVESYS $relative/cli.exe
@@ -49,7 +49,7 @@ function Assert-Cli([string[]]$Arguments,[int]$Exit,[string[]]$Contains,[string[
  foreach($text in $Excludes+'DEPTH'){$script:checks++;if($result.Text.Contains($text)){throw "unexpected '$text': $($Arguments-join' ')`n$($result.Text)"}}
 }
 $need=@('--rom','r.bin','--mcu-rom','m.bin','--pram','p.bin')
-$options=@('--rom','--mcu-rom','--pram','--disk','--floppy35','--floppy525','--char-rom','--state-dir','--no-save','--no-sound','--help','-V')
+$options=@('--rom','--mcu-rom','--pram','--disk','--floppy35','--floppy525','--char-rom','--state-dir','--resume','--no-save','--no-sound','--help','-V')
 # The help lists every option the program knows, and wins over errors.
 Assert-Cli @('--help') 0 ($options+@("Apple IIgs Emulator $version")) @('START','apple2gs: ')
 Assert-Cli @('--bad','--help') 0 @('使い方') @('不明')
@@ -66,8 +66,8 @@ Assert-Cli @('--rom','r.bin','--pram','p.bin') 1 @('必要な指定がありま�
 Assert-Cli $need 0 @('START',"--rom=[r.bin]`n","--mcu-rom=[m.bin]`n","--pram=[p.bin]`n") @('--disk=','--no-save=')
 Assert-Cli @('--no-sound','--floppy525','a b.dsk','--pram','日本語 フォルダー/設 定.bin','--mcu-rom','C:\x y\m.bin','--rom','-r') 0 @(
  'START',"--floppy525=[a b.dsk]`n","--pram=[日本語 フォルダー/設 定.bin]`n","--mcu-rom=[C:\x y\m.bin]`n","--rom=[-r]`n",'--no-sound=[]')
-Assert-Cli ($need+@('--disk','h.zip','--floppy35','f.2mg','--char-rom','c.bin','--state-dir','s')) 0 @(
- "--disk=[h.zip]`n","--floppy35=[f.2mg]`n","--char-rom=[c.bin]`n","--state-dir=[s]`n")
+Assert-Cli ($need+@('--disk','h.zip','--floppy35','f.2mg','--char-rom','c.bin','--state-dir','s','--resume')) 0 @(
+ "--disk=[h.zip]`n","--floppy35=[f.2mg]`n","--char-rom=[c.bin]`n","--state-dir=[s]`n",'--resume=[]')
 # Mistakes.
 Assert-Cli ($need+'--bad') 1 @('不明な指定です: --bad','--help') @('START')
 Assert-Cli ($need+'game.2mg') 1 @('不明な指定です: game.2mg') @('START')
@@ -79,4 +79,5 @@ Assert-Cli ($need+@('--disk','--no-save')) 1 @('値がありません: --disk') 
 Assert-Cli ($need+@('--rom','r2.bin')) 1 @('同じ指定が2回あります: --rom') @('START')
 Assert-Cli ($need+@('--floppy35','f.2mg')) 1 @('--floppy35には--diskも必要です。') @('START')
 Assert-Cli ($need+@('--no-save','--state-dir','s')) 1 @('--no-saveと--state-dirは一緒に使えません。') @('START')
+Assert-Cli ($need+@('--no-save','--resume')) 1 @('--no-saveと--resumeは一緒に使えません。') @('START')
 [ordered]@{success=$true;checks=$checks;version=$version;output="APP-CLI-CHECKS $checks APP-CLI-PASS"}|ConvertTo-Json

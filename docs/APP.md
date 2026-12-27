@@ -7,6 +7,7 @@
 | 引数、ヘルプ、版 | `src/app-cli.fs`、`VERSION` | 実装済み(#3917) |
 | ROMとディスクの読込み | `src/app-files.fs` | 実装済み(#3918) |
 | 保存、引継ぎ、二重起動の防止 | `src/app-save.fs` | 実装済み(#3919) |
+| 実行途中の状態の保存と復元 | `src/state.fs` | 実装済み(#3129)。窓での確認はまだ |
 | 起動と終了 | `src/app.fs` | 実装済み |
 | 作成スクリプト | `scripts/build-app.ps1` | 実装済み(#3920) |
 
@@ -71,7 +72,7 @@ pwsh -NoProfile -File scripts/build-installer.ps1 -Check       # 設定の検査
 <保存先>/<8桁の番号>/lock          使用中の印
 <保存先>/<8桁の番号>/1/            保存の枠1
 <保存先>/<8桁の番号>/2/            保存の枠2
-  pram.bin  disk.2mg  floppy35.2mg  floppy525.dsk  save.dat
+  pram.bin  disk.2mg  floppy35.2mg  floppy525.dsk  save.dat  state.bin
 ```
 
 - **番号:** PRAMと各ディスクの、大きさとCRC32から決める。名前や場所が変わっても、内容が同じなら同じ保存を使う。ZIPと、それを展開した2IMGも同じになる。1つでも違えば別の保存になる。
@@ -81,6 +82,9 @@ pwsh -NoProfile -File scripts/build-installer.ps1 -Check       # 設定の検査
 - **保存しない時:** `--no-save`、エラーでの終了、ゲストがCPUを止めた時。前回の保存は残る。
 - **二重起動:** `lock`を開いたままにする。自分の番号を書いたファイル`lock-<番号>`を作り、`lock`へ改名し、開いて自分の番号が読めた時だけ起動する。Windowsでは開いているファイルへ改名で上書きできないので、上書きできた`lock`は前回の異常終了の残りである。同じ瞬間の起動は、最後に改名した1つに決まる。番号は、時刻と、時計を4,000回読んだ値を混ぜた数である。以前は時刻とメモリーの位置で、位置が毎回同じだったため、同じマイクロ秒に始めた2つが両方とも起動できた。`test-app-save`は、4つを同じ時刻に始めることを繰り返して確かめる。待ち時間には頼らない。Windows以外ではこの方法は働かない。
 - **コンソール窓を閉じる、または強制終了すると、保存されない。** 終了には、画面の窓の閉じるボタンかF12を使う。
+- **実行途中の状態:** `state.bin`は、エミュレーターのデータ領域とヒープをそのまま書いたもの。先頭に、目印、作成ごとの番号、保存の番号、ヒープの大きさ、全体のCRC32を置く。`--resume`の時は、すべて確かめてから今の状態を置き換え、時計をPCの時刻に合わせる。合わなければ、理由を表示して止まり、何も変えない。最新の保存の分だけを残す。書けなかった時は知らせて、ディスクの保存は続ける。
+- 状態は、ディスクより先に書く。5.25インチの保存は、ゲストが書込み中なら、その書込みを終わらせるためである。
+- 窓は状態に含めない。開き直した時に、押されていないキーとマウスのボタンをゲストへ伝える。
 - 3.5インチと5.25インチに、通常の形式で表せない書込みがあると、保存は失敗する。`run-player.ps1`のような磁束の書出しは、まだない。
 
 ## 受け付けるファイル
@@ -94,7 +98,7 @@ ZIPはSigmaの`ZIP-OPEN`などを使わず、`src/app-files.fs`が一覧を読�
 
 ## コード領域
 
-3.5インチ、5.25インチ、引数、読込み、保存、起動をすべて含めた空きは4,674 op(上限は65,535 op)。4,500を下回りそうなら止めて相談する(2026-12-26、レモンの了承)。拡張(CRC32、`INFLATE`)の読込みに約1,400 opを使う。
+3.5インチ、5.25インチ、引数、読込み、保存、起動、実行途中の状態をすべて含めた空きは6,314 op(2026-12-27、上限は65,535 op)。実行ファイルで使わない87語は、`scripts/app-source.ps1`が作成時に外す。一覧も同じファイルにある。必要な語を外すと、作成が失敗する。4,500を下回りそうなら止めて相談する(2026-12-26、レモンの了承)。拡張(CRC32、`INFLATE`)の読込みに約1,400 opを使う。
 
 ## 試験
 
@@ -102,7 +106,10 @@ ZIPはSigmaの`ZIP-OPEN`などを使わず、`src/app-files.fs`が一覧を読�
 pwsh -NoProfile -File scripts/test-app-cli.ps1
 pwsh -NoProfile -File scripts/test-app.ps1 -Pram <256byteのPRAM>
 pwsh -NoProfile -File scripts/test-app-save.ps1 -Pram <256byteのPRAM>
+pwsh -NoProfile -File scripts/test-app-state.ps1 -Pram <PRAM> -Disk <起動できる2IMGかZIP> -Floppy35 <2IMG> -Floppy525 <dsk>
 pwsh -NoProfile -File scripts/test-app.ps1 -Pram <PRAM> -Disk <2IMGかZIP> -Floppy35 <2IMG> -Floppy525 <dsk> -CharacterRom roms/344s0047.bin
 ```
 
-`test-app.ps1`と`test-app-save.ps1`には私有のROMが要る。どちらも窓は開かず、保存先は試験用のフォルダーを使う。`-Disk`を付けると、同じ画面数を`run-player.ps1`でも実行し、CPUの状態、画面、PRAM、各ディスクの内容がすべて一致することを確かめる。
+`test-app-state.ps1`は、続けて動かした時と、保存して`--resume`で続けた時のメモリーが同じことを確かめる。ディスクの転送中や、キーとボタンを押したままの保存も含む。
+
+`test-app.ps1`、`test-app-save.ps1`、`test-app-state.ps1`には私有のROMが要る。どれも窓は開かず、保存先は試験用のフォルダーを使う。`-Disk`を付けると、同じ画面数を`run-player.ps1`でも実行し、CPUの状態、画面、PRAM、各ディスクの内容がすべて一致することを確かめる。
