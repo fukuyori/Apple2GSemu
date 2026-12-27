@@ -11,6 +11,7 @@
 | 5.25インチのProDOS 2.4の起動、書込み、保存、再開 | `run-player.ps1` | [FLOPPY525.md](FLOPPY525.md) |
 | 単体の実行ファイル: System 6、音、保存と引継ぎ、二重起動の拒否 | 署名なし | [APP.md](APP.md) |
 | 単体の実行ファイル: 3.5インチのArkanoid II | 署名なし | [C02C_READ.md](C02C_READ.md) |
+| 単体の実行ファイル: F8でのマウスの取り込み(Lemmings)と、使わない時の操作(System 6) | 署名なし、2026-12-27 | [INPUT_MOUSE.md](INPUT_MOUSE.md) |
 
 ### 自動試験
 

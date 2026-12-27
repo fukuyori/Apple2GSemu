@@ -39,7 +39,7 @@ runnerの`-RelativeMouse`で従来の動作になる。module単体の既定は�
 - focusを失うとSigmaが解除し、押していたボタンも離す。戻っても取り込み直さない。
 - 切り替えた後は、追従を最初からやり直す。取り込まない時の動作は変えていない。
 
-窓なしの試験は、`test-input-host-poll`(取り込み中の移動量、クリックとの順番、解除、focus)、`test-input-keyboard`(F8)、`test-player-pace`(切替えと印)にある。実際の窓では、まだ確認していない。
+窓なしの試験は、`test-input-host-poll`(取り込み中の移動量、クリックとの順番、解除、focus)、`test-input-keyboard`(F8)、`test-player-pace`(切替えと印)にある。2026-12-27にレモンがLemmingsとSystem 6の窓で確かめ、問題なしとした。
 
 ## 一本化の確認
 
