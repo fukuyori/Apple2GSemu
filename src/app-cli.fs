@@ -18,6 +18,7 @@ TRUE S" --floppy35" GS-APP-OPTION: GS-APP-FLOPPY35
 TRUE S" --floppy525" GS-APP-OPTION: GS-APP-FLOPPY525
 TRUE S" --char-rom" GS-APP-OPTION: GS-APP-CHAR-ROM
 TRUE S" --state-dir" GS-APP-OPTION: GS-APP-STATE-DIR
+TRUE S" --script" GS-APP-OPTION: GS-APP-SCRIPT
 FALSE S" --resume" GS-APP-OPTION: GS-APP-RESUME
 FALSE S" --no-save" GS-APP-OPTION: GS-APP-NO-SAVE
 FALSE S" --no-sound" GS-APP-OPTION: GS-APP-NO-SOUND
@@ -28,6 +29,7 @@ FALSE S" -V" GS-APP-OPTION: GS-APP-SHOW-VERSION
  GS-APP-OPTIONS @ TO option
  BEGIN option WHILE address length option GS-APP-NAME COMPARE 0= IF option EXIT THEN option @ TO option REPEAT 0 ;
 VARIABLE GS-APP-ERRORS
+VARIABLE GS-APP-SCRIPT-XT 0 GS-APP-SCRIPT-XT ! \ ( -- ) adds the settings of the script; app-script.fs
 : GS-APP-ERROR ( address length -- ) 1 GS-APP-ERRORS +! ." apple2gs: " TYPE ;
 : GS-APP-CLEAR { | option -- }
  0 GS-APP-ERRORS ! GS-APP-OPTIONS @ TO option
@@ -58,8 +60,9 @@ VARIABLE GS-APP-ERRORS
 : GS-APP-TITLE ." Apple IIgs Emulator " GS-APP-VERSION TYPE CR ;
 : GS-APP-USAGE
  GS-APP-TITLE CR
- ." 使い方: apple2gs --rom FILE --mcu-rom FILE [ディスク] [その他]" CR CR
- ." 必須" CR
+ ." 使い方: apple2gs --rom FILE --mcu-rom FILE [ディスク] [その他]" CR
+ ."         apple2gs --script FILE [その他]" CR CR
+ ." 必須 (スクリプトに書いてもよい)" CR
  ."   --rom FILE         Apple IIgs ROM 01 (128 KB)" CR
  ."   --mcu-rom FILE     キーボード用MCUのROM (341S0345)" CR CR
  ." ディスク" CR
@@ -67,6 +70,7 @@ VARIABLE GS-APP-ERRORS
  ."   --floppy35 FILE    3.5インチ 800 KB (2IMGまたはZIP)。--diskも必要" CR
  ."   --floppy525 FILE   5.25インチ 140 KB (.dsk、.do)" CR CR
  ." その他" CR
+ ."   --script FILE      起動スクリプト。設定と、起動後の操作を書いたテキスト" CR
  ."   --char-rom FILE    文字ROM (344S0047)。省略すると内蔵の字形" CR
  ."   --pram FILE        設定メモリーの初期値 (256 byte)。省略すると空の内容" CR
  ."   --state-dir DIR    設定とディスクの保存先" CR
@@ -81,6 +85,7 @@ VARIABLE GS-APP-ERRORS
  GS-APP-HELP GS-APP-WANTED? IF GS-APP-USAGE GS-APP-DONE EXIT THEN
  GS-APP-SHOW-VERSION GS-APP-WANTED? IF GS-APP-TITLE GS-APP-DONE EXIT THEN
  1 TO index BEGIN index ARGC @ < WHILE index GS-APP-TAKE index + TO index REPEAT
+ GS-APP-SCRIPT GS-APP-GIVEN? IF GS-APP-SCRIPT-XT @ ?DUP IF EXECUTE THEN THEN
  GS-APP-CHECK GS-APP-ERRORS @ 0= IF GS-APP-START EXIT THEN
  ARGC @ 1 = IF CR GS-APP-USAGE ELSE ." 使い方は --help で表示します。" CR THEN GS-APP-REFUSED ;
 BASE !

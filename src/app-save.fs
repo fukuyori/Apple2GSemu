@@ -47,12 +47,14 @@ VARIABLE GS-APP-SLOT VARIABLE GS-APP-LOCK \ slot 1 or 2 of the save in use, 0 fo
 : GS-APP-NEW-FOLDER { address length -- } \ or one that is there
  address length 448 MKDIR-PARENTS DUP 0= SWAP -529 = OR 0= IF \ -529: EEXIST
   S" 保存先のフォルダーを作れません: " GS-APP-ERROR address length TYPE CR GS-APP-FAILED THROW THEN ;
-: GS-APP-FIND-FOLDER ( -- ) \ one folder for each set of inputs, whatever their names are
+: GS-APP-BASE-FOLDER ( -- ) \ into PATH, with a slash at the end
  0 GS-APP-PATH-LENGTH !
  GS-APP-STATE-DIR GS-APP-GIVEN? IF GS-APP-STATE-DIR GS-APP-VALUE GS-APP-PATH+ ELSE
   S" LOCALAPPDATA" GETENV DUP 0= IF 2DROP S" HOME" GETENV THEN DUP 0= IF S" 保存先を決められません。--state-dirで指定してください" GS-APP-STOP THEN
   GS-APP-PATH+ S" /Apple2gs" GS-APP-PATH+ THEN
- S" /" GS-APP-PATH+ 0 0 GS-APP-RECORD GS-APP-INPUT 8 CELLS CRC32
+ S" /" GS-APP-PATH+ ;
+: GS-APP-FIND-FOLDER ( -- ) \ one folder for each set of inputs, whatever their names are
+ GS-APP-BASE-FOLDER 0 0 GS-APP-RECORD GS-APP-INPUT 8 CELLS CRC32
  BASE @ >R HEX 0 <# # # # # # # # # #> R> BASE ! GS-APP-PATH+
  GS-APP-PATH-LENGTH @ GS-APP-FOLDER-LENGTH ! GS-APP-PATH GS-APP-NEW-FOLDER ;
 : GS-APP-LOCK-PATH ( -- address length ) GS-APP-FOLDER 2DROP S" /lock" GS-APP-PATH+ GS-APP-PATH ;

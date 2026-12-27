@@ -21,6 +21,8 @@
 ## 実行ファイルとプレイヤー
 
 - [単体で動く実行ファイル](APP.md)
+- [起動スクリプト](START_SCRIPT.md)
+- [ゲームパッド](GAMEPAD.md)
 - [開発用の`run-player.ps1`](PLAYER.md)
 - [設定と媒体の自動保存・自動引継ぎ](PERSISTENCE.md)
 - [実行途中の状態の保存(方式と検討の記録)](STATE_SAVE_PLAN.md)

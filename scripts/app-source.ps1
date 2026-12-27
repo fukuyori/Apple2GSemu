@@ -27,13 +27,15 @@ GS-PF525-DUMP-RAW GS-PF525-END
 function Remove-ForthWord([string]$Text,[string]$Name) {
     $found=[regex]::Matches($Text,"(?m)(?<=^|\s): $([regex]::Escape($Name))(?=\s)")
     if($found.Count-ne1){throw "$Name must be defined once in the player source, not $($found.Count) times."}
-    $start=$found[0].Index;$at=$start+$found[0].Length;$token=[regex]'\G\s*(\S+)'
+    # Only the text near the definition: each match takes time in proportion to the whole string.
+    $start=$found[0].Index;$at=$found[0].Length;$token=[regex]'\G\s*(\S+)'
+    $near=$Text.Substring($start,[Math]::Min(20000,$Text.Length-$start))
     while($true){
-        $match=$token.Match($Text,$at);if(-not$match.Success){throw "The definition of $Name has no end."}
+        $match=$token.Match($near,$at);if(-not$match.Success){throw "The definition of $Name has no end."}
         $at=$match.Index+$match.Length;$word=$match.Groups[1].Value.ToUpperInvariant()
-        if($word-ceq';'){return $Text.Remove($start,$at-$start)}
+        if($word-ceq';'){return $Text.Remove($start,$at)}
         $end=switch -CaseSensitive ($word){'\'{"`n"} '('{')'} 'S"'{'"'} '."'{'"'} 'ABORT"'{'"'} default{''}}
-        if($end){$at=$Text.IndexOf($end,$at);if($at-lt0){throw "The definition of $Name has no end."};$at++}
+        if($end){$at=$near.IndexOf($end,$at);if($at-lt0){throw "The definition of $Name has no end."};$at++}
     }
 }
 # The text of a source file with the files it includes in their places.
@@ -47,7 +49,7 @@ function Expand-ForthSource([string]$Root,[string]$Path) {
 function New-PlayerAppSource([string]$Root,[string]$Relative) {
     $machine=@('apple2gs','mcu','player','player-native','floppy-track','gcr35','floppy35-drive','floppy35-media','floppy35',
      'player-floppy35','gcr525','floppy525-media','floppy525-drive','floppy525','player-floppy525')
-    $app=@('app-cli','app-files','state','app-disks','app-save','app-disk-window','app')
+    $app=@('app-cli','app-files','state','app-disks','app-save','app-pad','app-disk-window','app-script','app')
     # state.fs saves the data between LOW and HIGH. The parts of Sigma are loaded before, the app itself after.
     $lines=@('REQUIRE-GRAPHICS REQUIRE-AUDIO REQUIRE-EXTENSION HERE CONSTANT GS-STATE-LOW')
     foreach($name in $machine){

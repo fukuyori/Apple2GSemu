@@ -59,5 +59,7 @@ foreach {role title} {2 "3.5インチ" 3 "5.25インチ"} {
     pack $f.now $f.next $f.b -anchor w -pady 3
     pack $f -fill x -padx 12 -pady {12 0}
 }
+ttk::button .disks.pad -text "ゲームパッド…" -command ::gspad::start
+pack .disks.pad -side left -padx 12 -pady 12
 ttk::button .disks.close -text "閉じる" -command {sigma_event c}
 pack .disks.close -anchor e -padx 12 -pady 12

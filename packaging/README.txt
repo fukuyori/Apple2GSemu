@@ -28,6 +28,20 @@ ROMは内容を照合します。ROM 03などの別の版は使えません。�
 
   apple2gs --help
 
+指定と起動後のキー入力をテキストに書いておき、--script で読ませることもできます。
+
+  apple2gs --script game.boot
+
+  ROM "ROM"
+  MCU-ROM "341s0345.bin"
+  FLOPPY525 "game.dsk"
+  WAIT "PRESS RETURN"
+  KEY RETURN
+
+ファイルの名前は、このテキストのあるフォルダーから探します。
+ほかの命令: TYPE "文字"、KEY COMMAND+O、SLEEP ミリ秒、TIMEOUT ミリ秒、RESET、
+INSERT 35 "名前"、INSERT 525 "名前"、EJECT 35、EJECT 525。WAIT は文字の画面だけで使えます。
+
 ■ ディスクの指定
   --disk FILE        ハードディスク(2IMG、または2IMGを1つ含むZIP)
   --floppy35 FILE    3.5インチ 800 KB(2IMGまたはZIP)。--diskも必要
@@ -45,7 +59,7 @@ ROMは内容を照合します。ROM 03などの別の版は使えません。�
 
 ■ 操作
   F8          マウスの取り込みと解除の切替え(取り込み中は右上に F8 と出る)
-  Ctrl+F1     ディスクの入替えの画面
+  Ctrl+F1     ディスクの入替えと、ゲームパッドの割当ての画面
   F9          早送りの切替え
   F12         終了
   Ctrl+F11    Control-Reset
@@ -66,6 +80,7 @@ apple2gs.exe を新しくした後は、--resume を付けずに起動してく�
 
 ■ 制限
 ジョイスティックは使えません。ソフトからは、何もつないでいないように見えます。
+PCのゲームパッドは、Ctrl+F1 の画面でキーに割り当てて使えます。
 
 ■ ライセンス
 このプログラムは LICENSE.txt、利用しているプログラムは licenses フォルダーをご覧ください。

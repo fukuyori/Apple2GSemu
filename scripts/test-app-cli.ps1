@@ -49,7 +49,7 @@ function Assert-Cli([string[]]$Arguments,[int]$Exit,[string[]]$Contains,[string[
  foreach($text in $Excludes+'DEPTH'){$script:checks++;if($result.Text.Contains($text)){throw "unexpected '$text': $($Arguments-join' ')`n$($result.Text)"}}
 }
 $least=@('--rom','r.bin','--mcu-rom','m.bin');$need=$least+@('--pram','p.bin')
-$options=@('--rom','--mcu-rom','--pram','--disk','--floppy35','--floppy525','--char-rom','--state-dir','--resume','--no-save','--no-sound','--help','-V')
+$options=@('--rom','--mcu-rom','--pram','--disk','--floppy35','--floppy525','--char-rom','--state-dir','--script','--resume','--no-save','--no-sound','--help','-V')
 # The help lists every option the program knows, and wins over errors.
 Assert-Cli @('--help') 0 ($options+@("Apple IIgs Emulator $version")) @('START','apple2gs: ')
 Assert-Cli @('--bad','--help') 0 @('使い方') @('不明')
@@ -71,6 +71,9 @@ Assert-Cli @('--no-sound','--floppy525','a b.dsk','--pram','日本語 フォル�
  'START',"--floppy525=[a b.dsk]`n","--pram=[日本語 フォルダー/設 定.bin]`n","--mcu-rom=[C:\x y\m.bin]`n","--rom=[-r]`n",'--no-sound=[]')
 Assert-Cli ($need+@('--disk','h.zip','--floppy35','f.2mg','--char-rom','c.bin','--state-dir','s','--resume')) 0 @(
  "--disk=[h.zip]`n","--floppy35=[f.2mg]`n","--char-rom=[c.bin]`n","--state-dir=[s]`n",'--resume=[]')
+# Without the reader of the script the program only takes its name.
+Assert-Cli ($need+@('--script','s.boot')) 0 @('START') @('不明')
+Assert-Cli ($need+'--script') 1 @('値がありません: --script') @('START')
 # Mistakes.
 Assert-Cli ($need+'--bad') 1 @('不明な指定です: --bad','--help') @('START')
 Assert-Cli ($need+'game.2mg') 1 @('不明な指定です: game.2mg') @('START')

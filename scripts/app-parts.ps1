@@ -2,7 +2,13 @@
 # Shared by test-app.ps1 and test-app-save.ps1; run-time variables: $root, $relative, $work. Defines functions,
 # writes the parts of the standalone player as one file, and sets $head, the start of a program that uses them.
 $script:checks=0
-function Assert-That([bool]$Condition,[string]$Message){$script:checks++;if(-not$Condition){throw "Failed: $Message"}}
+$script:startedPrograms=[Collections.Generic.List[object]]::new()
+function Assert-That([bool]$Condition,[string]$Message){
+ $script:checks++;if($Condition){return}
+ # Without this a failure would wait for the other runs, which hold the same output.
+ foreach($process in $script:startedPrograms){try{if(-not$process.HasExited){$process.Kill($true)}}catch{}}
+ throw "Failed: $Message"
+}
 function Start-Program([string]$Program,[string[]]$Arguments,[hashtable]$Environment=@{}){
  $info=[Diagnostics.ProcessStartInfo]::new();$info.FileName=$Program;$info.WorkingDirectory=$root
  $info.UseShellExecute=$false;$info.CreateNoWindow=$true;$info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true
@@ -10,7 +16,7 @@ function Start-Program([string]$Program,[string[]]$Arguments,[hashtable]$Environ
  foreach($argument in $Arguments){$info.ArgumentList.Add($argument)}
  $process=[Diagnostics.Process]::new();$process.StartInfo=$info
  foreach($name in $Environment.Keys){$info.Environment[$name]=$Environment[$name]}
- [void]$process.Start();$process.StandardInput.Close()
+ [void]$process.Start();$process.StandardInput.Close();$script:startedPrograms.Add($process)
  [pscustomobject]@{Process=$process;Out=$process.StandardOutput.ReadToEndAsync();Err=$process.StandardError.ReadToEndAsync()}
 }
 function Wait-Program($Started,[int]$Milliseconds=30000){

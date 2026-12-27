@@ -1,0 +1,186 @@
+# The gamepad window of the standalone player, opened from the disk window. Part of the executable; sent to Tk
+# after app-disk-window.tcl. A .pad file has 40 bytes: for each part of the gamepad the USB usage of a key, 0 for none.
+# Events: "p1" the window opens, "p0" it closes. While it is open Forth calls sample all the time.
+namespace eval ::gspad {
+    variable targets {}
+    variable parts {}
+    for {set i 1} {$i <= 32} {incr i} {lappend parts "ボタン $i"}
+    lappend parts 十字キー↑ 十字キー→ 十字キー↓ 十字キー← スティック← スティック→ スティック↑ スティック↓
+    variable keys [dict create なし 0 ↑ 82 ↓ 81 ← 80 → 79 スペース 44 Return 40 Command 231 Option 230 Control 224 Shift 225 Esc 41 Tab 43 Delete 42]
+    set code 4
+    foreach key {A B C D E F G H I J K L M N O P Q R S T U V W X Y Z 1 2 3 4 5 6 7 8 9 0} {dict set keys $key $code; incr code}
+    foreach {key code} {- 45 = 46 [ 47 ] 48 \\ 49 ; 51 ' 52 ` 53 , 54 . 55 / 56} {dict set keys $key $code}
+    foreach {key code} {/ 84 * 85 - 86 + 87 Enter 88 1 89 2 90 3 91 4 92 5 93 6 94 7 95 8 96 9 97 0 98 . 99 = 103} {
+        dict set keys "テンキー $key" $code
+    }
+    variable names {}
+    dict for {key code} $keys {dict set names $code $key}
+    variable hardware {}
+    variable held 0
+}
+proc ::gspad::target {role path label} {
+    variable targets
+    set drive [dict get {0 すべてのディスク 1 ハードディスク 2 3.5インチ 3 5.25インチ} $role]
+    set label [file tail [::gsdisk::text $label]]
+    lappend targets [list [::gsdisk::text $path] [expr {$label eq {} ? $drive : "$drive: $label"}]]
+}
+proc ::gspad::load {path} {
+    variable names
+    if {[catch {open $path rb} f]} {return {}}
+    set bytes [read $f 41]
+    close $f
+    binary scan $bytes cu* codes
+    if {[llength $codes] != 40} {return {}}
+    return [lmap code $codes {expr {[dict exists $names $code] ? $code : 0}}]
+}
+proc ::gspad::redraw {} {
+    variable codes
+    variable names
+    variable parts
+    for {set i 0} {$i < 40} {incr i} {
+        .pad.list item $i -values [list [lindex $parts $i] [dict get $names [lindex $codes $i]]]
+    }
+    select
+}
+proc ::gspad::select {} {
+    variable codes
+    variable names
+    set i [.pad.list selection]
+    if {$i ne {}} {.pad.e.key set [dict get $names [lindex $codes $i]]}
+}
+proc ::gspad::assign {} {
+    variable codes
+    variable keys
+    set i [.pad.list selection]
+    if {$i ne {}} {lset codes $i [dict get $keys [.pad.e.key get]]}
+    redraw
+}
+proc ::gspad::fill {values} {
+    variable codes
+    foreach {part code} $values {lset codes $part $code}
+    redraw
+}
+proc ::gspad::choose {} {
+    variable targets
+    variable codes
+    set path [lindex $targets [.pad.target current] 0]
+    set found [load $path]
+    if {$found ne {}} {set codes $found}
+    .pad.b.remove state [expr {[file exists $path] ? "!disabled" : "disabled"}]
+    say [expr {$found ne {} ? "" : "この対象には、まだ設定がありません。"}]
+    redraw
+}
+proc ::gspad::say {line} {.pad.note configure -text $line}
+proc ::gspad::save {} {
+    variable targets
+    variable codes
+    set path [lindex $targets [.pad.target current] 0]
+    if {[catch {
+        file mkdir [file dirname $path]
+        set f [open $path.new wb]
+        puts -nonewline $f [binary format c40 $codes]
+        close $f
+        file rename -force $path.new $path
+    }]} {say "保存できませんでした: $path"; return}
+    leave
+}
+proc ::gspad::remove {} {
+    variable targets
+    if {[catch {file delete [lindex $targets [.pad.target current] 0]}]} {say "消せませんでした。"; return}
+    leave
+}
+proc ::gspad::leave {} {
+    grab release .pad
+    destroy .pad
+    sigma_event p0
+}
+proc ::gspad::sample {mask buttons axes hats mapped name} {
+    variable hardware
+    variable held
+    variable parts
+    if {![winfo exists .pad]} {return}
+    if {$hardware ne [list $buttons $axes $hats $mapped $name]} {
+        set hardware [list $buttons $axes $hats $mapped $name]
+        set name [::gsdisk::text $name]
+        set none [expr {$buttons + $axes + $hats == 0}]
+        .pad.name configure -text [expr {$none ? "ゲームパッドが見つかりません" : $name eq {} ? "名前のない機器" : $name}]
+        set rows {}
+        if {$hats || $none} {lappend rows 32 33 34 35}
+        if {$axes > 0 || $none} {lappend rows 36 37}
+        if {$axes > 1 || $none} {lappend rows 38 39}
+        for {set i 0} {$i < ($none ? 32 : min(32, $buttons))} {incr i} {
+            if {!($mapped && $i > 10 && $i < 15)} {lappend rows $i}
+        }
+        .pad.list children {} $rows
+        .pad.list selection set [lindex $rows 0]
+    }
+    if {$mask == $held} {return}
+    set new [expr {$mask & ~$held}]
+    set held $mask
+    set line {}
+    for {set i 0} {$i < 40} {incr i} {
+        if {$mask >> $i & 1} {lappend line [lindex $parts $i]}
+        if {$new >> $i & 1 && [.pad.list exists $i] && $i in [.pad.list children {}]} {
+            .pad.list selection set $i
+            .pad.list see $i
+        }
+    }
+    .pad.e.now configure -text [join $line " + "]
+}
+proc ::gspad::start {} {
+    variable targets
+    variable parts
+    variable keys
+    variable codes [lrepeat 40 0]
+    variable hardware {}
+    variable held 0
+    if {[winfo exists .pad]} {return}
+    toplevel .pad
+    wm title .pad "ゲームパッドの割当て"
+    wm transient .pad .disks
+    wm resizable .pad 0 0
+    wm attributes .pad -topmost 1
+    wm protocol .pad WM_DELETE_WINDOW ::gspad::leave
+    bind .pad <Escape> ::gspad::leave
+    ttk::combobox .pad.target -state readonly -width 62 -values [lmap target $targets {lindex $target 1}]
+    bind .pad.target <<ComboboxSelected>> ::gspad::choose
+    ttk::label .pad.name -text "ゲームパッドを探しています"
+    ttk::treeview .pad.list -columns {part key} -show headings -height 14 -selectmode browse -yscrollcommand {.pad.bar set}
+    .pad.list heading part -text "ゲームパッド"
+    .pad.list heading key -text "キー"
+    .pad.list column part -width 130
+    .pad.list column key -width 110
+    for {set i 0} {$i < 40} {incr i} {.pad.list insert {} end -id $i}
+    bind .pad.list <<TreeviewSelect>> ::gspad::select
+    ttk::scrollbar .pad.bar -command {.pad.list yview}
+    ttk::frame .pad.e
+    ttk::label .pad.e.help -text "ボタンを押すか一覧から選び、\n割り当てるキーを選びます。"
+    ttk::label .pad.e.now -width 24 -foreground #005a9e
+    ttk::combobox .pad.e.key -state readonly -height 20 -values [dict keys $keys]
+    bind .pad.e.key <<ComboboxSelected>> ::gspad::assign
+    ttk::button .pad.e.usual -text "基本の割当て" -command {::gspad::fill {32 82 33 79 34 81 35 80 36 80 37 79 38 82 39 81 0 231 1 230 2 44 3 40}}
+    ttk::button .pad.e.clear -text "すべて「なし」にする" -command {set ::gspad::codes [lrepeat 40 0]; ::gspad::redraw}
+    pack .pad.e.help .pad.e.now .pad.e.key .pad.e.usual .pad.e.clear -fill x -pady 4
+    ttk::label .pad.note -foreground #b00020
+    ttk::frame .pad.b
+    ttk::button .pad.b.remove -text "この対象の設定を消す" -command ::gspad::remove
+    ttk::button .pad.b.cancel -text "キャンセル" -command ::gspad::leave
+    ttk::button .pad.b.save -text "保存して使う" -command ::gspad::save
+    pack .pad.b.remove .pad.b.cancel .pad.b.save -side left -padx {8 0}
+    grid .pad.target -columnspan 3 -sticky ew -padx 12 -pady {12 4}
+    grid .pad.name -columnspan 3 -sticky w -padx 12
+    grid .pad.list .pad.bar .pad.e -sticky ns -pady 6
+    grid configure .pad.list -padx {12 0}
+    grid configure .pad.e -padx 12
+    grid .pad.note -columnspan 3 -sticky w -padx 12
+    grid .pad.b -columnspan 3 -sticky e -padx 12 -pady 12
+    # The keys in use now come from the first target that has a file.
+    set at 0
+    for {set i 0} {$i < [llength $targets]} {incr i} {if {[file exists [lindex $targets $i 0]]} {set at $i; break}}
+    .pad.list selection set 32
+    .pad.target current $at
+    choose
+    catch {grab .pad}
+    focus .pad.list
+    sigma_event p1
+}

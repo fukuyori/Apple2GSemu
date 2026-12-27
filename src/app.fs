@@ -1,5 +1,5 @@
 \ The standalone player: loads the files, powers the machine on, runs it and saves.
-\ Include in GS after app-disk-window.fs, player-native.fs and the floppy modules. Loading starts nothing.
+\ Include in GS after app-script.fs, player-native.fs and the floppy modules. Loading starts nothing.
 \ Every input file is only read. A failure ends the program, which gives back its files and memory.
 BASE @ DECIMAL
 CREATE GS-APP-FONT 2048 ALLOT
@@ -7,7 +7,7 @@ CREATE GS-APP-FONT 2048 ALLOT
  GS-ROM 131072 131072 $42F124B0 GS-APP-ROM GS-APP-DUMP
  GS-MCU-ROM 3072 3072 $48CD5779 GS-APP-MCU-ROM GS-APP-DUMP
  GS-APP-CHAR-ROM GS-APP-GIVEN? IF GS-APP-FONT 2048 16384 $2D541944 GS-APP-CHAR-ROM GS-APP-DUMP THEN
- GS-APP-READ-INPUTS GS-APP-OPEN-SAVE ;
+ GS-APP-READ-INPUTS GS-PAD-OPEN GS-APP-OPEN-SAVE ;
 : GS-APP-MOUNT { xt role | error -- } \ xt ( memory size -- )
  role GS-APP-ROLE-OPTION GS-APP-GIVEN? 0= IF EXIT THEN
  role GS-APP-MEMORY @ role GS-APP-RECORD GS-APP-INPUT @ xt CATCH TO error
@@ -33,9 +33,13 @@ CREATE GS-APP-FONT 2048 ALLOT
 : GS-APP-BEGIN ( seconds -- ) \ power on, or go on from the last end with the clock at the present time
  DUP GS-APP-POWER-ON GS-APP-RESUME GS-APP-GIVEN? IF GS-APP-CONTINUE GS-RTC-SECONDS! ELSE DROP THEN ;
 : GS-APP-INPUT-SYNC ( -- ) -1 GS-INPUT-MOUSE-GENERATION ! ; \ tell the guest the button as it is now, not as saved
+VARIABLE GS-APP-PICTURE
+: GS-APP-HOST ( -- ) \ at every look at the input; the keys of the script and of the gamepad once for each picture
+ GS-DISK-HOST GS-TICKS @ GS-VIDEO-FRAME-TICKS / DUP GS-APP-PICTURE @ = IF DROP EXIT THEN GS-APP-PICTURE !
+ GS-SCRIPT-ON @ IF GS-SCRIPT-TICK ELSE GS-PAD-TICK THEN ;
 : GS-APP-PLAY ( -- ) \ until the window closes, the guest stops the CPU, or an error
  GS-APP-NO-SOUND GS-APP-GIVEN? 0= GS-PLAYER-NATIVE-SOUND ! GS-PLAYER-NATIVE-START GS-APP-INPUT-SYNC
- ['] GS-DISK-HOST GS-PN-HOST-XT !
+ ['] GS-APP-HOST GS-PN-HOST-XT ! GS-SCRIPT-START
  BEGIN 1000000 GS-PLAYER-RUN GS-PLAYER-BUDGET <> UNTIL ;
 : GS-APP-ENDED { error -- failed? } \ error of the run, or of closing the window; saves only after a normal end
  GS-PLAYER-ERROR @ ?DUP IF TO error THEN
