@@ -72,7 +72,8 @@ pwsh -NoProfile -File scripts/build-installer.ps1 -Check       # 設定の検査
 <保存先>/<8桁の番号>/lock          使用中の印
 <保存先>/<8桁の番号>/1/            保存の枠1
 <保存先>/<8桁の番号>/2/            保存の枠2
-  pram.bin  disk.2mg  floppy35.2mg  floppy525.dsk  save.dat  state.bin
+  pram.bin  disk.2mg  floppy35.2mg  floppy525.dsk  disks.dat  save.dat  state.bin
+  swap-2.2mg  swap-3.dsk …    起動中に入れたディスク
 ```
 
 - **番号:** PRAMと各ディスクの、大きさとCRC32から決める。`--pram`がない時は、空の256 byteを指定した時と同じに扱うので、番号も同じになる。名前や場所が変わっても、内容が同じなら同じ保存を使う。ZIPと、それを展開した2IMGも同じになる。1つでも違えば別の保存になる。
@@ -87,6 +88,17 @@ pwsh -NoProfile -File scripts/build-installer.ps1 -Check       # 設定の検査
 - 窓は状態に含めない。開き直した時に、押されていないキーとマウスのボタンをゲストへ伝える。
 - 3.5インチと5.25インチに、通常の形式で表せない書込みがあると、保存は失敗する。`run-player.ps1`のような磁束の書出しは、まだない。
 
+## 起動中のディスクの入替え
+
+Ctrl+F1で画面を開く。2026-12-27、#3980。操作は[利用の手引き](USER_GUIDE.md#ディスクを入れ替える)、決めた経緯は[DISK_SWAP_PLAN.md](DISK_SWAP_PLAN.md)。
+
+- **画面:** `src/app-disk-window.tcl`を作成時に実行ファイルへ埋め込み、SigmaのTcl/Tk連携で`wish`へ送る。Tkは表示と選択だけを行い、検査と判断は`src/app-disk-window.fs`が行う。閉じるたびに`wish`を終わらせる。
+- **交換:** `src/app-disks.fs`の`GS-DISK-CHANGE`を、入力を見るたびに呼ぶ。取り出してから180画面分(約3秒)は空にする。空の時間がないと、System 6は交換に気付かない。書込み中は取り出さない。ドライブが回っている時は、約3秒まで止まるのを待つ。
+- **ドライブ:** 起動時に指定がなくても、3.5インチと5.25インチのドライブを空のまま接続する。ゲストが自分で取り出した3.5インチにも、次のディスクを入れられる。
+- **一覧:** ディスクは、種類と、元のファイルの大きさとCRC32で見分ける。32枚まで(最初の2枚は起動時の指定)。変更のないディスクは、取り出すとメモリーから消す。変更のあるディスクは、終了までメモリーに置く。同時に置けるのは種類ごとに8枚で、超えると新しいディスクを断る。
+- **保存:** `disks.dat`に、目印、保存の番号、2台に入っているディスク、一覧、CRC32を書く。番号が`save.dat`と合わなければ使わない。壊れていれば止まる。以前の版の保存には`disks.dat`がなく、そのまま読める。`floppy35.2mg`と`floppy525.dsk`は、入っているかどうかに関係なく、起動時に指定したディスクの内容である。
+- 使われなくなった`swap-`のファイルは消さない。
+
 ## 受け付けるファイル
 
 - **ROM:** 大きさとCRC32で確かめる。`run-player.ps1`がSHA-256で確かめているものと同じファイルだけを使える。SigmaにSHA-256の語がないため、CRC32を使う。
@@ -98,7 +110,7 @@ ZIPはSigmaの`ZIP-OPEN`などを使わず、`src/app-files.fs`が一覧を読�
 
 ## コード領域
 
-3.5インチ、5.25インチ、引数、読込み、保存、起動、実行途中の状態をすべて含めた空きは6,051 op(2026-12-27、F8の取り込みと`--pram`の省略を含む、上限は65,535 op)。実行ファイルで使わない87語は、`scripts/app-source.ps1`が作成時に外す。一覧も同じファイルにある。必要な語を外すと、作成が失敗する。4,500を下回りそうなら止めて相談する(2026-12-26、レモンの了承)。拡張(CRC32、`INFLATE`)の読込みに約1,400 opを使う。
+3.5インチ、5.25インチ、引数、読込み、保存、起動、実行途中の状態、ディスクの入替えをすべて含めた空きは4,525 op(2026-12-27、上限は65,535 op)。**下限の4,500 opまで25 opしかない。**次に機能を足す時は、先に空きを増やすか、下限をレモンと相談する。実行ファイルで使わない87語は、`scripts/app-source.ps1`が作成時に外す。一覧も同じファイルにある。必要な語を外すと、作成が失敗する。4,500を下回りそうなら止めて相談する(2026-12-26、レモンの了承)。拡張(CRC32、`INFLATE`)の読込みに約1,400 opを使う。
 
 ## 試験
 
@@ -106,10 +118,13 @@ ZIPはSigmaの`ZIP-OPEN`などを使わず、`src/app-files.fs`が一覧を読�
 pwsh -NoProfile -File scripts/test-app-cli.ps1
 pwsh -NoProfile -File scripts/test-app.ps1 -Pram <256byteのPRAM>
 pwsh -NoProfile -File scripts/test-app-save.ps1 -Pram <256byteのPRAM>
+pwsh -NoProfile -File scripts/test-app-disks.ps1 -Disk <System 6のハードディスク> -First <2IMG> -Second <2IMG>
 pwsh -NoProfile -File scripts/test-app-state.ps1 -Pram <PRAM> -Disk <起動できる2IMGかZIP> -Floppy35 <2IMG> -Floppy525 <dsk>
 pwsh -NoProfile -File scripts/test-app.ps1 -Pram <PRAM> -Disk <2IMGかZIP> -Floppy35 <2IMG> -Floppy525 <dsk> -CharacterRom roms/344s0047.bin
 ```
 
 `test-app-state.ps1`は、続けて動かした時と、保存して`--resume`で続けた時のメモリーが同じことを確かめる。ディスクの転送中や、キーとボタンを押したままの保存も含む。
 
-`test-app.ps1`、`test-app-save.ps1`、`test-app-state.ps1`には私有のROMが要る。どれも窓は開かず、保存先は試験用のフォルダーを使う。`-Disk`を付けると、同じ画面数を`run-player.ps1`でも実行し、CPUの状態、画面、PRAM、各ディスクの内容がすべて一致することを確かめる。
+`test-app-disks.ps1`は、交換の時間、書込みの引継ぎ、使えないファイル、保存、`--resume`、壊れた保存を確かめる。Tkの画面は隠したまま動かすので、`wish`が要る。引数を付けると、System 6が新しいディスクを読むことも確かめる。
+
+`test-app.ps1`、`test-app-save.ps1`、`test-app-state.ps1`、`test-app-disks.ps1`には私有のROMが要る。どれも窓は開かず、保存先は試験用のフォルダーを使う。`-Disk`を付けると、同じ画面数を`run-player.ps1`でも実行し、CPUの状態、画面、PRAM、各ディスクの内容がすべて一致することを確かめる。

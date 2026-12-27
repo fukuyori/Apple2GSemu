@@ -1,5 +1,5 @@
 \ What the standalone player keeps between runs: the settings and every disk, as ordinary files.
-\ Include in GS after state.fs. docs/APP.md describes the folder.
+\ Include in GS after state.fs and app-disks.fs. docs/APP.md describes the folder.
 BASE @ DECIMAL
 ALSO EXTENSION ALSO GS DEFINITIONS
 4 CONSTANT GS-APP-ROLES \ 0 settings, 1 hard disk, 2 3.5-inch, 3 5.25-inch
@@ -17,8 +17,7 @@ CREATE GS-APP-RECORD GS-APP-RECORD-BYTES ALLOT CREATE GS-APP-FOUND GS-APP-RECORD
 : GS-APP-SAVED ( role record -- address ) SWAP 2* 10 + CELLS + ;
 : GS-APP-NOTE { memory size at -- } size at ! 0 memory size CRC32 at CELL+ ! ;
 : GS-APP-RECORD-CRC ( record -- crc ) 0 SWAP 18 CELLS CRC32 ;
-: GS-APP-READ-ROLE { role | option -- memory size }
- role GS-APP-ROLE-OPTION TO option
+: GS-APP-READ-ROLE { role option -- memory size }
  role CASE 0 OF 256 256 option GS-APP-READ ENDOF 3 OF
   \ A ProDOS-order image has the same size: only the name tells.
   option GS-APP-VALUE S" .dsk" GS-APP-ENDS? option GS-APP-VALUE S" .do" GS-APP-ENDS? OR 0= IF
@@ -27,9 +26,12 @@ CREATE GS-APP-RECORD GS-APP-RECORD-BYTES ALLOT CREATE GS-APP-FOUND GS-APP-RECORD
 : GS-APP-BLANK-PRAM ( -- memory size ) \ without --pram: the same as a file of zeros, with the same save
  256 GS-APP-PRAM GS-APP-ALLOCATE DUP 256 ERASE 256 ;
 : GS-APP-READ-INPUTS ( -- )
- GS-APP-RECORD GS-APP-RECORD-BYTES ERASE
+ GS-APP-RECORD GS-APP-RECORD-BYTES ERASE GS-DISK-CLEAR
  GS-APP-ROLES 0 DO I GS-APP-ROLE-OPTION GS-APP-GIVEN? DUP I 0= OR IF
-  IF I GS-APP-READ-ROLE ELSE GS-APP-BLANK-PRAM THEN OVER I GS-APP-MEMORY ! I GS-APP-RECORD GS-APP-INPUT GS-APP-NOTE ELSE DROP THEN LOOP ;
+  IF I I GS-APP-ROLE-OPTION GS-APP-READ-ROLE ELSE GS-APP-BLANK-PRAM THEN OVER I GS-APP-MEMORY ! I GS-APP-RECORD GS-APP-INPUT GS-APP-NOTE ELSE DROP THEN LOOP
+ 4 2 DO I GS-APP-RECORD GS-APP-INPUT 2@ SWAP DUP IF \ size and CRC
+  I -ROT I 2 - GS-DISK GS-DISK-SET I GS-APP-ROLE-OPTION GS-APP-VALUE I 2 - GS-DISK GS-DISK-NAME! I 2 - I GS-DISK-NOW !
+  ELSE 2DROP THEN LOOP ;
 
 CREATE GS-APP-PATH-TEXT 2048 ALLOT VARIABLE GS-APP-PATH-LENGTH VARIABLE GS-APP-FOLDER-LENGTH
 CREATE GS-APP-PATH-2 2048 ALLOT
@@ -92,6 +94,23 @@ CREATE GS-APP-LOCK-IDS 4 CELLS ALLOT \ two cells that name this run, then the tw
  GS-APP-FOUND @ GS-APP-MARK <> GS-APP-FOUND 18 CELLS + @ GS-APP-FOUND GS-APP-RECORD-CRC <> OR
  0 GS-APP-FOUND GS-APP-INPUT 8 CELLS 0 GS-APP-RECORD GS-APP-INPUT 8 CELLS COMPARE OR IF slot GS-APP-DAMAGED THEN
  GS-APP-FOUND CELL+ @ ;
+: GS-DISK-PATH { index slot -- address length } \ the file of a floppy disk in a save
+ index 2 < IF index 2 + GS-APP-ROLE-FILE slot GS-APP-SLOT-FILE EXIT THEN
+ S" swap-" slot GS-APP-SLOT-FILE 2DROP index 0 <# #S #> GS-APP-PATH+
+ index GS-DISK @ 2 = IF S" .2mg" ELSE S" .dsk" THEN GS-APP-PATH+ GS-APP-PATH ;
+: GS-DISK-LOAD { index slot | saved memory -- memory | 0 } \ as it was saved
+ index GS-DISK GS-DISK-SAVED TO saved index slot GS-DISK-PATH saved @ GS-APP-SLURP TO memory
+ memory 0= IF 0 EXIT THEN 0 memory saved @ CRC32 saved CELL+ @ = IF memory ELSE memory FREE DROP 0 THEN ;
+CREATE GS-DISK-SAVED-NOW 2 CELLS ALLOT \ the disks in the drives at the end of the last run
+: GS-DISK-RESTORE { | slot memory -- } \ the list of the save in use; there is none in a save of an older version
+ 2 GS-DISK-NOW GS-DISK-SAVED-NOW 2 CELLS MOVE GS-APP-SLOT @ TO slot
+ 2 0 DO I 2 + GS-APP-FOUND GS-APP-SAVED I GS-DISK GS-DISK-SAVED 2 CELLS MOVE LOOP
+ S" disks.dat" slot GS-APP-SLOT-FILE FILE-STATUS NIP IF EXIT THEN
+ GS-APP-PATH GS-DISK-CRC-AT CELL+ GS-APP-SLURP TO memory memory 0= IF slot GS-APP-DAMAGED THEN
+ memory @ GS-DISK-MARK <> 0 memory GS-DISK-CRC-AT CRC32 memory GS-DISK-CRC-AT + @ <> OR IF slot GS-APP-DAMAGED THEN
+ memory CELL+ @ GS-APP-FOUND CELL+ @ = IF
+  memory 2 CELLS + GS-DISK-SAVED-NOW 2 CELLS MOVE
+  memory 2 GS-DISK GS-DISK-LIST - + 2 GS-DISK GS-DISK-LIMIT 2 - GS-DISK-BYTES * MOVE THEN memory FREE DROP ;
 : GS-APP-RESTORE-ROLE { role | at memory -- }
  role GS-APP-FOUND GS-APP-SAVED TO at at @ 0= IF EXIT THEN
  role GS-APP-ROLE-FILE GS-APP-SLOT @ GS-APP-SLOT-FILE at @ GS-APP-SLURP TO memory
@@ -102,19 +121,37 @@ CREATE GS-APP-LOCK-IDS 4 CELLS ALLOT \ two cells that name this run, then the tw
  1 GS-APP-FIND-RECORD TO first 2 GS-APP-FIND-RECORD TO second
  first second MAX GS-APP-RECORD CELL+ ! first second OR 0= IF 0 GS-APP-SLOT ! EXIT THEN
  first second > IF 1 ELSE 2 THEN DUP GS-APP-SLOT ! GS-APP-FIND-RECORD DROP
- GS-APP-ROLES 0 DO I GS-APP-RESTORE-ROLE LOOP ;
+ GS-APP-ROLES 0 DO I GS-APP-RESTORE-ROLE LOOP GS-DISK-RESTORE ;
 : GS-APP-SAVING? ( -- flag ) GS-APP-NO-SAVE GS-APP-GIVEN? 0= ;
 : GS-APP-OPEN-SAVE ( -- ) GS-APP-SAVING? IF GS-APP-FIND-FOLDER GS-APP-TAKE-LOCK GS-APP-RESTORE THEN ;
 
-: GS-APP-STORE-ROLE { role slot | file memory size -- }
+: GS-APP-NOTE-FILE { address length size at | memory -- } \ reads the file that was written
+ address length size GS-APP-SLURP TO memory memory 0= IF GS-MEDIA-HOST-IO THROW THEN
+ memory size at GS-APP-NOTE memory FREE DROP ;
+: GS-APP-STORE-ROLE { role slot | file size -- } \ 0 or 1
  role GS-APP-RECORD GS-APP-INPUT @ TO size size 0= IF EXIT THEN
  role GS-APP-ROLE-FILE slot GS-APP-SLOT-FILE W/O BIN CREATE-FILE THROW TO file
  role 0= IF GS-RTC-PRAM 256 file WRITE-FILE THROW THEN
  role 1 = IF file GS-MEDIA-EXPORT-TO IF GS-MEDIA-HOST-IO THROW THEN THEN
- file CLOSE-FILE THROW
- role 2 = IF GS-APP-PATH GS-PF35-SAVE THEN role 3 = IF GS-APP-PATH GS-PF525-SAVE THEN
- GS-APP-PATH size GS-APP-SLURP TO memory memory 0= IF GS-MEDIA-HOST-IO THROW THEN
- memory size role GS-APP-RECORD GS-APP-SAVED GS-APP-NOTE memory FREE DROP ;
+ file CLOSE-FILE THROW GS-APP-PATH size role GS-APP-RECORD GS-APP-SAVED GS-APP-NOTE-FILE ;
+: GS-DISK-STORE { index slot | entry memory file -- } \ a disk that is in no drive; leaves nothing of it in memory
+ index GS-DISK TO entry entry @ 0= IF EXIT THEN index entry @ GS-DISK-NOW @ = IF EXIT THEN
+ entry GS-DISK-MEDIA @ 0= IF index GS-APP-SLOT @ GS-DISK-LOAD TO memory memory 0= IF GS-MEDIA-HOST-IO THROW THEN THEN
+ index slot GS-DISK-PATH W/O BIN CREATE-FILE THROW TO file
+ memory IF memory entry CELL+ @ file WRITE-FILE THROW memory FREE DROP ELSE
+  file entry GS-DISK-MEDIA @ entry @ 2 = IF GS-F35-EXPORT ELSE GS-F525-EXPORT THEN entry GS-DISK-RELEASE THEN
+ file CLOSE-FILE THROW GS-APP-PATH entry CELL+ @ entry GS-DISK-SAVED GS-APP-NOTE-FILE ;
+: GS-DISK-STORE-NOW { role slot | index -- } \ the disk in a drive
+ role GS-DISK-NOW @ TO index index 0< IF EXIT THEN
+ index slot GS-DISK-PATH 2DUP W/O BIN CREATE-FILE THROW CLOSE-FILE THROW
+ role 2 = IF GS-PF35-SAVE ELSE GS-PF525-SAVE THEN
+ GS-APP-PATH index GS-DISK DUP CELL+ @ SWAP GS-DISK-SAVED GS-APP-NOTE-FILE ;
+: GS-DISK-STORE-LIST { slot | file -- }
+ 2 0 DO I GS-DISK GS-DISK-SAVED I 2 + GS-APP-RECORD GS-APP-SAVED 2 CELLS MOVE LOOP
+ GS-DISK-MARK GS-DISK-LIST ! GS-APP-RECORD CELL+ @ 1+ GS-DISK-LIST CELL+ !
+ 0 GS-DISK-LIST GS-DISK-CRC-AT CRC32 GS-DISK-LIST GS-DISK-CRC-AT + !
+ S" disks.dat" slot GS-APP-SLOT-FILE W/O BIN CREATE-FILE THROW TO file
+ GS-DISK-LIST GS-DISK-CRC-AT CELL+ file WRITE-FILE file CLOSE-FILE OR THROW ;
 : GS-APP-STATE-PATH ( slot -- address length ) >R S" state.bin" R> GS-APP-SLOT-FILE ;
 \ Before the disks, because writing them ends a disk write that the guest has not finished. Its number is
 \ that of the record to come, so without that record it is never used. The disks matter more: go on after an error.
@@ -125,7 +162,9 @@ CREATE GS-APP-LOCK-IDS 4 CELLS ALLOT \ two cells that name this run, then the tw
  GS-PLAYER-DRAIN-STORAGE GS-RTC-SYNC
  GS-APP-SLOT @ 1 = IF 2 ELSE 1 THEN TO slot slot GS-APP-SLOT-FOLDER GS-APP-NEW-FOLDER
  S" save.dat" slot GS-APP-SLOT-FILE 2DUP DELETE-FILE DROP FILE-STATUS NIP 0= IF GS-MEDIA-HOST-IO THROW THEN
- slot GS-APP-STORE-STATE GS-APP-ROLES 0 DO I slot GS-APP-STORE-ROLE LOOP
+ 4 2 DO GS-DISK-NONE I GS-DISK-WANT LOOP GS-DISK-LIMIT 0 DO I slot GS-DISK-STORE LOOP
+ slot GS-APP-STORE-STATE 2 0 DO I slot GS-APP-STORE-ROLE LOOP
+ 4 2 DO I slot GS-DISK-STORE-NOW LOOP slot GS-DISK-STORE-LIST
  GS-APP-MARK GS-APP-RECORD ! 1 GS-APP-RECORD CELL+ +! GS-APP-RECORD GS-APP-RECORD-CRC GS-APP-RECORD 18 CELLS + !
  S" save.new" slot GS-APP-SLOT-FILE DUP >R GS-APP-PATH-2 SWAP MOVE GS-APP-PATH-2 R@ W/O BIN CREATE-FILE THROW TO file
  GS-APP-RECORD GS-APP-RECORD-BYTES file WRITE-FILE THROW file CLOSE-FILE THROW
@@ -133,7 +172,7 @@ CREATE GS-APP-LOCK-IDS 4 CELLS ALLOT \ two cells that name this run, then the tw
  3 slot - GS-APP-STATE-PATH DELETE-FILE DROP ; \ only the newest state can be used, and it is large
 : GS-APP-CONTINUE ( -- ) \ the machine as it was at the save in use; call it after the power-on
  GS-APP-SLOT @ IF GS-APP-RECORD CELL+ @ GS-APP-SLOT @ GS-APP-STATE-PATH GS-STATE-LOAD ELSE GS-STATE-NONE THEN
- CASE GS-STATE-GOOD OF GS-PLAYER-RESET EXIT ENDOF
+ CASE GS-STATE-GOOD OF GS-PLAYER-RESET GS-DISK-SAVED-NOW 2 GS-DISK-NOW 2 CELLS MOVE GS-DISK-ADOPT EXIT ENDOF
   GS-STATE-FOREIGN OF S" 保存した状態は、別の版のapple2gsのものです" GS-APP-ERROR ENDOF
   GS-STATE-DAMAGED OF S" 保存した状態が壊れています" GS-APP-ERROR ENDOF
   S" 続きから始めるための状態がありません" GS-APP-ERROR ENDCASE CR

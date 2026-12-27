@@ -1,5 +1,5 @@
 \ The standalone player: loads the files, powers the machine on, runs it and saves.
-\ Include in GS after app-save.fs, player-native.fs and the floppy modules. Loading starts nothing.
+\ Include in GS after app-disk-window.fs, player-native.fs and the floppy modules. Loading starts nothing.
 \ Every input file is only read. A failure ends the program, which gives back its files and memory.
 BASE @ DECIMAL
 CREATE GS-APP-FONT 2048 ALLOT
@@ -25,8 +25,9 @@ CREATE GS-APP-FONT 2048 ALLOT
  GS-VIDEO-TIMING-RESET GS-VIDEO-ATTACH
  GS-APP-CHAR-ROM GS-APP-GIVEN? IF GS-APP-FONT GS-VIDEO-CHARSET! THEN
  CPU-POWER-ON GS-MACHINE-IRQ-SYNC
- ['] GS-PF35-MOUNT-MEMORY 2 GS-APP-MOUNT GS-APP-FLOPPY35 GS-APP-GIVEN? IF ['] GS-F35A-PREBUILD GS-PLAYER-IDLE-XT ! THEN
- ['] GS-APP-FLOPPY525-IN 3 GS-APP-MOUNT
+ ['] GS-PF35-MOUNT-MEMORY 2 GS-APP-MOUNT GS-APP-FLOPPY35 GS-APP-GIVEN? 0= IF 0 GS-F35A-ATTACH THEN
+ ['] GS-F35A-PREBUILD GS-PLAYER-IDLE-XT !
+ ['] GS-APP-FLOPPY525-IN 3 GS-APP-MOUNT GS-APP-FLOPPY525 GS-APP-GIVEN? 0= IF 0 GS-F525A-ATTACH THEN GS-DISK-ADOPT
  GS-PLAYER-RESET GS-PLAYER-ATTACH
  238944 GS-PLAYER-FAST-TICKS ! 1000 GS-PLAYER-SLICE-SIZE ! 1 GS-PLAYER-WAIT-MS ! ;
 : GS-APP-BEGIN ( seconds -- ) \ power on, or go on from the last end with the clock at the present time
@@ -34,6 +35,7 @@ CREATE GS-APP-FONT 2048 ALLOT
 : GS-APP-INPUT-SYNC ( -- ) -1 GS-INPUT-MOUSE-GENERATION ! ; \ tell the guest the button as it is now, not as saved
 : GS-APP-PLAY ( -- ) \ until the window closes, the guest stops the CPU, or an error
  GS-APP-NO-SOUND GS-APP-GIVEN? 0= GS-PLAYER-NATIVE-SOUND ! GS-PLAYER-NATIVE-START GS-APP-INPUT-SYNC
+ ['] GS-DISK-HOST GS-PN-HOST-XT !
  BEGIN 1000000 GS-PLAYER-RUN GS-PLAYER-BUDGET <> UNTIL ;
 : GS-APP-ENDED { error -- failed? } \ error of the run, or of closing the window; saves only after a normal end
  GS-PLAYER-ERROR @ ?DUP IF TO error THEN

@@ -4,8 +4,9 @@
 BASE @ DECIMAL
 REQUIRE-EXTENSION ALSO EXTENSION ALSO GS DEFINITIONS \ CRC32 and INFLATE
 -4901 CONSTANT GS-APP-FAILED \ the reason has been shown already
+2VARIABLE GS-APP-REASON \ the last failure, for the disk window
 : GS-APP-FAIL { option address length -- }
- address length GS-APP-ERROR ."  (" option GS-APP-NAME TYPE SPACE option GS-APP-VALUE TYPE ." )" CR GS-APP-FAILED THROW ;
+ address length GS-APP-REASON 2! address length GS-APP-ERROR ."  (" option GS-APP-NAME TYPE SPACE option GS-APP-VALUE TYPE ." )" CR GS-APP-FAILED THROW ;
 : GS-APP-ALLOCATE { size option -- memory }
  size ALLOCATE IF DROP option S" メモリーが足りません" GS-APP-FAIL THEN ;
 : GS-APP-CHECK-SIZE { size least most option -- }
@@ -13,6 +14,7 @@ REQUIRE-EXTENSION ALSO EXTENSION ALSO GS DEFINITIONS \ CRC32 and INFLATE
 : GS-APP-READ { least most option | file size memory -- memory size }
  option GS-APP-VALUE R/O BIN OPEN-FILE IF DROP option S" ファイルを開けません" GS-APP-FAIL THEN TO file
  file FILE-SIZE IF 2DROP -1 0 THEN IF DROP -1 THEN TO size
+ size least < size most > OR IF file CLOSE-FILE DROP THEN
  size least most option GS-APP-CHECK-SIZE size option GS-APP-ALLOCATE TO memory
  memory size file READ-FILE 0<> SWAP size <> OR IF option S" ファイルを読めません" GS-APP-FAIL THEN
  file CLOSE-FILE DROP memory size ;

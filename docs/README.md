@@ -24,7 +24,7 @@
 - [開発用の`run-player.ps1`](PLAYER.md)
 - [設定と媒体の自動保存・自動引継ぎ](PERSISTENCE.md)
 - [実行途中の状態の保存(方式と検討の記録)](STATE_SAVE_PLAN.md)
-- [起動中のディスクの入替えの案(判断待ち)](DISK_SWAP_PLAN.md)
+- [起動中のディスクの入替え(案と記録)](DISK_SWAP_PLAN.md)
 - [Sigma物理キーの取込み](INPUT_KEYBOARD.md)
 - [host FIFOからADB mouseへの配送](INPUT_MOUSE.md)
 - [Sigmaからの入力取込み](INPUT_HOST.md)

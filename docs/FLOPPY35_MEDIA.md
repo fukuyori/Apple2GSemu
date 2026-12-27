@@ -4,7 +4,7 @@
 
 ## 対応範囲
 
-800KB、80 cylinder、2 head、ProDOS順の1600 blocksを対象にする。`2IMG`、header長64、version 0/1、format 1、block数1600、data長819200を検査する。data・comment・creator範囲はheader外でファイル内に収まり、互いに重ならないことを要求する。最大container長は64MiB、同時に所有できる媒体は4個。範囲外・途中で切れたcontainer・未知の形式は例外になる。
+800KB、80 cylinder、2 head、ProDOS順の1600 blocksを対象にする。`2IMG`、header長64、version 0/1、format 1、block数1600、data長819200を検査する。data・comment・creator範囲はheader外でファイル内に収まり、互いに重ならないことを要求する。最大container長は64MiB、同時に所有できる媒体は8個。範囲外・途中で切れたcontainer・未知の形式は例外になる。
 
 container全体をimmutableな私有baseとして保持する。headerの未知領域、flags、data前後のpadding、comment、creator、余剰trailerは書き換えず、exportでもそのまま保存する。書込みは512byte sector単位のRAM COWへ置く。現在内容がbaseと一致したsectorはCOWから除去し、DIRTYは現在の差分を表す。
 
