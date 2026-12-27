@@ -14,7 +14,7 @@ C022は上位nibbleが文字、下位が背景。C021はcomposite側のwrite-onl
 
 `GS-VIDEO-TO ( tick -- )` は単調な時刻で呼び、CPU区間の後やhostへ送る前にも進める。NTSCは912 ticks/line、262 lines/frame。stretch cycle42は16 ticks。counterはC02E/C02F、C019のVBLはIIeと逆でblank時bit7=1。phaseはMAME比較に基づく互換モデルで、ROM01実機の全位相を証明したものではない。
 
-raw line16〜207、cycle1〜40で旧表示の40byteを確定する。RAMや表示設定が同じtickで変わるときは、**fetch確定→変更**の順。slow RAMへの直接writeはbusのbefore-write callback、fast RAMからのshadowはslow側へ複写する前、表示switchは値を変更する前に描画を進める。MMU resetの描画履歴はmachine側で先にflushする責務とし、reset自体はstatic判定をdirtyにする。
+raw line16〜207、cycle1〜40で旧表示の40byteを確定する。RAMや表示設定が同じtickで変わるときは、**fetch確定→変更**の順。画面の時刻は`GS-VIDEO-NOW`で、読み書きが終わる`GS-TICKS`の1 tick前。周期の境界ちょうどに終わる書込みは、その境界のfetchに間に合う(#3877)。slow RAMへの直接writeはbusのbefore-write callback、fast RAMからのshadowはslow側へ複写する前、表示switchは値を変更する前に描画を進める。MMU resetの描画履歴はmachine側で先にflushする責務とし、reset自体はstatic判定をdirtyにする。
 
 floating busはlegacy scannerからmainのslow RAMを読み、最初の5 HBL cycleとline200以降では直近の成功CPU bus byteを返す互換モデル。80COL/DHIRESの描画がauxを使うこととは別である。SHRへはlegacy値を返さず `GS-VIDEO-UNSUPPORTED` で停止する。
 
@@ -43,8 +43,8 @@ floating busはlegacy scannerからmainのslow RAMを読み、最初の5 HBL cyc
 | runner | 結果 |
 | --- | --- |
 | test-video-render.ps1 | 323076検査。手製期待画素と境界、各mode、C021のRGB非影響 |
-| test-video-timing.ps1 | 50958検査。全行/cycle、scanner、counter、VBL、blank保持、I/O委譲、SHR例外 |
-| test-video-order.ps1 | 181検査。同tickのslow/shadow/aux write前描画、switch readの変更前bus値、host監視範囲、例外 |
+| test-video-timing.ps1 | 50961検査。全行/cycle、scanner、counter、VBL、blank保持、I/O委譲、SHR例外 |
+| test-video-order.ps1 | 197検査。境界ちょうどに終わる書込み、同tickのslow/shadow/aux write前描画、switch readの変更前bus値、host監視範囲、例外 |
 | test-video-cache.ps1 | 7311592検査。全mode・状態変化でstateless画像と一致、依存byte、invalidate |
 | test-video-static.ps1 | 2915044検査。全frame tickのcursor、static skip、write/設定変更、FLASH16/32、複数frame |
 | test-video-host.ps1 | 26検査。synthetic画像をnative windowへ計5枚、描画待機、borderと縦複製、再open、自動close |

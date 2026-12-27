@@ -38,6 +38,16 @@ pwsh -NoProfile -File scripts/test-cpu-cycles.ps1
 
 emulationのS高byteなど物理的に強制される状態には実行前のCPU-NORMALIZEを適用する。既存外部状態試験と同じ方針で、JSONの期待結果・cycle列やRAMデータは修正しない。
 
+### 全命令の比較
+
+```powershell
+pwsh -NoProfile -File scripts/test-cpu-vectors.ps1
+```
+
+256命令×2モードの全512ファイルから先頭20例ずつ、計10,240例を比べる。236,265回の読み書きがすべて一致した(2026-12-27)。初回だけ同じrevisionから先頭部分を取得し(約14 MB)、`build/cpu-vectors/`に置く。取得した内容はSHA256で固定し、リポジトリには入れない。
+
+試験データと数え方が違う3命令は、スクリプトの中で期待値を明示して変えている。WDMは予約の2 byte目を読むこと、WAIとSTPは停止後の1周期を数えないこと。無効な周期の端子の値と、高速版のCPUは対象にしていない。高速版は`test-cpu-fast.ps1`が標準版との一致を確かめる。
+
 ## 調査経過
 
 最初の6ファイル120件では、69.n/e9.nの40件は有効転送位置まで一致し、b2.e/b2.n/22.e/fc.eの80件は総cycleと状態は一致したが有効転送位置に458項目の差があった。例：b2.eの最初のケースはopcode=1、operand=2、invalid=3、DP pointer low=4/high=5、data=6が期待値で、初期CPUのpointer/data転送は1cycle早かった。

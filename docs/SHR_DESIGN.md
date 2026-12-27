@@ -45,6 +45,8 @@ paletteもHBLで捕捉する方針を採用する。Custom ICs p39のloaded colo
 
 同じtickのvideo eventとCPU writeは、旧値のfetch/eventを先に完了→CPU writeの順に固定する。例えばSCB0 tick14368の直前writeは当line、同tick writeは次回line0向け。palette pair fetchも同じ順。pixel群の4byteには当該境界までの旧RAMを使う。この順序は既存legacyのcatch-up契約と揃える。
 
+2026-12-27の変更(#3877): 上の「同tick」は、writeが終わる`GS-TICKS`の1 tick前で比べる。境界ちょうどに終わるpalette・pixelへのwriteは、その境界のfetchに間に合う。SCBの行eventが同じ`GS-TICKS`に予約されている時だけ、従来どおりeventが先になる。
+
 ## 画素とfill
 
 320はMSnibble→LSnibble、palette indexを読み、各RGBを横2pixelへ出す。640は2bit値へgroup8/12/0/4を加え、16色を一意にした独立fixtureで順序を検証する。SCBの320/640/fill/paletteは同じlineのlatched値を使う。

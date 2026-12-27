@@ -87,7 +87,7 @@ storage候補はraw65slot×262lineの色番号17030byteと、同じ粒度のmode
 
 MAMEのC034更新は`delayed_update(m_delay_bias)`を使い、helperで同biasを引くため追加offsetは0となる。RAM側ALIGN_RAM=2と同じ遅延へまとめない。既存SHR col0の捕捉はraw16/cycle1=14606であり、出力側active先頭cycle2=14620より前にRAMを確定している。borderをそのRAM時刻から逆算して早める必要はない。
 
-同tickは既存の変更前同期と揃え、旧border sampleを確定してからwriteを適用する。例えばraw16/cycle42=15180で右border先頭slotを捕捉する場合、15179の色変更はそこへ効き、15180の変更は次slotから効く。これはCPU bus境界を整数tickで表した本実装の規則で、VGCのsubcycle伝搬遅延を実測した値ではない。
+同tickは既存の変更前同期と揃え、旧border sampleを確定してからwriteを適用する。例えばraw16/cycle42=15180で右border先頭slotを捕捉する場合、15180までに終わる色変更はそこへ効き、15181以後に終わる変更は次slotから効く(2026-12-27の#3877で、1 tick遅い側へ直した)。これはCPU bus境界を整数tickで表した本実装の規則で、VGCのsubcycle伝搬遅延を実測した値ではない。
 
 viewport704×232ではraw行0..231、cycle0..43を取り出す。SHRはraw行16..215/cycle2..41がactive、外側がborderとなる候補。legacyはraw行16..207のactive40cyclesで、192..199相当の下8lineはborder。raw行208..215はSHRのactiveにもlegacyのborderにもなり得るため、mode履歴で判定する。C019/VBL状態をmaskへ流用しない。
 

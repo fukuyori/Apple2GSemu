@@ -28,7 +28,7 @@ MAMEのraw表示座標はtop borderが16行、left borderが2 slow cycles。1 sl
 
 raw tick0の起点をvisible行へ移す場合は、長いslow cycle、counter、floating bus、表示RAM fetchを同じ量だけ移動する。画面の開始行だけを変え、時計の伸長位置を固定したままにしない。
 
-CPU書込みとfetchが同一整数tickになった場合の順序は実装の契約として明示する。P2の候補は**fetchを旧RAMから確定してからCPU write**。CPU副作用をcycle末尾／次境界のどちらで記録するかも固定し、MAMEのlast-tick表現と本実装の境界表現を黙って混ぜない。
+CPU書込みとfetchが同一整数tickになった場合の順序は実装の契約として明示する。P2の候補は**fetchを旧RAMから確定してからCPU write**。CPU副作用をcycle末尾／次境界のどちらで記録するかも固定し、MAMEのlast-tick表現と本実装の境界表現を黙って混ぜない。2026-12-27から、画面の時刻は転送が終わる`GS-TICKS`の1 tick前(MAMEのlast tick)とする(#3877、[TIMING_MODEL.md](TIMING_MODEL.md))。下の表のraw tickは、この1 tick前の時刻を指す。
 
 ## C019・C02E・C02F
 

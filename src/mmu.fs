@@ -24,8 +24,13 @@ CREATE GS-MMU-WRITE-CLASSES GS-PAGES ALLOT
 : GS-MMU-BIT! { flag mask -- }
  GS-MMU-STATE @ mask INVERT AND flag IF mask OR THEN GS-MMU-STATE ! ;
 : GS-MMU-BIT? ( mask -- flag ) GS-MMU-STATE @ AND 0<> ;
+\ A transfer belongs to the Mega II cycle that ends at GS-TICKS: its last tick is one earlier.
+\ The picture never goes back: an SHR event at GS-TICKS runs before the transfer and may have drawn up to it.
+VARIABLE GS-VIDEO-LAST-TICK VARIABLE GS-SHR-LAST-TICK
+: GS-VIDEO-NOW ( -- tick )
+ GS-TICKS @ DUP 1- GS-VIDEO-LAST-TICK @ MAX GS-SHR-LAST-TICK @ MAX MIN ;
 : GS-MMU-VIDEO-TO ( -- )
- GS-MMU-VIDEO-TO-XT @ ?DUP IF GS-TICKS @ SWAP EXECUTE THEN
+ GS-MMU-VIDEO-TO-XT @ ?DUP IF GS-VIDEO-NOW SWAP EXECUTE THEN
  GS-MMU-VIDEO-DIRTY-XT @ ?DUP IF EXECUTE THEN ;
 : GS-MMU-PAGE! { rhost whost address class | page -- }
  address GS-PAGE TO page rhost GS-READ-PAGES page CELLS + !
@@ -271,7 +276,7 @@ GS-MMU-MAPS-INVALIDATE
  offset 49248 49256 WITHIN offset 49264 49280 WITHIN OR IF EXIT THEN
  offset CASE
   49193 OF GS-MMU-VIDEO-TO byte GS-MMU-NEWVIDEO ! GS-MMU-UPDATE
-   GS-MMU-NEWVIDEO-XT @ ?DUP IF byte GS-TICKS @ ROT EXECUTE THEN ENDOF
+   GS-MMU-NEWVIDEO-XT @ ?DUP IF byte GS-VIDEO-NOW ROT EXECUTE THEN ENDOF
   49194 OF ENDOF \ Ignored upper byte, no second NEWVIDEO transition.
   49197 OF byte GS-MMU-SLOT ! ENDOF
   49205 OF byte GS-MMU-SHADOW ! GS-MMU-UPDATE ENDOF

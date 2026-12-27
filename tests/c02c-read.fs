@@ -44,7 +44,7 @@ CREATE CR-CODE $AF C, $2C C, $C0 C, $E0 C, $EA C, $EA C, \ LDA $E0C02C
 : CR-VIDEO { | byte last changes -- } \ with the scanner attached: the byte the video fetches at that time
  GS-BUS-RESET GS-MMU-RESET GS-VIDEO-TIMING-RESET GS-VIDEO-ATTACH -1 TO last 0 TO changes
  1024 0 DO I 7 * 255 AND GS-SLOW 1024 + I + C! LOOP
- 40 0 DO 12345 GS-TICKS +! $C02C GS-MMU-IO@ TO byte byte GS-TICKS @ GS-VIDEO-FLOAT-AT CR=
+ 40 0 DO 12345 GS-TICKS +! $C02C GS-MMU-IO@ TO byte byte GS-TICKS @ 1- GS-VIDEO-FLOAT-AT CR=
   byte last <> IF 1 +TO changes byte TO last THEN LOOP changes 10 > TRUE CR= ;
 CREATE CR-STATE-CODE $AF C, $68 C, $C0 C, $E1 C, $09 C, $30 C, 0 C, $8F C, $68 C, $C0 C, $E1 C, \ LDA/ORA/STA $E1C068
 : CR-STATEREG { value fast -- } \ C069, the upper half of a 16 bit STATEREG access: floats, a write does nothing
