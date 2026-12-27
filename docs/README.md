@@ -23,6 +23,7 @@
 - [単体で動く実行ファイル](APP.md)
 - [開発用の`run-player.ps1`](PLAYER.md)
 - [設定と媒体の自動保存・自動引継ぎ](PERSISTENCE.md)
+- [実行途中の状態の保存の案(判断待ち)](STATE_SAVE_PLAN.md)
 - [Sigma物理キーの取込み](INPUT_KEYBOARD.md)
 - [host FIFOからADB mouseへの配送](INPUT_MOUSE.md)
 - [Sigmaからの入力取込み](INPUT_HOST.md)

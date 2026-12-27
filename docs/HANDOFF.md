@@ -1,13 +1,13 @@
 # 引き継ぎ
 
-2026-12-26時点。担当はクロ、利用者はレモン。作業場所は`D:\home\source\forth\apple2gs`、PowerShell。文書の全体は[一覧](README.md)、過去の引き継ぎは[HANDOFF_HISTORY.md](HANDOFF_HISTORY.md)にある。
+2026-12-27時点。担当はクロ、利用者はレモン。作業場所は`D:\home\source\forth\apple2gs`、PowerShell。文書の全体は[一覧](README.md)、過去の引き継ぎは[HANDOFF_HISTORY.md](HANDOFF_HISTORY.md)にある。
 
 ## 次に始めること
 
 1. `git status -sb`と`git log --oneline -3`で状態を確かめる。
-2. [ForthSigma #15](https://github.com/fukuyori/ForthSigma/issues/15)と`sigma --version`を確かめる。マウスを窓に取り込む機能の要望で、2026-12-26に作成した時は未対応だった。
-   - **対応済みなら:** 下の「カーソルの件」の残りを進める。キーの割当ては、作る前にレモンと決める。
-   - **未対応なら:** #3129(実行途中の状態の保存)の範囲と、コード領域の空け方を案にまとめて、レモンに相談する。この作業を始めてよいかは、まだ返事をもらっていない。
+2. [ForthSigma #15](https://github.com/fukuyori/ForthSigma/issues/15)と`sigma --version`を確かめる。マウスを窓に取り込む機能の要望。2026-12-27の確認では、Windows用がSigmaの`main`(`6ead7b8`)に入ったが、導入済みのSigma 0.15.8には入っていない。語は`MOUSE-CAPTURE`、`MOUSE-CAPTURE?`、`MOUSE-DELTA`、`MOUSE-EVENT-DELTA`。
+   - **導入済みのSigmaで使えるなら:** 下の「カーソルの件」の残りを進める。キーの割当ては、作る前にレモンと決める。
+   - **まだなら:** #3129(実行途中の状態の保存)を進める。[案](STATE_SAVE_PLAN.md)は2026-12-27にまとめた。実装は、案の3項目をレモンが決めてから始める。
 3. #3128は、カーソルの件が決まるまで完了にしない。#3134は、#3128と#3129の後に行う。
 
 ## カーソルの件(Lemmingsで二つ見える)
@@ -81,7 +81,7 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 | tque | 内容と状態 |
 |---|---|
 | 3128 | 選んだソフトの継続動作の受入れ。Super Mario Bros.とTetrisは合格、Lemmingsはゲームは問題なし。残りはカーソルの件(ForthSigma #15の対応待ち) |
-| 3129 | 実行途中の状態の保存。未着手。コード領域の空きが少ないので、始める前にレモンと相談する |
+| 3129 | 実行途中の状態の保存。[案](STATE_SAVE_PLAN.md)があり、レモンの判断待ち。`src`は未着手 |
 | 3134 | 配布物の最終確認。インストールとアンインストールは、レモンの指示を待つ |
 | 3883 | F10でControl Panelを開く。**一旦中止。レモンの指示があるまで再開しない** |
 | 3881 | キー割当ての詳細。MacとLinuxの確認には、それぞれの実機が必要 |
