@@ -1,0 +1,18 @@
+# BASICで高解像度の図を描く。描いた後はそのまま操作できる(TEXTで文字の画面に戻る)。
+ROM "../roms/ROM"
+MCU-ROM "../roms/341s0345.bin"
+NO-SAVE
+
+TIMEOUT 60000
+WAIT "Check startup device"
+RESET
+WAIT "]"
+TYPE "NEW"
+TYPE "10 HGR : HCOLOR=3"
+TYPE "20 FOR X=0 TO 279 STEP 6"
+TYPE "30 HPLOT 140,80 TO X,0"
+TYPE "40 HPLOT 140,80 TO X,159"
+TYPE "50 NEXT"
+TYPE "60 PRINT "FINI";"SHED""
+TYPE "RUN"
+WAIT "FINISHED"
