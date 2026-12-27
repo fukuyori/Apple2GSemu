@@ -48,7 +48,7 @@ function Assert-Cli([string[]]$Arguments,[int]$Exit,[string[]]$Contains,[string[
  foreach($text in $Contains){$script:checks++;if(-not$result.Text.Contains($text)){throw "missing '$text': $($Arguments-join' ')`n$($result.Text)"}}
  foreach($text in $Excludes+'DEPTH'){$script:checks++;if($result.Text.Contains($text)){throw "unexpected '$text': $($Arguments-join' ')`n$($result.Text)"}}
 }
-$need=@('--rom','r.bin','--mcu-rom','m.bin','--pram','p.bin')
+$least=@('--rom','r.bin','--mcu-rom','m.bin');$need=$least+@('--pram','p.bin')
 $options=@('--rom','--mcu-rom','--pram','--disk','--floppy35','--floppy525','--char-rom','--state-dir','--resume','--no-save','--no-sound','--help','-V')
 # The help lists every option the program knows, and wins over errors.
 Assert-Cli @('--help') 0 ($options+@("Apple IIgs Emulator $version")) @('START','apple2gs: ')
@@ -60,8 +60,11 @@ $source=[IO.File]::ReadAllText((Join-Path $root 'src/app-cli.fs'))
 $known=@([regex]::Matches($source,'S" (-[A-Za-z0-9-]+)" GS-APP-OPTION:')|ForEach-Object{$_.Groups[1].Value})
 $checks++;if(($known-join' ')-cne($options-join' ')){throw 'This test does not cover the same options as src/app-cli.fs.'}
 # What is missing is named.
-Assert-Cli @() 1 @('必要な指定がありません: --rom','必要な指定がありません: --mcu-rom','必要な指定がありません: --pram','使い方: apple2gs')
+Assert-Cli @() 1 @('必要な指定がありません: --rom','必要な指定がありません: --mcu-rom','使い方: apple2gs') @('必要な指定がありません: --pram')
 Assert-Cli @('--rom','r.bin','--pram','p.bin') 1 @('必要な指定がありません: --mcu-rom') @('必要な指定がありません: --rom','必要な指定がありません: --pram')
+# The settings may be left out.
+Assert-Cli $least 0 @('START',"--rom=[r.bin]`n","--mcu-rom=[m.bin]`n") @('--pram=','必要')
+Assert-Cli ($least+'--pram') 1 @('値がありません: --pram') @('START')
 # Values arrive unchanged, in any order.
 Assert-Cli $need 0 @('START',"--rom=[r.bin]`n","--mcu-rom=[m.bin]`n","--pram=[p.bin]`n") @('--disk=','--no-save=')
 Assert-Cli @('--no-sound','--floppy525','a b.dsk','--pram','日本語 フォルダー/設 定.bin','--mcu-rom','C:\x y\m.bin','--rom','-r') 0 @(

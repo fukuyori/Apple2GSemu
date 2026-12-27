@@ -58,8 +58,8 @@ $disk=New-File 'disk.2mg' (New-Image 32);$other=New-File 'other.2mg' (New-Image 
 $floppy35=New-File 'floppy35.2mg' (New-Image 1600);$floppy525=New-File 'floppy525.dsk' ([byte[]]::new(143360))
 $first=[IO.File]::ReadAllBytes($Pram)[200]
 $base=@('--rom',$Rom,'--mcu-rom',$McuRom,'--pram',$Pram);$media=@('--disk',$disk,'--floppy35',$floppy35,'--floppy525',$floppy525)
-function Start-Keeper([string]$State,[string[]]$Options,[int]$Value=0,[int]$End=0,[string]$Ready=''){
- Start-Program $program ($base+$Options+$(if($State){@('--state-dir',$State)}else{@()})) @{T_VALUE="$Value";T_END="$End";T_READY=$Ready}
+function Start-Keeper([string]$State,[string[]]$Options,[int]$Value=0,[int]$End=0,[string]$Ready='',[string[]]$First=$base){
+ Start-Program $program ($First+$Options+$(if($State){@('--state-dir',$State)}else{@()})) @{T_VALUE="$Value";T_END="$End";T_READY=$Ready}
 }
 function Invoke-Keeper([string]$State,[string[]]$Options,[int]$Value=0,[int]$End=0){Wait-Program (Start-Keeper $State $Options $Value $End)}
 function Assert-Run($Result,[int]$Exit,[string]$Text,[string]$Message){
@@ -96,6 +96,14 @@ Assert-Run (Invoke-Keeper $state @() 66) 0 "FOUND $first " 'the settings alone h
 Assert-Run (Invoke-Keeper $state @()) 0 'FOUND 66 ' 'the settings alone are kept'
 Assert-That ((Get-Set $state).Count-eq4) 'four sets of files, four folders'
 Assert-Run (Invoke-Keeper $state $media) 0 'FOUND 33 33 33 33 ' 'the first set is unchanged by the others'
+
+# Without --pram the settings start as zeros, with the save that a file of zeros has.
+$state3=Join-Path $work 'state3';$least=$base[0..3];$zeros=$least+@('--pram',(New-File 'zeros.bin' ([byte[]]::new(256))))
+Assert-Run (Wait-Program (Start-Keeper $state3 $media 71 0 '' $least)) 0 'FOUND 0 0 0 0 ' 'no --pram starts from zeros'
+Assert-Run (Wait-Program (Start-Keeper $state3 $media 72 0 '' $zeros)) 0 'FOUND 71 71 71 71 ' 'a file of zeros goes on with the same save'
+Assert-Run (Wait-Program (Start-Keeper $state3 $media 0 0 '' $least)) 0 'FOUND 72 72 72 72 ' 'and the other way round'
+Assert-That ((Get-Set $state3).Count-eq1) 'one folder for both'
+Assert-Run (Wait-Program (Start-Keeper '' ($media+'--no-save') 0 0 '' $least)) 0 'FOUND 0 0 0 0 ' 'no --pram and no save'
 
 # No save: neither read nor written.
 $before=Get-Listing $state

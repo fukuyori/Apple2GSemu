@@ -48,7 +48,7 @@ VARIABLE GS-APP-ERRORS
 : GS-APP-NEED ( option -- )
  DUP GS-APP-GIVEN? IF DROP ELSE S" 必要な指定がありません: " GS-APP-ERROR GS-APP-NAME TYPE CR THEN ;
 : GS-APP-CHECK ( -- )
- GS-APP-ROM GS-APP-NEED GS-APP-MCU-ROM GS-APP-NEED GS-APP-PRAM GS-APP-NEED
+ GS-APP-ROM GS-APP-NEED GS-APP-MCU-ROM GS-APP-NEED
  GS-APP-FLOPPY35 GS-APP-GIVEN? GS-APP-DISK GS-APP-GIVEN? 0= AND IF
   S" --floppy35には--diskも必要です。" GS-APP-ERROR CR THEN
  GS-APP-NO-SAVE GS-APP-GIVEN? GS-APP-STATE-DIR GS-APP-GIVEN? AND IF
@@ -58,17 +58,17 @@ VARIABLE GS-APP-ERRORS
 : GS-APP-TITLE ." Apple IIgs Emulator " GS-APP-VERSION TYPE CR ;
 : GS-APP-USAGE
  GS-APP-TITLE CR
- ." 使い方: apple2gs --rom FILE --mcu-rom FILE --pram FILE [ディスク] [その他]" CR CR
+ ." 使い方: apple2gs --rom FILE --mcu-rom FILE [ディスク] [その他]" CR CR
  ." 必須" CR
  ."   --rom FILE         Apple IIgs ROM 01 (128 KB)" CR
- ."   --mcu-rom FILE     キーボード用MCUのROM (341S0345)" CR
- ."   --pram FILE        設定メモリーの初期値 (256 byte)" CR CR
+ ."   --mcu-rom FILE     キーボード用MCUのROM (341S0345)" CR CR
  ." ディスク" CR
  ."   --disk FILE        ハードディスク (2IMG、または2IMGを1つ含むZIP)" CR
  ."   --floppy35 FILE    3.5インチ 800 KB (2IMGまたはZIP)。--diskも必要" CR
  ."   --floppy525 FILE   5.25インチ 140 KB (.dsk、.do)" CR CR
  ." その他" CR
  ."   --char-rom FILE    文字ROM (344S0047)。省略すると内蔵の字形" CR
+ ."   --pram FILE        設定メモリーの初期値 (256 byte)。省略すると空の内容" CR
  ."   --state-dir DIR    設定とディスクの保存先" CR
  ."   --resume           前回終了した時の続きから始める" CR
  ."   --no-save          保存しない" CR

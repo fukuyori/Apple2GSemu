@@ -137,8 +137,10 @@ $cases=@(
  @{Name='5.25-inch order';Set=@{'--floppy525'=$po};Text='.dskと.doだけ'},
  @{Name='5.25-inch size';Set=@{'--floppy525'=$short525};Text='ファイルの大きさが違います'})
 $cases+=@{Name='good files';Set=@{'--disk'=$goodZip;'--floppy525'=$disk525};Text='番号 -4873';Shown='none'}
+$cases+=@{Name='no PRAM file';Set=@{'--disk'=$goodZip};Without='--pram';Text='番号 -4873';Shown='none'}
 $running=@($cases|ForEach-Object {
  $merged=$base.Clone();foreach($key in $_.Set.Keys){$merged[$key]=$_.Set[$key]}
+ if($_.Without){$merged.Remove($_.Without)}
  $list=@(foreach($key in $merged.Keys){$key;$merged[$key]})+@('--no-save')
  $shown=if($_.Shown){$_.Shown}else{@($_.Set.Keys)[0]}
  [pscustomobject]@{Case=$_;Shown=$(if($shown-eq'none'){'エラーで終了しました'}else{"($shown $($_.Set[$shown]))"});Run=(Start-Program $player $list)}

@@ -7,24 +7,22 @@ ROMとディスクは入っていません。お持ちの次のファイルを�
 
   --rom FILE         Apple IIgs ROM 01(342-0077-B)、131,072 byte。必須
   --mcu-rom FILE     キーボード用MCUのROM(341S0345)、3,072 byte。必須
-  --pram FILE        設定メモリー(PRAM)の初期値、256 byte。必須
   --char-rom FILE    文字ROM(344S0047)、16,384 byte。省略すると内蔵の字形
+  --pram FILE        設定メモリー(PRAM)の初期値、256 byte。省略すると空の内容
   ディスク           下の「ディスクの指定」を参照
 
 ROMは内容を照合します。ROM 03などの別の版は使えません。ファイル名は自由です。
 
-PRAMのファイルがない時は、PowerShellで空のファイルを作れます。
-
-  [IO.File]::WriteAllBytes("$PWD\pram.bin", [byte[]]::new(256))
+空でないPRAMを指定していた時に --pram を外すと、別の保存になります。
 
 ■ 使い方
 コマンドプロンプトかPowerShellで、ファイルを指定して実行します。
 
-  apple2gs --rom ROM --mcu-rom 341s0345.bin --pram pram.bin --disk harddisk.2mg
+  apple2gs --rom ROM --mcu-rom 341s0345.bin --disk harddisk.2mg
 
 前回終了した時の画面から続ける時は、同じ指定に --resume を付けます。
 
-  apple2gs --rom ROM --mcu-rom 341s0345.bin --pram pram.bin --disk harddisk.2mg --resume
+  apple2gs --rom ROM --mcu-rom 341s0345.bin --disk harddisk.2mg --resume
 
 指定できるものの一覧は、次で表示します。
 

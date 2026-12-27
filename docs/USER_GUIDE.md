@@ -8,7 +8,7 @@
 |---|---|---|
 | Apple IIgs ROM 01(342-0077-B) | 131,072 byte | `--rom` |
 | キーボード用MCUのROM(341S0345) | 3,072 byte | `--mcu-rom` |
-| 設定メモリー(PRAM)の初期値 | 256 byte | `--pram` |
+| 設定メモリー(PRAM)の初期値。省略できる | 256 byte | `--pram` |
 | 文字ROM(344S0047)。省略できる | 16,384 byte | `--char-rom` |
 | ディスク | 下の表 | |
 
@@ -28,13 +28,13 @@ Get-FileHash ROM, 341s0345.bin, 344s0047.bin | Format-List
 | 341S0345 | `3AFBE899E4B4DE8013BAC5AF45CF5EE7ED7E3513F3D303FE4AD798E318964B7C` |
 | 344S0047 | `3B5FD244527DA93EF66E17F61DBE9465CE5174651B82D8E7B2AB19F75815E390` |
 
-### PRAMのファイルを作る
+### PRAM
 
-**PRAMのファイルがない時**は、中身が空の256 byteのファイルを作ります。この状態からSystem 6.0.1がハードディスクで起動することを確認しています。
+PRAMは、IIgsのControl Panelなどの設定を覚えるメモリーです。`--pram`を省略すると、空の内容から始めます。変えた設定は終了時に保存され、次回に引き継がれます。
 
-```powershell
-[IO.File]::WriteAllBytes("$PWD\pram.bin", [byte[]]::new(256))
-```
+- 実機などから取り出した256 byteのPRAMがある時だけ、`--pram`で指定します。
+- 空の`pram.bin`を作って指定していた場合は、`--pram`を外しても、同じ保存が続きます。
+- 空でないPRAMを指定していた場合に`--pram`を外すと、別の保存になり、ディスクは指定したファイルの最初の状態から始まります。前の続きを使う時は、これまでどおり指定してください。
 
 ## ディスク
 
@@ -52,16 +52,16 @@ Get-FileHash ROM, 341s0345.bin, 344s0047.bin | Format-List
 
 ```powershell
 # ハードディスクから起動する
-apple2gs --rom ROM --mcu-rom 341s0345.bin --pram pram.bin --disk system6.2mg
+apple2gs --rom ROM --mcu-rom 341s0345.bin --disk system6.2mg
 
 # 3.5インチのゲームを付ける
-apple2gs --rom ROM --mcu-rom 341s0345.bin --pram pram.bin --disk system6.2mg --floppy35 "game.zip"
+apple2gs --rom ROM --mcu-rom 341s0345.bin --disk system6.2mg --floppy35 "game.zip"
 
 # 文字ROMを使う
-apple2gs --rom ROM --mcu-rom 341s0345.bin --pram pram.bin --char-rom 344s0047.bin --disk system6.2mg
+apple2gs --rom ROM --mcu-rom 341s0345.bin --char-rom 344s0047.bin --disk system6.2mg
 
 # 5.25インチから起動する
-apple2gs --rom ROM --mcu-rom 341s0345.bin --pram pram.bin --floppy525 prodos.dsk
+apple2gs --rom ROM --mcu-rom 341s0345.bin --floppy525 prodos.dsk
 ```
 
 名前に空白や括弧がある時は`" "`で囲みます。PATHに入れていない時は、`.\apple2gs.exe`のように場所を付けます。System 6のデスクトップが出るまで、実機と同じ速さで約75秒かかります。
@@ -108,7 +108,7 @@ apple2gs --rom ROM --mcu-rom 341s0345.bin --pram pram.bin --floppy525 prodos.dsk
 終了した時の画面も、一緒に保存しています。前回と同じ指定に`--resume`を付けると、その画面から続きます。
 
 ```powershell
-apple2gs --rom ROM --mcu-rom 341s0345.bin --pram pram.bin --disk system6.2mg --resume
+apple2gs --rom ROM --mcu-rom 341s0345.bin --disk system6.2mg --resume
 ```
 
 - 続けられるのは、最後に終了した時の状態だけです。遊んでいる途中に、好きな時点を残すことはできません。
