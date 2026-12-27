@@ -86,7 +86,7 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 | 3883 | F10でControl Panelを開く。**一旦中止。レモンの指示があるまで再開しない** |
 | 3881 | キー割当ての詳細。MacとLinuxの確認には、それぞれの実機が必要 |
 | 3877 | 時刻精度の残り。ROM01実機の位相は、一次資料か実機の測定がないと確認できない |
-| 3165 | 命令途中のABORT。着手の時期はレモンが決める |
+| 3165 | 命令途中のABORT。調査済みで、実装しないことを推奨([CPU_CYCLE_PLACEMENT.md](CPU_CYCLE_PLACEMENT.md))。レモンの判断待ち |
 
 `--resume`の時計は、続けた直後にFinderで新しいフォルダーを作り、左Alt+Iで作成日時を見ると確かめられる。
 
