@@ -6,13 +6,29 @@
 
 | ファイル | 大きさ | 指定 |
 |---|---|---|
-| Apple IIgs ROM 01 | 131,072 byte | `--rom` |
+| Apple IIgs ROM 01(342-0077-B) | 131,072 byte | `--rom` |
 | キーボード用MCUのROM(341S0345) | 3,072 byte | `--mcu-rom` |
 | 設定メモリー(PRAM)の初期値 | 256 byte | `--pram` |
 | 文字ROM(344S0047)。省略できる | 16,384 byte | `--char-rom` |
 | ディスク | 下の表 | |
 
-ROMは決まった版だけを使えます。違うファイルは「対応しているROMではありません」と表示されます。文字ROMを省略すると、内蔵の字形で表示します。
+ROMは決まった版だけを使えます。違うファイルは「対応しているROMではありません」と表示されます。文字ROMを省略すると、内蔵の字形で表示します。ファイル名は自由です。
+
+### ROMを確かめる
+
+PowerShellで次を実行し、表示された`Hash`を下の表と比べます。
+
+```powershell
+Get-FileHash ROM, 341s0345.bin, 344s0047.bin | Format-List
+```
+
+| ファイル | SHA-256 |
+|---|---|
+| Apple IIgs ROM 01 | `34CD454C6201BFD26839D6ACE2FF6B1231E09D6279E49B4890311756DC3825FB` |
+| 341S0345 | `3AFBE899E4B4DE8013BAC5AF45CF5EE7ED7E3513F3D303FE4AD798E318964B7C` |
+| 344S0047 | `3B5FD244527DA93EF66E17F61DBE9465CE5174651B82D8E7B2AB19F75815E390` |
+
+### PRAMのファイルを作る
 
 **PRAMのファイルがない時**は、中身が空の256 byteのファイルを作ります。この状態からSystem 6.0.1がハードディスクで起動することを確認しています。
 
@@ -40,6 +56,9 @@ apple2gs --rom ROM --mcu-rom 341s0345.bin --pram pram.bin --disk system6.2mg
 
 # 3.5インチのゲームを付ける
 apple2gs --rom ROM --mcu-rom 341s0345.bin --pram pram.bin --disk system6.2mg --floppy35 "game.zip"
+
+# 文字ROMを使う
+apple2gs --rom ROM --mcu-rom 341s0345.bin --pram pram.bin --char-rom 344s0047.bin --disk system6.2mg
 
 # 5.25インチから起動する
 apple2gs --rom ROM --mcu-rom 341s0345.bin --pram pram.bin --floppy525 prodos.dsk

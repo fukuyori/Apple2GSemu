@@ -5,10 +5,13 @@ Apple IIgs(ROM 01)のエミュレーターです。64ビットのWindows 11で�
 ■ 用意するもの
 ROMとディスクは入っていません。お持ちの次のファイルを指定してください。
 
-  Apple IIgs ROM 01            128 KB
-  キーボード用MCUのROM         341S0345、3 KB
-  設定メモリー(PRAM)の初期値   256 byte
-  ディスク                     2IMG、または2IMGを1つ含むZIP
+  --rom FILE         Apple IIgs ROM 01(342-0077-B)、131,072 byte。必須
+  --mcu-rom FILE     キーボード用MCUのROM(341S0345)、3,072 byte。必須
+  --pram FILE        設定メモリー(PRAM)の初期値、256 byte。必須
+  --char-rom FILE    文字ROM(344S0047)、16,384 byte。省略すると内蔵の字形
+  ディスク           下の「ディスクの指定」を参照
+
+ROMは内容を照合します。ROM 03などの別の版は使えません。ファイル名は自由です。
 
 PRAMのファイルがない時は、PowerShellで空のファイルを作れます。
 
@@ -18,6 +21,10 @@ PRAMのファイルがない時は、PowerShellで空のファイルを作れま
 コマンドプロンプトかPowerShellで、ファイルを指定して実行します。
 
   apple2gs --rom ROM --mcu-rom 341s0345.bin --pram pram.bin --disk harddisk.2mg
+
+前回終了した時の画面から続ける時は、同じ指定に --resume を付けます。
+
+  apple2gs --rom ROM --mcu-rom 341s0345.bin --pram pram.bin --disk harddisk.2mg --resume
 
 指定できるものの一覧は、次で表示します。
 
@@ -31,6 +38,12 @@ PRAMのファイルがない時は、PowerShellで空のファイルを作れま
 ディスクは起動する時に指定します。起動中の入替えはできません。
 保存は、指定したディスクの組合せごとに分かれます。
 
+■ その他の指定
+  --resume           前回終了した時の画面から続ける
+  --state-dir DIR    保存先を変える
+  --no-save          保存しない
+  --no-sound         音を出さない
+
 ■ 操作
   F9          早送りの切替え
   F12         終了
@@ -39,11 +52,13 @@ PRAMのファイルがない時は、PowerShellで空のファイルを作れま
   右Alt       Option
 
 ■ 保存
-窓の閉じるボタンかF12で終了すると、設定とディスクの変更を保存し、次回はその続きから始めます。
+窓の閉じるボタンかF12で終了すると、設定とディスクの変更を保存し、次回はそのディスクから起動します。
 指定したファイルそのものは書き換えません。
 一緒に出る文字の窓(コンソール)を閉じると、保存されません。
 
 保存先は %LOCALAPPDATA%\Apple2gs です。--state-dir で変えられます。
+保存先の state.bin は --resume 用で、ROMの内容を含みます。ほかの人に渡さないでください。
+apple2gs.exe を新しくした後は、--resume を付けずに起動してください。ディスクと設定は引き継ぎます。
 
 ■ 制限
 ジョイスティックは使えません。ソフトからは、何もつないでいないように見えます。
