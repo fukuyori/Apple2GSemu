@@ -19,10 +19,13 @@ kind3の再同期では、32byteのphysical held snapshotを取り、純粋state
 | Control-Reset | Ctrl+F11 | Option+F11 |
 | playerの終了 | F12 | F12 |
 | 早送りの切替え | F9 | F9 |
+| マウスの取り込みと解除の切替え | F8 | F8 |
 | Command | 左Alt、Windowsキー | Command |
 | Option | 右Alt | Option |
 
 Linuxでは、SigmaがWindowsキーを受け取らない。F11とF12はIIgsへ送らず、F11は修飾キーがない時は何もしない。Commandも押していればControl-Command-Resetになる。macOSでは、Optionをいったん離してControlを押した状態にしてからResetを送り、F11を離した時に実際の修飾キーの状態へ戻す。focusを失った時はResetも離す。
+
+F8は押すたびに`GS-INPUT-KEYBOARD-CAPTURE`を立て、`src/player-native.fs`が取り込みを切り替えて戻す(2026-12-27、レモンの決定)。押し続けても1回だけで、IIgsへは送らない。focusを失うと、まだ済んでいない切替えは取り消す。内容は[INPUT_MOUSE.md](INPUT_MOUSE.md)。
 
 F9は押すたびに`GS-INPUT-KEYBOARD-TURBO`を切り替える。押し続けても1回だけで、focusを失っても選択は残る。早送り中は、`src/player-native.fs`が待ち時間と音をなくし、画面の表示を4回に1回へ減らす。右上の枠に▶▶を描く。戻すと、音と時刻合わせをその時点からやり直す。起動時は必ず実機の速度で始まる。2026-12-25の測定では、System 6の起動約84秒分が窓で46.5秒(約1.8倍)だった。倍率はPCの性能と場面で変わる。
 
@@ -30,4 +33,4 @@ F12は`GS-INPUT-KEYBOARD-QUIT`を立て、窓を閉じた時と同じ正常終�
 
 AVAILABLE、SEEN、FOCUSED、KIND、SCAN、BITMAP、EVENTS、RESYNCS、RELEASESは観測用。EVENTSはstateへ渡したnative press/release数であり、wire packet数ではない。不正なevent kindは-4808。native Caps LEDとの同期や、未広告の拡張keyを勝手に追加する機能はない。
 
-`scripts/test-input-keyboard.ps1`は2,939検査に成功した。Reset・終了・左Altの割当て、snapshot/queue clear、短tap、左右GUI/Alt、Caps、各満杯retry、bitmap保持、focus解放、64件継続、availability、reset非破壊性を検証し、入力指紋は前後一致した。native windowからの取込みとOS操作は別に受け入れる。
+`scripts/test-input-keyboard.ps1`は2,971検査に成功した(2026-12-27)。Reset・終了・左Altの割当て、snapshot/queue clear、短tap、左右GUI/Alt、Caps、各満杯retry、bitmap保持、focus解放、64件継続、availability、reset非破壊性を検証し、入力指紋は前後一致した。native windowからの取込みとOS操作は別に受け入れる。

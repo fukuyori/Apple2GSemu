@@ -29,4 +29,18 @@ device resetでgenerationが変わった時は、最新のphysicalbuttonだけ�
 
 runnerの`-RelativeMouse`で従来の動作になる。module単体の既定は従来動作で、`GS-INPUT-TRACK`をTRUEにすると追従する。
 
+## マウスの取り込み(F8)
+
+2026-12-27、#3128。Lemmingsのように、ADBの移動量を直接読んで位置を自分で持つソフトのための方式。Sigma 0.15.9の`MOUSE-CAPTURE`を使う([ForthSigma #15](https://github.com/fukuyori/ForthSigma/issues/15))ので、それより前のSigmaでは動かない。
+
+- F8を押すたびに、取り込みと解除を切り替える。取り込み中は、`MOUSE`の位置ではなく`MOUSE-DELTA`と`MOUSE-EVENT-DELTA`の移動量を、`GS-INPUT-POINTER-MOVE`でそのまま送る。位置による追従は使わない。
+- 縦は従来と同じく2画素で1。横は、Super Hi-Resの320ドットの画面(0行目のSCBで判定)だけ2画素で1にし、ほかは1画素で1のままにする。端数は次へ繰り越す。
+- 取り込み中は、窓の右上の枠に`F8`と描く。Sigmaの窓の題名は固定で、変える語がないため、題名では案内しない。
+- focusを失うとSigmaが解除し、押していたボタンも離す。戻っても取り込み直さない。
+- 切り替えた後は、追従を最初からやり直す。取り込まない時の動作は変えていない。
+
+窓なしの試験は、`test-input-host-poll`(取り込み中の移動量、クリックとの順番、解除、focus)、`test-input-keyboard`(F8)、`test-player-pace`(切替えと印)にある。実際の窓では、まだ確認していない。
+
+## 一本化の確認
+
 実ROMとSystem 6で、合成したpointerにより四隅、HARDDISKとsynthLABのfolderを開く操作、synthLABの起動を行い、位置の一致を確認した。320モードはmodule試験だけで確認しており、実際の320モードのソフトでは確認していない。

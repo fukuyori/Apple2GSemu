@@ -57,7 +57,7 @@ F12か、窓の閉じるボタンで、保存して終了します。ほかの�
 
 ## ソースから作る
 
-Forth SigmaとPowerShell 7が必要です。
+Forth Sigma 0.15.9以降とPowerShell 7が必要です。
 
 ```powershell
 pwsh -NoProfile -File scripts/build-app.ps1   # build/app/apple2gs.exe
