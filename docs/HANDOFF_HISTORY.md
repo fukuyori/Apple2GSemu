@@ -458,3 +458,13 @@ ROMは`roms/ROM`、131072 bytes、SHA256 `34CD454C6201BFD26839D6ACE2FF6B1231E09D
 指定済み参照先は`D:\home\source\forth\apple2e`、`D:\home\source\zig\forthz`、既確認のApple/WDC資料。参照repoは読み取りのみ。GitHub、AppData、`.config`はアクセス可能。その他のrepo外ファイル・新規外部参照は最新の許可範囲を確認する。Zilog原本は未許可のまま。
 
 font/rendererに取り込んだMIT表示は`licenses/apple2e-MIT.txt`、`licenses/a2rs-MIT.txt`へ保持済み。私有データ共有が必要なら指定の`C:\Users\n_fuk\Dropbox\.agent`を使用する。配布用2種script、`-Sign`＋`CODESIGN_CERT`署名、版更新対象一覧は後続タスクと [version-update-checklist.md](version-update-checklist.md) で管理する。
+
+## 2026-12-27 カーソルの件(Lemmingsで二つ見える、#3128で完了)
+
+- **原因:** 今の[カーソルの一本化](INPUT_MOUSE.md)は、標準の位置(slot 4のscreen hole)が変わった時に追従を始め、Windows側のカーソルを隠す。Lemmingsは`$C024`と`$C027`を直接読んで位置を自分で持つので、標準の位置は0のままで、追従が始まらない。
+- **測ったこと(窓なし):** ゲームのカーソルは、送った移動量と同じ数だけ動き、加速はない。選択画面では左上の隅(0,0)から始まる。横320ドットの画面だが、追従しない時の横の移動量は640ドットの単位なので、横は約2倍動く。
+- **考え方:** Windowsの矢印が端に着くと、ゲームのカーソルは途中で止まる。隠すだけでは解決しない。左上へ寄せて位置を合わせる案は、ゲームに余計な操作として伝わるので、Codexのレビューでも反対だった。
+- **Codexとの違い:** Codexは、矢印を隠して横の移動量を半分にするモードを先に作り、端に届かなければ取り込みへ進む順番を勧めた。Lemmingsでは初めから位置がずれるので、クロは取り込みを勧めた。レモンの指示で、必要な機能をSigmaへ要望した(#15)。
+- **作ったもの(2026-12-27、Sigma 0.15.9):** F8を押すたびに、マウスの取り込みと解除を切り替える。取り込み中は移動量をそのまま送り、横320ドットの画面では横を半分にする。右上の枠に`F8`と描く(Sigmaには窓の題名を変える語がない)。取り込まない時の動作は変えていない。[INPUT_MOUSE.md](INPUT_MOUSE.md)
+- **確認:** 2026-12-27にレモンがLemmingsとSystem 6の窓で確かめ、問題なし。F8を押すまでは、LemmingsでWindowsの矢印が見えるのが正しい動作。
+- 上の「原因」から「Codexとの違い」までは、実装前の記録。
