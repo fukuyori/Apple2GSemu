@@ -5,7 +5,7 @@ Check how the standalone player loads its files and powers the machine on. No wi
 .DESCRIPTION
 Builds two private executables: the player itself, made to stop where its window would open,
 and one that runs a fixed number of pictures with the same words and writes the result.
-With Disk (and Floppy35, Floppy525, CharacterRom) that result is compared with run-player.ps1.
+With Disk and Floppy35 (and Floppy525, CharacterRom) that result is compared with run-player.ps1.
 .PARAMETER Pram
 Existing 256-byte settings image; only read.
 .PARAMETER Pictures
@@ -16,6 +16,8 @@ param([Parameter(Mandatory)][string]$Pram,[string]$Rom='roms/ROM',[string]$McuRo
  [string]$Disk='',[string]$Floppy35='',[string]$Floppy525='',[ValidateRange(1,20000)][int]$Pictures=600,
  [uint32]$RtcSeconds=3849984000,[string]$Sigma='sigma')
 $ErrorActionPreference='Stop'
+# The player always connects a 3.5-inch drive; run-player.ps1 does so only for a disk, and the ROM sees the difference.
+if($Disk-and-not$Floppy35){throw 'The comparison with Disk also needs Floppy35.'}
 $root=Split-Path -Parent $PSScriptRoot
 $exe=(Get-Command $Sigma -ErrorAction Stop).Source
 $relative='build/app-'+[guid]::NewGuid().ToString('N')

@@ -59,7 +59,9 @@ GS-F35-STATES GS-F35-UNITS GS-F35-STATE-CELLS * CELLS ERASE
  sides 0< sides 2 > OR present sides 0= AND OR IF GS-F35-BAD-STATE THROW THEN
  tick unit GS-F35-RUN-TO unit GS-F35-RECORD TO state
  present 0<> state 8 GS-F35-FIELD ! protected 0<> state 9 GS-F35-FIELD !
- sides state 10 GS-F35-FIELD ! present 0<> state 11 GS-F35-FIELD !
+ sides state 10 GS-F35-FIELD !
+ \ After an eject the change stays latched until command 12: the guest may not look while the drive is empty.
+ state 11 GS-F35-FIELD @ state 12 GS-F35-FIELD @ 0= OR present 0<> AND state 11 GS-F35-FIELD !
  1 state 12 GS-F35-FIELD +! 0 state 13 GS-F35-FIELD ! 0 state 20 GS-F35-FIELD !
  present state 7 GS-F35-FIELD @ AND IF state GS-F35-SPINUP THEN ;
 : GS-F35-STEP { state | cylinder oldPeriod newPeriod -- }

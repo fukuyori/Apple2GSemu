@@ -35,7 +35,7 @@ phase低3bitがselector、C031 headがselector bit3。phase3の立上りで命�
 | E | 状態変更なし | raw not-ready |
 | F | 状態変更なし | MFD51Wの新interface支持として1 |
 
-`MEDIA!`はsourceを読む関数ではなく、媒体present/protected/sidesの通知である。挿入時のdisk-change rawは1、eject時は0。ejectはpresentをfalseにしてgenerationを進めるが、motorとrawreadyを電源投入値へ戻さない。固定MAMEも通常MFD51Wのunloadではrawreadyを更新しないため、eject直後にstatus Eが0のままでもstatus8は1になり得る。媒体へのアクセス条件は`READY?`だけで決めず、`PRESENT?`、`MOTOR?`、選択headと媒体side数も照合する。
+`MEDIA!`はsourceを読む関数ではなく、媒体present/protected/sidesの通知である。disk-change rawは、電源投入後の最初の挿入で1、eject時に0になる。ejectの後の挿入では0のまま残し、命令Cだけが1へ戻す(2026-12-27、#3989、レモンの承認)。固定MAMEは挿入時にも1へ戻すので、ここは意図して変えた。空の間にゲストが見に来なくても、交換が伝わるようにするためである。System 6は、交換を見つけると自分で命令Cを出す。実機のドライブとの照合はしていない。ejectはpresentをfalseにしてgenerationを進めるが、motorとrawreadyを電源投入値へ戻さない。固定MAMEも通常MFD51Wのunloadではrawreadyを更新しないため、eject直後にstatus Eが0のままでもstatus8は1になり得る。媒体へのアクセス条件は`READY?`だけで決めず、`PRESENT?`、`MOTOR?`、選択headと媒体side数も照合する。
 
 eject後の媒体overlayの保管・書出しは呼出側の責務である。drive層は媒体を所有せず、原本・COWを破棄しない。
 
