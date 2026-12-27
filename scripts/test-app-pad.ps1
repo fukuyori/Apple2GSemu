@@ -88,7 +88,9 @@ after 50 {rename ::gspad::start ::gspad::t-start
 after 100 {.disks.pad invoke}
 after 700 {::t-write [llength `$::gspad::targets] [string range [.pad.target get] 0 7] [.pad.list selection] [.pad.e.now cget -text] [.pad.e.key get]
  .pad.e.key set Tab; ::gspad::assign; .pad.target current 0; ::t-write [lindex `$::gspad::codes 2] [.pad.b.remove instate disabled]; .pad.b.save invoke}
-after 900 {.disks.pad invoke; .pad.target current 2; .pad.e.usual invoke; .pad.b.save invoke}
+after 900 {.disks.pad invoke; .pad.target current 2
+ .pad.e.jkli invoke; ::t-write {*}[lrange `$::gspad::codes 0 4] {*}[lrange `$::gspad::codes 32 39]
+ .pad.e.arrows invoke; ::t-write {*}[lrange `$::gspad::codes 0 4] {*}[lrange `$::gspad::codes 32 39]; .pad.b.save invoke}
 after 1100 {.disks.pad invoke; ::t-write [.pad.target current] [.pad.b.remove instate disabled]; .pad.target current 2; ::gspad::choose; .pad.b.remove invoke}
 after 1300 {.disks.close invoke}
 "@
@@ -102,7 +104,7 @@ Assert-Shows $none @('map 0') 'no keys at all'
 Assert-Shows $short @('map 0') 'a file of another size'
 Assert-Shows $window @('43 map 44','44 map 44') 'the keys saved in the window are used at once'
 $said=@([IO.File]::ReadAllLines($texts))-join"`n"
-Assert-That ($said-ceq"3|すべてのディスク|2|ボタン 3|なし`n43|0`n0|0") "what the window says: $said"
+Assert-That ($said-ceq"3|すべてのディスク|2|ボタン 3|なし`n43|0`n231|230|44|40|0|12|15|14|13|13|15|12|14`n231|230|44|40|0|82|79|81|80|80|79|82|81`n0|0") "what the window says: $said"
 $files=@(Get-ChildItem -LiteralPath (Join-Path $work 'window/gamepads') -File|ForEach-Object Name|Sort-Object)-join' '
 Assert-That ($files-ceq(Get-PadName $a)) "the files of the window: $files"
 $saved=[IO.File]::ReadAllBytes((Join-Path $work "window/gamepads/$(Get-PadName $a)"))

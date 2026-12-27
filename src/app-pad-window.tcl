@@ -60,6 +60,10 @@ proc ::gspad::fill {values} {
     foreach {part code} $values {lset codes $part $code}
     redraw
 }
+proc ::gspad::pattern {up right down left} {
+    # The hat and the stick move; buttons 1 to 4 are Command, Option, Space and Return.
+    fill [list 32 $up 33 $right 34 $down 35 $left 36 $left 37 $right 38 $up 39 $down 0 231 1 230 2 44 3 40]
+}
 proc ::gspad::choose {} {
     variable targets
     variable codes
@@ -158,9 +162,10 @@ proc ::gspad::start {} {
     ttk::label .pad.e.now -width 24 -foreground #005a9e
     ttk::combobox .pad.e.key -state readonly -height 20 -values [dict keys $keys]
     bind .pad.e.key <<ComboboxSelected>> ::gspad::assign
-    ttk::button .pad.e.usual -text "基本の割当て" -command {::gspad::fill {32 82 33 79 34 81 35 80 36 80 37 79 38 82 39 81 0 231 1 230 2 44 3 40}}
+    ttk::button .pad.e.arrows -text "矢印キーで動かす" -command {::gspad::pattern 82 79 81 80}
+    ttk::button .pad.e.jkli -text "JKLIで動かす" -command {::gspad::pattern 12 15 14 13}
     ttk::button .pad.e.clear -text "すべて「なし」にする" -command {set ::gspad::codes [lrepeat 40 0]; ::gspad::redraw}
-    pack .pad.e.help .pad.e.now .pad.e.key .pad.e.usual .pad.e.clear -fill x -pady 4
+    pack .pad.e.help .pad.e.now .pad.e.key .pad.e.arrows .pad.e.jkli .pad.e.clear -fill x -pady 4
     ttk::label .pad.note -foreground #b00020
     ttk::frame .pad.b
     ttk::button .pad.b.remove -text "この対象の設定を消す" -command ::gspad::remove
