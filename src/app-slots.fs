@@ -8,6 +8,7 @@ ALSO GRAPHICS ALSO EXTENSION ALSO GS DEFINITIONS
  month 3 < IF year 1- TO year month 12 + TO month THEN
  year 365 * year 4 / + year 100 / - year 400 / + month 3 - 153 * 2 + 5 / + day + 1- 695361 -
  24 * hour + 60 * minute + 60 * second + $FFFFFFFF AND ;
+: GS-SLOT-TITLE ( -- ) S" Apple IIgs Emulator" WINDOW-TITLE ; \ until a slot is used; also for the window opened later
 : GS-SLOT-SAY { address length -- } \ in the title of the window
  0 GS-DISK-TEXT-LENGTH ! S" Apple IIgs Emulator - スロット" GS-DISK-TEXT+ GS-SLOT @ GS-DISK-NUMBER S" : " GS-DISK-TEXT+
  address length GS-DISK-TEXT+ GS-DISK-TEXT GS-DISK-TEXT-LENGTH @ WINDOW-TITLE ;
