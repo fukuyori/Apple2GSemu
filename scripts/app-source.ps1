@@ -51,7 +51,9 @@ function New-PlayerAppSource([string]$Root,[string]$Relative) {
      'player-floppy35','gcr525','floppy525-media','floppy525-drive','floppy525','player-floppy525')
     $app=@('app-cli','app-files','state','app-disks','app-save','app-settings','app-pad','app-disk-window','app-script','app')
     # state.fs saves the data between LOW and HIGH. The parts of Sigma are loaded before, the app itself after.
-    $lines=@('REQUIRE-GRAPHICS REQUIRE-AUDIO REQUIRE-EXTENSION HERE CONSTANT GS-STATE-LOW')
+    # FORGET takes out the end of two libraries of Sigma: the graphs, and all of ZIP. CRC32 and INFLATE are built in.
+    $lines=@('REQUIRE-GRAPHICS ALSO GRAPHICS FORGET (CHECK-RANGE) PREVIOUS REQUIRE-AUDIO',
+     'REQUIRE-EXTENSION ALSO EXTENSION FORGET (ZIP-SIGN) PREVIOUS HERE CONSTANT GS-STATE-LOW')
     foreach($name in $machine){
         $lines+=@(Expand-ForthSource $Root "src/$name.fs")
         if($name-ceq'apple2gs'){$lines+='ALSO GS DEFINITIONS DECIMAL'}
