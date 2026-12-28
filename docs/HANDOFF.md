@@ -69,7 +69,7 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 - 起動スクリプト`--script`(#4056)。[START_SCRIPT.md](START_SCRIPT.md)
 - ゲームパッドをキーに割り当てる機能(#4057)。[GAMEPAD.md](GAMEPAD.md)
 - 部品の作成(`scripts/app-source.ps1`)を約69秒から約4秒に短縮。出力は同じ。
-- ゲームパッドの入力と`--script`での起動は、レモンが窓で使い、反応の遅れ、動きと音にも問題なしと確認した(2026-12-28、#4077)。窓でのSilpheedの読込みは、実時間の約半分の速さだった可能性がある(未測定)。
+- ゲームパッドの入力と`--script`での起動は、レモンが窓で使い、反応の遅れ、動きと音にも問題なしと確認した(2026-12-28、#4077)。窓でのSilpheedの読込みは、測定した範囲では実時間どおりに動く([VALIDATION.md](VALIDATION.md))。
 - 起動スクリプトの例は`examples/`。ゲーム用の7本は、Git対象外の`disks/boot/`にあり、`build/pram-probe-3635/`のPRAMを使う。
 - 3.5インチのゲームは、`RESET`の後に`PR#5`で直接起動できる。TetrisはFinderから起動し、Tool025を含むハードディスクを使う。
 - Silpheedは、タイトルの後に黒い画面が60秒ほど続き、その後オープニングが始まる。黒い間にReturnを押すと、1枚目、約2分後に2枚目を求め、AREA 01が始まる。`disks/boot/silpheed.boot`はここまでを自動で行う(窓なしで確認)。
