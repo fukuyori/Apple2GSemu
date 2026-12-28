@@ -138,7 +138,7 @@ function Invoke-Kept([string[]]$Options,[string[]]$Steps,[string[]]$Expected,[st
 [void](Invoke-Kept @() @('w2=11',">2=$b",'400','w2=12',">2=$c",">3=$f",'400','w3=13','?') @('3 c.2mg 13 f.dsk kept 5 listed 5') 'the first run')
 $set=@(Get-ChildItem -LiteralPath (Join-Path $work 'kept') -Directory)[0].FullName
 $names=@(Get-ChildItem -LiteralPath "$set/1" -File|ForEach-Object Name|Sort-Object)-join' '
-Assert-That ($names-ceq'disk.2mg disks.dat floppy35.2mg floppy525.dsk pram.bin save.dat state.bin swap-2.2mg swap-3.2mg swap-4.dsk') "the files of the save: $names"
+Assert-That ($names-ceq'disk.2mg disks.dat floppy35.2mg floppy525.dsk save.dat state.bin swap-2.2mg swap-3.2mg swap-4.dsk') "the files of the save: $names"
 $expected=[IO.File]::ReadAllBytes($b);for($i=0;$i-lt512;$i++){$expected[64+1500*512+$i]=12}
 Assert-That ([Convert]::ToHexString([IO.File]::ReadAllBytes("$set/1/swap-2.2mg"))-ceq[Convert]::ToHexString($expected)) 'a disk that was changed is a complete 2IMG'
 [void](Invoke-Kept @('--resume') @('?',">2=$b",'400','?') @('3 c.2mg 13 f.dsk kept 2 listed 5','12 b.2mg 13 f.dsk kept 2 listed 5') '--resume goes on with the disks of the end')

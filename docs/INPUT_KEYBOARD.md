@@ -21,6 +21,7 @@ kind3の再同期では、32byteのphysical held snapshotを取り、純粋state
 | 早送りの切替え | F9 | F9 |
 | マウスの取り込みと解除の切替え | F8 | F8 |
 | ディスクの入替えの画面 | Ctrl+F1 | Ctrl+F1 |
+| IIgsの設定画面(Desk Accessories) | Ctrl+F2 | Option+F2 |
 | Command | 左Alt、Windowsキー | Command |
 | Option | 右Alt | Option |
 
@@ -30,10 +31,12 @@ F8は押すたびに`GS-INPUT-KEYBOARD-CAPTURE`を立て、`src/player-native.fs
 
 Ctrl+F1は`GS-INPUT-KEYBOARD-DISKS`を立てる。画面を開くのは単体の実行ファイルだけで、`run-player.ps1`では何も起きない。IIgsのキーボードにF1はなく、F1だけを押しても何も送らない。
 
+Ctrl+F2(macOSはOption+F2)は、IIgsへControl+Command+Escを送る(#3883)。F2を離した時に、実際の修飾キーの状態へ戻す。F2だけでは何も送らない。
+
 F9は押すたびに`GS-INPUT-KEYBOARD-TURBO`を切り替える。押し続けても1回だけで、focusを失っても選択は残る。早送り中は、`src/player-native.fs`が待ち時間と音をなくし、画面の表示を4回に1回へ減らす。右上の枠に▶▶を描く。戻すと、音と時刻合わせをその時点からやり直す。起動時は必ず実機の速度で始まる。2026-12-25の測定では、System 6の起動約84秒分が窓で46.5秒(約1.8倍)だった。倍率はPCの性能と場面で変わる。
 
 F12は`GS-INPUT-KEYBOARD-QUIT`を立て、窓を閉じた時と同じ正常終了になる。macOSかどうかは呼出し側が`GS-INPUT-KEYBOARD-MAC`へ設定する(既定FALSE、runnerは自動設定)。左Altの割当ては`GS-ADB-KEYBOARD-ALT-COMMAND!`で変える(単体の既定はOption、窓ではmacOS以外でCommand)。
 
 AVAILABLE、SEEN、FOCUSED、KIND、SCAN、BITMAP、EVENTS、RESYNCS、RELEASESは観測用。EVENTSはstateへ渡したnative press/release数であり、wire packet数ではない。不正なevent kindは-4808。native Caps LEDとの同期や、未広告の拡張keyを勝手に追加する機能はない。
 
-`scripts/test-input-keyboard.ps1`は2,971検査に成功した(2026-12-27)。Reset・終了・左Altの割当て、snapshot/queue clear、短tap、左右GUI/Alt、Caps、各満杯retry、bitmap保持、focus解放、64件継続、availability、reset非破壊性を検証し、入力指紋は前後一致した。native windowからの取込みとOS操作は別に受け入れる。
+`scripts/test-input-keyboard.ps1`は3,083検査に成功した(2026-12-28)。設定画面の呼出し、Reset・終了・左Altの割当て、snapshot/queue clear、短tap、左右GUI/Alt、Caps、各満杯retry、bitmap保持、focus解放、64件継続、availability、reset非破壊性を検証し、入力指紋は前後一致した。native windowからの取込みとOS操作は別に受け入れる。

@@ -49,7 +49,7 @@ function Expand-ForthSource([string]$Root,[string]$Path) {
 function New-PlayerAppSource([string]$Root,[string]$Relative) {
     $machine=@('apple2gs','mcu','player','player-native','floppy-track','gcr35','floppy35-drive','floppy35-media','floppy35',
      'player-floppy35','gcr525','floppy525-media','floppy525-drive','floppy525','player-floppy525')
-    $app=@('app-cli','app-files','state','app-disks','app-save','app-pad','app-disk-window','app-script','app')
+    $app=@('app-cli','app-files','state','app-disks','app-save','app-settings','app-pad','app-disk-window','app-script','app')
     # state.fs saves the data between LOW and HIGH. The parts of Sigma are loaded before, the app itself after.
     $lines=@('REQUIRE-GRAPHICS REQUIRE-AUDIO REQUIRE-EXTENSION HERE CONSTANT GS-STATE-LOW')
     foreach($name in $machine){

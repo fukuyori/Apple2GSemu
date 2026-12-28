@@ -15,6 +15,7 @@ function Start-Program([string]$Program,[string[]]$Arguments,[hashtable]$Environ
  $info.RedirectStandardInput=$true;$info.StandardOutputEncoding=[Text.Encoding]::UTF8
  foreach($argument in $Arguments){$info.ArgumentList.Add($argument)}
  $process=[Diagnostics.Process]::new();$process.StartInfo=$info
+ $info.Environment['LOCALAPPDATA']=Join-Path $work 'local' # never the settings of the user
  foreach($name in $Environment.Keys){$info.Environment[$name]=$Environment[$name]}
  [void]$process.Start();$process.StandardInput.Close();$script:startedPrograms.Add($process)
  [pscustomobject]@{Process=$process;Out=$process.StandardOutput.ReadToEndAsync();Err=$process.StandardError.ReadToEndAsync()}

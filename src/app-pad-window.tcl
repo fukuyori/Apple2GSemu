@@ -1,6 +1,7 @@
 # The gamepad window of the standalone player, opened from the disk window. Part of the executable; sent to Tk
-# after app-disk-window.tcl. A .pad file has 40 bytes: for each part of the gamepad the USB usage of a key, 0 for none.
-# Events: "p1" the window opens, "p0" it closes. While it is open Forth calls sample all the time.
+# after app-disk-window.tcl. The keys are 40 codes: for each part of the gamepad the USB usage of a key, 0 for none. Forth keeps them.
+# Events: "p1" the window opens, "p0" it closes, "s1" and the codes in hexadecimal: keep them for the disk ("s0": for all
+# disks); without codes take them out. Forth answers with saved. While it is open Forth calls sample all the time.
 namespace eval ::gspad {
     variable targets {}
     variable parts {}
@@ -19,20 +20,23 @@ namespace eval ::gspad {
     variable hardware {}
     variable held 0
 }
-proc ::gspad::target {role path label} {
+proc ::gspad::target {own codes label} {
     variable targets
-    set drive [dict get {0 すべてのディスク 1 ハードディスク 2 3.5インチ 3 5.25インチ} $role]
-    set label [file tail [::gsdisk::text $label]]
-    lappend targets [list [::gsdisk::text $path] [expr {$label eq {} ? $drive : "$drive: $label"}]]
-}
-proc ::gspad::load {path} {
     variable names
-    if {[catch {open $path rb} f]} {return {}}
-    set bytes [read $f 41]
-    close $f
-    binary scan $bytes cu* codes
-    if {[llength $codes] != 40} {return {}}
-    return [lmap code $codes {expr {[dict exists $names $code] ? $code : 0}}]
+    binary scan [binary decode hex [string range $codes 1 end]] cu* codes
+    if {[llength $codes] == 40} {set codes [lmap code $codes {expr {[dict exists $names $code] ? $code : 0}}]} else {set codes {}}
+    lappend targets [list $own $codes [expr {$own ? "起動ディスク: [file tail [::gsdisk::text $label]]" : "すべてのディスク"}]]
+}
+# The keys of the disk are in use when there are any, then those for all disks.
+proc ::gspad::using {} {
+    variable targets
+    for {set i 0} {$i < [llength $targets]} {incr i} {if {[lindex $targets $i 1] ne {}} {return $i}}
+    return -1
+}
+proc ::gspad::offer {} {
+    variable targets
+    set i -1
+    .pad.target configure -values [lmap target $targets {expr {[incr i] == [using] ? "[lindex $target 2]（使用中）" : [lindex $target 2]}}]
 }
 proc ::gspad::redraw {} {
     variable codes
@@ -68,30 +72,25 @@ proc ::gspad::pattern {up right down left} {
 proc ::gspad::choose {} {
     variable targets
     variable codes
-    set path [lindex $targets [.pad.target current] 0]
-    set found [load $path]
+    set found [lindex $targets [.pad.target current] 1]
     if {$found ne {}} {set codes $found}
-    .pad.b.remove state [expr {[file exists $path] ? "!disabled" : "disabled"}]
+    .pad.b.remove state [expr {$found ne {} ? "!disabled" : "disabled"}]
     say [expr {$found ne {} ? "" : "この対象には、まだ設定がありません。"}]
     redraw
 }
 proc ::gspad::say {line} {.pad.note configure -text $line}
-proc ::gspad::save {} {
+proc ::gspad::send {codes} {
     variable targets
-    variable codes
-    set path [lindex $targets [.pad.target current] 0]
-    if {[catch {
-        file mkdir [file dirname $path]
-        set f [open $path.new wb]
-        puts -nonewline $f [binary format c40 $codes]
-        close $f
-        file rename -force $path.new $path
-    }]} {say "保存できませんでした: $path"; return}
-    leave
+    variable sent $codes
+    sigma_event s[lindex $targets [.pad.target current] 0][binary encode hex [binary format c* $codes]]
 }
-proc ::gspad::remove {} {
+proc ::gspad::save {} {variable codes; send $codes}
+proc ::gspad::remove {} {send {}}
+proc ::gspad::saved {done} {
     variable targets
-    if {[catch {file delete [lindex $targets [.pad.target current] 0]}]} {say "消せませんでした。"; return}
+    variable sent
+    if {!$done} {say "設定ファイルに書き込めませんでした。"; return}
+    lset targets [.pad.target current] 1 $sent
     leave
 }
 proc ::gspad::leave {} {
@@ -147,7 +146,7 @@ proc ::gspad::start {} {
     wm attributes .pad -topmost 1
     wm protocol .pad WM_DELETE_WINDOW ::gspad::leave
     bind .pad <Escape> ::gspad::leave
-    ttk::combobox .pad.target -state readonly -width 62 -values [lmap target $targets {lindex $target 1}]
+    ttk::combobox .pad.target -state readonly -width 62
     bind .pad.target <<ComboboxSelected>> ::gspad::choose
     ttk::label .pad.name -text "ゲームパッドを探しています"
     ttk::treeview .pad.list -columns {part key} -show headings -height 14 -selectmode browse -yscrollcommand {.pad.bar set}
@@ -182,11 +181,9 @@ proc ::gspad::start {} {
     grid configure .pad.e -padx 12
     grid .pad.note -columnspan 3 -sticky w -padx 12
     grid .pad.b -columnspan 3 -sticky e -padx 12 -pady 12
-    # The keys in use now come from the first target that has a file.
-    set at 0
-    for {set i 0} {$i < [llength $targets]} {incr i} {if {[file exists [lindex $targets $i 0]]} {set at $i; break}}
     .pad.list selection set 32
-    .pad.target current $at
+    offer
+    .pad.target current [expr {max(0, [using])}]
     choose
     catch {grab .pad}
     focus .pad.list

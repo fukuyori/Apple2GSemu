@@ -23,6 +23,10 @@ REQUIRE-EXTENSION ALSO EXTENSION ALSO GS DEFINITIONS \ CRC32 and INFLATE
  size size option GS-APP-READ DROP TO memory
  0 memory size CRC32 crc <> IF option S" 対応しているROMではありません" GS-APP-FAIL THEN
  memory destination length MOVE memory FREE DROP ;
+: GS-APP-UNTIL { address length char | at -- at } \ place of the character, or the length
+ BEGIN at length < IF address at + C@ char <> ELSE FALSE THEN WHILE 1 +TO at REPEAT at ;
+: GS-APP-FOLDER-PART ( address length -- length ) \ up to the last slash, with it
+ BEGIN DUP IF 2DUP + 1- C@ DUP [CHAR] / <> SWAP 92 <> AND ELSE FALSE THEN WHILE 1- REPEAT NIP ;
 : GS-APP-ENDS? { address length end count -- flag } \ END in lower case; the case of the text does not matter
  length count < IF FALSE EXIT THEN
  count 0 ?DO address length + count - I + C@ DUP 65 91 WITHIN IF 32 + THEN end I + C@ <> IF FALSE UNLOOP EXIT THEN LOOP TRUE ;

@@ -18,18 +18,16 @@ CREATE GS-SCRIPT-ROW 80 ALLOT
 : GS-SCRIPT-TRIM { address length -- address length }
  BEGIN length IF address C@ 33 < ELSE FALSE THEN WHILE 1 +TO address -1 +TO length REPEAT
  BEGIN length IF address length + 1- C@ 33 < ELSE FALSE THEN WHILE -1 +TO length REPEAT address length ;
-: GS-SCRIPT-UNTIL { address length char | at -- at } \ place of the character, or the length
- BEGIN at length < IF address at + C@ char <> ELSE FALSE THEN WHILE 1 +TO at REPEAT at ;
 : GS-SCRIPT-NEXT-LINE { | address length -- address length } \ length 0 at the end
  BEGIN GS-SCRIPT-AT @ GS-SCRIPT-SIZE @ < WHILE
   GS-SCRIPT-TEXT GS-SCRIPT-AT @ + TO address
-  address GS-SCRIPT-SIZE @ GS-SCRIPT-AT @ - 10 GS-SCRIPT-UNTIL TO length
+  address GS-SCRIPT-SIZE @ GS-SCRIPT-AT @ - 10 GS-APP-UNTIL TO length
   length 1+ GS-SCRIPT-AT +! 1 GS-SCRIPT-LINE-NUMBER +!
   address length GS-SCRIPT-TRIM TO length TO address
   length IF address C@ [CHAR] # <> IF address length EXIT THEN THEN
  REPEAT 0 0 ;
 : GS-SCRIPT-SPLIT { address length | at -- rest length word length } \ at the first space
- address length 32 GS-SCRIPT-UNTIL TO at address length at /STRING GS-SCRIPT-TRIM address at ;
+ address length 32 GS-APP-UNTIL TO at address length at /STRING GS-SCRIPT-TRIM address at ;
 : GS-SCRIPT-QUOTED { address length -- address length }
  length 2 < IF GS-SCRIPT-WRONG THEN
  address C@ 34 <> address length + 1- C@ 34 <> OR IF GS-SCRIPT-WRONG THEN address 1+ length 2 - ;
@@ -40,7 +38,7 @@ CREATE GS-SCRIPT-ROW 80 ALLOT
 : GS-SCRIPT-PATH { address length | folder start -- address length }
  length 0= IF GS-SCRIPT-WRONG THEN
  address C@ DUP [CHAR] / = SWAP 92 = OR length 1 > IF address 1+ C@ [CHAR] : = OR THEN 0= IF
-  GS-APP-SCRIPT GS-APP-VALUE BEGIN DUP IF 2DUP + 1- C@ DUP [CHAR] / <> SWAP 92 <> AND ELSE FALSE THEN WHILE 1- REPEAT TO folder DROP THEN
+  GS-APP-SCRIPT GS-APP-VALUE GS-APP-FOLDER-PART TO folder THEN
  HERE TO start folder length + ALLOT
  GS-APP-SCRIPT GS-APP-VALUE DROP start folder MOVE address start folder + length MOVE start folder length + ;
 
@@ -86,7 +84,7 @@ CREATE GS-SCRIPT-NAMES 40 S" RETURN" GS-SCRIPT-KEY: 41 S" ESC" GS-SCRIPT-KEY: 42
  S" 入力できない文字かキーです" GS-SCRIPT-FAIL ;
 : GS-SCRIPT-CHORD { address length | at -- } \ COMMAND+O; the last key may be + itself
  0 GS-SCRIPT-KEY-COUNT !
- BEGIN length 1 > IF address length [CHAR] + GS-SCRIPT-UNTIL ELSE length THEN TO at at length < WHILE
+ BEGIN length 1 > IF address length [CHAR] + GS-APP-UNTIL ELSE length THEN TO at at length < WHILE
   address at GS-SCRIPT-NAMED address length at 1+ /STRING TO length TO address REPEAT
  address length GS-SCRIPT-NAMED ;
 : GS-SCRIPT-HOLD ( held -- ) \ may be repeated; the queue of the keyboard takes only changes

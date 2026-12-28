@@ -73,8 +73,8 @@ VARIABLE GS-APP-SCRIPT-XT 0 GS-APP-SCRIPT-XT ! \ ( -- ) adds the settings of the
  ." その他" CR
  ."   --script FILE      起動スクリプト。設定と、起動後の操作を書いたテキスト" CR
  ."   --char-rom FILE    文字ROM (344S0047)。省略すると内蔵の字形" CR
- ."   --pram FILE        設定メモリーの初期値 (256 byte)。省略すると空の内容" CR
- ."   --state-dir DIR    設定とディスクの保存先" CR
+ ."   --pram FILE        この起動だけで使うIIgsの設定 (256 byte)。変更は残らない" CR
+ ."   --state-dir DIR    ディスクの続きの保存先" CR
  ."   --resume           前回終了した時の続きから始める" CR
  ."   --no-save          保存しない" CR
  ."   --no-sound         音を出さない" CR

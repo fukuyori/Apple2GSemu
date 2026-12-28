@@ -45,11 +45,16 @@ CREATE GS-DISK-TEXT 2048 ALLOT VARIABLE GS-DISK-TEXT-LENGTH VARIABLE GS-DISK-DON
 : GS-DISK-PATH! { address length -- } \ decodes in place
  length 2/ 0 ?DO address I 2* + GS-DISK-DIGITS address I + C! LOOP
  address length 2/ GS-DISK-FILE 3 CELLS + SWAP OVER CELL+ ! ! ;
-: GS-PAD-TARGET { role -- } \ a file of keys that the window can edit
- role GS-PAD-PATH DUP 0= IF 2DROP EXIT THEN 0 GS-DISK-TEXT-LENGTH !
- S" ::gspad::target " GS-DISK-TEXT+ role 0 <# # #> GS-DISK-TEXT+ GS-DISK-ARGUMENT
- role CASE 0 OF 0 0 ENDOF 1 OF GS-APP-DISK GS-APP-VALUE ENDOF DUP GS-DISK-NOW @ GS-DISK GS-DISK-NAME ROT ENDCASE GS-DISK-ARGUMENT
+: GS-PAD-DISK ( -- address length ) \ the name of the disk that the keys belong to
+ GS-PAD-ROLE GS-APP-ROLE-OPTION GS-APP-VALUE 2DUP GS-APP-FOLDER-PART /STRING ;
+: GS-PAD-TARGET { own -- } \ keys that the window can edit
+ own 0<> GS-PAD-ROLE 0= AND IF EXIT THEN own GS-PAD-GET
+ 0 GS-DISK-TEXT-LENGTH ! S" ::gspad::target " GS-DISK-TEXT+ own 0 <# # #> GS-DISK-TEXT+
+ GS-SET-BYTES SWAP IF GS-PAD-PARTS ELSE 0 THEN GS-DISK-ARGUMENT own IF GS-PAD-DISK ELSE 0 0 THEN GS-DISK-ARGUMENT
  GS-DISK-TEXT GS-DISK-TEXT-LENGTH @ TCL ;
+: GS-PAD-STORE { address length own -- } \ hexadecimal from the window, nothing to take the keys out
+ length IF address GS-PAD-PARTS GS-SET-HEX DROP THEN
+ own GS-PAD-LINE GS-SET-BYTES length 2/ own IF GS-PAD-DISK ELSE S" すべてのディスク" THEN GS-SET-PUT ;
 VARIABLE GS-PAD-EDITING CREATE GS-PAD-NAME 128 ALLOT
 : GS-DISK-NUMBER ( u -- ) 0 <# #S BL HOLD #> GS-DISK-TEXT+ ;
 : GS-PAD-SHOW ( -- ) \ what the gamepad does now
@@ -57,10 +62,11 @@ VARIABLE GS-PAD-EDITING CREATE GS-PAD-NAME 128 ALLOT
  0 GAMEPAD-BUTTON-COUNT GS-DISK-NUMBER 0 GAMEPAD-AXES GS-DISK-NUMBER 0 GAMEPAD-HATS GS-DISK-NUMBER
  0 GAMEPAD-MAPPED? 1 AND GS-DISK-NUMBER GS-PAD-NAME DUP 128 0 GAMEPAD-NAME GS-DISK-ARGUMENT
  GS-DISK-TEXT GS-DISK-TEXT-LENGTH @ TCL ;
-: GS-DISK-EVENT { address length | role -- } \ c: close, p1 and p0: the gamepad window opens and closes, e2: put out, i2 and a path in hexadecimal: put in
+: GS-DISK-EVENT { address length | role -- } \ c: close, p1 and p0: the gamepad window opens and closes, s1 and s0: its keys for the disk or for all, e2: put out, i2 and a path in hexadecimal: put in
  address C@ [CHAR] c = IF TRUE GS-DISK-DONE ! EXIT THEN
  address 1+ C@ 48 - TO role
- address C@ [CHAR] p = IF role GS-PAD-EDITING ! EXIT THEN 0 0 role GS-DISK-NOTE 2!
+ address C@ [CHAR] p = IF role GS-PAD-EDITING ! EXIT THEN
+ address C@ [CHAR] s = IF address 2 + length 2 - role ['] GS-PAD-STORE CATCH IF 2DROP DROP S" ::gspad::saved 0" ELSE S" ::gspad::saved 1" THEN TCL EXIT THEN 0 0 role GS-DISK-NOTE 2!
  address C@ [CHAR] e = IF role GS-DISK-IN? IF GS-DISK-EMPTY ELSE GS-DISK-NONE THEN role GS-DISK-WANT ELSE
   address 2 + length 2 - GS-DISK-PATH! 0 0 GS-APP-REASON 2!
   role ['] GS-DISK-CHOOSE CATCH IF DROP
@@ -68,13 +74,13 @@ VARIABLE GS-PAD-EDITING CREATE GS-PAD-NAME 128 ALLOT
  role GS-DISK-SHOW ;
 : GS-DISK-DIALOG ( -- )
  FALSE GS-DISK-DONE ! FALSE GS-PAD-EDITING ! GS-DISK-SCRIPT GS-DISK-SCRIPT-LENGTH TCL
- GS-PAD-SCRIPT GS-PAD-SCRIPT-LENGTH TCL 0 3 DO I GS-PAD-TARGET -1 +LOOP 2 GS-DISK-SHOW 3 GS-DISK-SHOW S" ::gsdisk::show" TCL
+ GS-PAD-SCRIPT GS-PAD-SCRIPT-LENGTH TCL 1 GS-PAD-TARGET 0 GS-PAD-TARGET 2 GS-DISK-SHOW 3 GS-DISK-SHOW S" ::gsdisk::show" TCL
  BEGIN GS-DISK-DONE @ 0= WHILE
   BEGIN TCL-EVENT WHILE GS-DISK-EVENT REPEAT
   GS-PAD-EDITING @ IF GS-PAD-SHOW THEN
   GS-PLAYER-NATIVE-CLOSE? IF TRUE GS-DISK-DONE ! ELSE 10 MS THEN REPEAT ;
 : GS-DISK-WINDOW ( -- ) \ the machine goes on without the window when there is no Tcl/Tk
- ['] GS-DISK-DIALOG CATCH ['] TCL-STOP CATCH DROP GS-DISK-NOTES 4 CELLS ERASE -2 GS-PAD-DISKS !
+ ['] GS-DISK-DIALOG CATCH ['] TCL-STOP CATCH DROP GS-DISK-NOTES 4 CELLS ERASE GS-PAD-LOAD
  IF S" ディスクの画面を使えません。Tcl/Tk (wish) が必要です" GS-APP-ERROR CR THEN ;
 : GS-DISK-HOST ( -- ) \ at every look at the input
  4 2 DO I ['] GS-DISK-CHANGE CATCH IF DROP GS-DISK-NONE I GS-DISK-WANT
