@@ -64,7 +64,7 @@ CPUは命令開始時のGS-CYCLESを記録し、「基本サイクル＋条件�
 
 注意点：原表の87（STA [d]）は2サイクルと記載されるが、同PDFの表5-7 p39・形式15は6サイクルを示す。別のWDC一次資料 [Programming the 65816](https://storage.googleapis.com/apple2gs-downloads/library/Programmanual.pdf) p401のSTA表でも87は6サイクル、M=0とDL≠0で各1追加と確認した。CSVは原表値を保持したうえで `base_cycles=6` を採用値とし、疑義を解消した。80（BRA）は原表の2に成立時の1を加える必要があるため `base_cycles=3`、82（BRL）は4で加算を重ねない。WDMのアドレッシング欄は原表のiを保持するが、命令長は2byte。表5-5のAND absolute,Xのopcode欄にも表5-4との不一致があるため、表5-5のみからコードを生成しない。
 
-CSV構造の確認：256行、opcodeの重複なし、00〜FFの連続性、16×16原表のcycle/byte要素数一致を確認した。実装テーブルの基本cycle値も全256件をCSVと照合した。代表的な命令動作は検証したが、全bus時系列との照合は未実施。
+CSV構造の確認：256行、opcodeの重複なし、00〜FFの連続性、16×16原表のcycle/byte要素数一致を確認した。実装テーブルの基本cycle値も全256件をCSVと照合した。命令の中の読み書きの順番は、256命令×2モードの全512ファイルと照合した。結果と、一致しない3命令の理由は[TIMING_MODEL.md](TIMING_MODEL.md)。
 
 RESETはWDC §2.25とProgramming the 65816表13-3に照合し、M/X/Iの設定・Dの解除、D/DBR/PBRの0化とindex高byteの0化、S高byteの01化を行う。NVZC、A、index下位とS下位は保持する。CPU-POWER-ONは再現可能な初期値を別に与える。ABORTは命令境界の受付のみで、命令途中の再試行は未実装。
 

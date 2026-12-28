@@ -8,7 +8,7 @@
 
 - **一次資料確認**：Apple IIgs Hardware Reference第2版（ローカルPDF画像）の本文・表、[Apple Technical Note #30](https://apple2.gs/technotes/tn-iigs-030/)。pは印刷ページ、PDFはp+24。
 - **参照実装候補**：[MAME apple2gs.cpp](https://github.com/mamedev/mame/blob/master/src/mame/apple/apple2gs.cpp)。BSD-3-Clause、R. Belmontの表示を確認済み。`lc_update`、`lcrom_update`、`c000_w`、`apple2gs_map`、`megaii_map`、`c300_int_r/w`、`c800_r/w`、`machine_reset`を読む。ソースは移植しない。ここで確認できた挙動を実機の電気的証明とは扱わない。
-- **未確認**：一次資料・参照実装の片方しか確認できない細部、資料間に相違があるreset値。実装で採用するときは採用根拠を記し、未対応をゼロ固定で隠さない。
+- **確認できない**：一次資料・参照実装の片方しか確認できない細部、資料間に相違があるreset値。実装で採用するときは採用根拠を記し、未対応をゼロ固定で隠さない。
 
 読んだファイルのSHA256：第2版PDF `F78804DF292FC62D33CA779CC8A54D2878141A0686D620BE8DC6C74C1B01368B`、2026-12-18に取得したMAME cpp `118095CAD5E8FE5EAC2664E8B1869B53489C3ECE08869A0BA586F950A0856017`。後者のGitHubリンクは更新され得るため、再照合時は同一内容かを確認する。
 

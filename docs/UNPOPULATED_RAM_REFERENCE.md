@@ -77,7 +77,7 @@ clock classは既存のfast-RAM class3を適用し、未搭載addressへのacces
 
 ## 80..DFへの拡張(2026-12-28、レモンの指示)
 
-Silpheedで、タイトルより前にReturnを押すと-4502で止まった。ゲームが`DisposeHandle`へ無効な値`E0:5202`を渡し、ROMの`FF:0EB8`がそれを調べる途中で`C7:AEB9`を読んだため。ゲームが無効な値を渡す理由は未確認。
+Silpheedで、タイトルより前にReturnを押すと-4502で止まった。ゲームが`DisposeHandle`へ無効な値`E0:5202`を渡し、ROMの`FF:0EB8`がそれを調べる途中で`C7:AEB9`を読んだため。ゲームが無効な値を渡す理由は#4155で調べる。
 
 80..DFも、readはbank byte、writeは無視とした。固定MAMEの基本map(`floatingbank_r`と`nopw`)と同じ。上の「今回追加する範囲は40..7Fだけ」は、この節で置き換える。実機の値は、実機がないため確認できない。
 

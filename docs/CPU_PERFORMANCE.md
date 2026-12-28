@@ -63,4 +63,4 @@ JSONは実行秒へ換算可能なelapsedUs、命令数、論理cycle/秒、CPU�
 | src/memory.fs | `7859ABB33E07FD1C829023E32923A2F5F2B2F78A9743E4CE7D34510EEED1DD73` |
 | src/timing.fs | `E6ABC8C6FC09C7C401B9EBB14A44EA72AC11BE3A3E807F47ADBD37F021AEE047` |
 
-生の全試行値・環境・指紋は `build/cpu-performance.json` に保存した。この報告はP1の限られたCPU負荷での速度確認であり、全命令組合せやP2以降のデバイス周期精度・統合速度は未確認。
+生の全試行値・環境・指紋は `build/cpu-performance.json` に保存した。この報告はP1の限られたCPU負荷での速度確認であり、全命令の照合は[TIMING_MODEL.md](TIMING_MODEL.md)、機器を含めた速度は[PLAYER_SPEED.md](PLAYER_SPEED.md)に記録した。

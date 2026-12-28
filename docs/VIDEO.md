@@ -4,7 +4,7 @@
 
 ## 対応範囲
 
-GS-SLOWのE0/E1から40/80桁文字、LoRes/DLoRes、HGR/DHGR、MIXED、PAGE2/80STOREを描く。560×192の色番号画像をSigma側で縦2倍にし、任意のborder余白へ送信する。fontはMITの互換ASCII資産で、実機MouseText図形・Mega II文字ROMとの一致は未確認。SHR、composite精密再現、PALは対象外。
+GS-SLOWのE0/E1から40/80桁文字、LoRes/DLoRes、HGR/DHGR、MIXED、PAGE2/80STOREを描く。560×192の色番号画像をSigma側で縦2倍にし、任意のborder余白へ送信する。fontはMITの互換ASCII資産で、文字ROM(`344s0047`)と比べると、95文字のうち同じ形は空白と```の2文字だけ(2026-12-28)。実機と同じ形にするには、文字ROMを指定する。MouseTextの図形はない。SHR、composite精密再現、PALは対象外。
 
 C022は上位nibbleが文字、下位が背景。C021はcomposite側のwrite-only設定を保持するが、RGB画像へ影響させず、CPU readbackも実装しない。C034 writeはborderの下位nibbleを反映し、RTC処理へ委譲する。RTC未接続時はそこでstrict errorとなる。RTC上位bitを0で返して通信を成功扱いにはしない。
 

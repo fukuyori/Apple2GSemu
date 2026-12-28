@@ -176,4 +176,4 @@ P0を完了し、P1のCPU・24bitバス・抽象時刻と互換時計を実装�
 2. SCCの資料照合・接続を完了した。RTC（tque 3107）は選択1の初期日時注入で通常ROMへ接続した。ADB GLUも接続し、board/VGC IRQも接続し、現在の停止点は [ROM_DIAGNOSTIC.md](ROM_DIAGNOSTIC.md) のADB MCU RAM0051要求。3589で対象firmwareを使うMCU実行モデル（推奨）か、解析・実機traceによるHLE仕様確立をレモンと決めてから再開する。音源IRQ・主ループも後続の実装対象。
 3. ROM・OS起動、描画・音声を含む統合性能は後続で実測する。
 
-SigmaのタスクAPI試作とCPUの上記試験は実行済み。ROM・OS起動、実画面操作、実聴、配布試験は未実施。
+SigmaのタスクAPI試作とCPUの上記試験は実行済み。ROM・OS起動、実画面操作、実聴、配布試験もその後に行った([VALIDATION.md](VALIDATION.md))。

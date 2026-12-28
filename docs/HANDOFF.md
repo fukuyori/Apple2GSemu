@@ -67,7 +67,7 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 ## 12月28日に入れたもの
 
 - 起動スクリプト`--script`(#4056)。[START_SCRIPT.md](START_SCRIPT.md)
-- 設定の整理(#4129)とCtrl+F2(#3883)。[SETTINGS.md](SETTINGS.md)。データの引継ぎと実行ファイルの置換えも済み、レモンが窓で確認した。macOSのOption+F2は#3881。窓でのゲームパッドの割当ての保存は未確認。コード領域の空きは、使わないSigma付属の語を外して3,690 opに増やした([APP.md](APP.md))。
+- 設定の整理(#4129)とCtrl+F2(#3883)。[SETTINGS.md](SETTINGS.md)。データの引継ぎと実行ファイルの置換えも済み、レモンが窓で確認した。macOSのOption+F2は#3881。窓でのゲームパッドの割当ての保存は#4157で確かめる。コード領域の空きは、使わないSigma付属の語を外して3,690 opに増やした([APP.md](APP.md))。
 - 途中の状態の保存と復元(#4146)。F1で保存、F2とF3でスロット1〜5の切替え、F4で復元。[USER_GUIDE.md](USER_GUIDE.md#途中の状態を保存して戻る)。2026-12-28、レモンが窓で確認した。
 - 起動スクリプトの一覧(#4144)。引数なしで起動した時に開く。[START_SCRIPT.md](START_SCRIPT.md#一覧から選ぶ)。2026-12-28、レモンが一覧から起動し、窓で確認した。
 - ゲームパッドをキーに割り当てる機能(#4057)。[GAMEPAD.md](GAMEPAD.md)
@@ -76,7 +76,7 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 - 起動スクリプトの例は`examples/`。ゲーム用の7本は、Git対象外の`disks/boot/`にあり、IIgsの設定は[設定ファイル](SETTINGS.md)を使う。
 - 3.5インチのゲームは、`RESET`の後に`PR#5`で直接起動できる。TetrisはFinderから起動し、Tool025を含むハードディスクを使う。
 - Silpheedは、タイトルの後に黒い画面が60秒ほど続き、その後オープニングが始まる。黒い間にReturnを押すと、1枚目、約2分後に2枚目を求め、AREA 01が始まる。`disks/boot/silpheed.boot`はここまでを自動で行う(窓なしで確認)。
-- `--interleave3`(スクリプトは`INTERLEAVE3`): 3.5インチのセクターの並びを3:1にする。標準は2:1。SilpheedとThexderのスクリプトで使う。理由と比較は[GCR35_REFERENCE.md](GCR35_REFERENCE.md)。レモンが窓で「黒い画面で止まる」と報告した件は、読込みの途中で終了していた(保存した状態の写しから続けると、次のディスク交換まで進んだ)。窓でゲームが始まることは未確認。
+- `--interleave3`(スクリプトは`INTERLEAVE3`): 3.5インチのセクターの並びを3:1にする。標準は2:1。SilpheedとThexderのスクリプトで使う。理由と比較は[GCR35_REFERENCE.md](GCR35_REFERENCE.md)。レモンが窓で「黒い画面で止まる」と報告した件は、読込みの途中で終了していた(保存した状態の写しから続けると、次のディスク交換まで進んだ)。窓でゲームが始まることは#4159で確かめる。
 - 未搭載のバンク80〜DFは、読むとバンク番号、書込みは無視とした。Silpheedのタイトルより前にReturnを押すと-4502で止まっていた件の対応。根拠は[UNPOPULATED_RAM_REFERENCE.md](UNPOPULATED_RAM_REFERENCE.md)。E2〜EFは従来どおり停止する。
 - **スクリプトを窓なしで撮る道具:** Git対象外の`build/boot-shot/`。`build.py`で部品を作り、`shot.py <最後の画面> <間隔> <スクリプト…>`で、スクリプトごとに1枚の画像を作る。保存はしない。
 
