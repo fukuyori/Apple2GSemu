@@ -21,7 +21,7 @@ ALSO GRAPHICS ALSO EXTENSION ALSO GS
 : T-OPTION ( option -- ) DUP GS-APP-GIVEN? IF DUP GS-APP-NAME TYPE ." =[" GS-APP-VALUE TYPE ." ]" CR ELSE DROP THEN ;
 : T-SHOW GS-APP-ROM T-OPTION GS-APP-MCU-ROM T-OPTION GS-APP-PRAM T-OPTION GS-APP-DISK T-OPTION GS-APP-FLOPPY35 T-OPTION
  GS-APP-FLOPPY525 T-OPTION GS-APP-CHAR-ROM T-OPTION GS-APP-STATE-DIR T-OPTION GS-APP-RESUME T-OPTION GS-APP-NO-SAVE T-OPTION
- GS-APP-NO-SOUND T-OPTION ." COMMANDS " GS-SCRIPT-ON @ . CR ;
+ GS-APP-NO-SOUND T-OPTION GS-APP-INTERLEAVE3 T-OPTION ." COMMANDS " GS-SCRIPT-ON @ . CR ;
 : T-SCREEN 192 0 DO ." | " 40 0 DO J I GS-VIDEO-TEXT-ADDRESS GS-SLOW +
   GS-MMU-80COL @ IF DUP 65536 + C@ GS-SCRIPT-ASCII EMIT THEN C@ GS-SCRIPT-ASCII EMIT LOOP CR 8 +LOOP ;
 : T-HELD ( -- n ) 0 128 0 DO GS-ADB-KEYBOARD-HELD I + C@ IF 1+ THEN LOOP ;
@@ -66,8 +66,8 @@ function Assert-Script([string]$Text,[string[]]$Options,[int]$Exit,[string[]]$Co
 $least="ROM `"r`"`nMCU-ROM `"m`"`n";$here="$work\"
 # Settings; names are relative to the folder of the script.
 Assert-Script $least @() 0 @("--rom=[${here}r]","--mcu-rom=[${here}m]",'COMMANDS 0') @('--disk=')
-Assert-Script ([string][char]0xFEFF+"# x`r`n`r`n  ROM   `"日 本/r`"  `r`nMCU-ROM `"C:\m`"`r`nDISK `"/d`"`r`nFLOPPY35 `"\f`"`r`nCHAR-ROM `"..\c`"`r`nNO-SOUND`r`nPRAM `"p`"`r`nRESUME") @() 0 @(
- "--rom=[${here}日 本/r]",'--mcu-rom=[C:\m]','--disk=[/d]','--floppy35=[\f]',"--char-rom=[${here}..\c]",'--no-sound=[]',"--pram=[${here}p]",'--resume=[]')
+Assert-Script ([string][char]0xFEFF+"# x`r`n`r`n  ROM   `"日 本/r`"  `r`nMCU-ROM `"C:\m`"`r`nDISK `"/d`"`r`nFLOPPY35 `"\f`"`r`nCHAR-ROM `"..\c`"`r`nNO-SOUND`r`nINTERLEAVE3`r`nPRAM `"p`"`r`nRESUME") @() 0 @(
+ "--rom=[${here}日 本/r]",'--mcu-rom=[C:\m]','--disk=[/d]','--floppy35=[\f]',"--char-rom=[${here}..\c]",'--no-sound=[]','--interleave3=[]',"--pram=[${here}p]",'--resume=[]')
 Assert-Script $least @('--rom','other','--disk','d') 0 @('--rom=[other]',"--mcu-rom=[${here}m]",'--disk=[d]')
 Assert-Script ($least+"FLOPPY525 `"f`"`nSTATE-DIR `"s`"`nWAIT `"x`"") @() 0 @("--floppy525=[${here}f]","--state-dir=[${here}s]",'COMMANDS -1')
 Assert-Script '' @('--rom','r','--mcu-rom','m') 0 @('--rom=[r]')

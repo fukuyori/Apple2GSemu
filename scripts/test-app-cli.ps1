@@ -19,7 +19,8 @@ INCLUDE src/app-cli.fs
 : SHOW ( option -- ) DUP GS-APP-GIVEN? IF DUP GS-APP-NAME TYPE ." =[" GS-APP-VALUE TYPE ." ]" CR ELSE DROP THEN ;
 : MAIN GS-APP-ARGUMENTS CASE
  GS-APP-START OF ." START" CR GS-APP-ROM SHOW GS-APP-MCU-ROM SHOW GS-APP-PRAM SHOW GS-APP-DISK SHOW GS-APP-FLOPPY35 SHOW
-  GS-APP-FLOPPY525 SHOW GS-APP-CHAR-ROM SHOW GS-APP-STATE-DIR SHOW GS-APP-RESUME SHOW GS-APP-NO-SAVE SHOW GS-APP-NO-SOUND SHOW ENDOF
+  GS-APP-FLOPPY525 SHOW GS-APP-CHAR-ROM SHOW GS-APP-STATE-DIR SHOW GS-APP-RESUME SHOW GS-APP-NO-SAVE SHOW GS-APP-NO-SOUND SHOW
+  GS-APP-INTERLEAVE3 SHOW ENDOF
  GS-APP-REFUSED OF DEPTH IF ." DEPTH" CR THEN QUIT ENDOF ENDCASE DEPTH IF ." DEPTH" CR QUIT THEN ;
 ' MAIN APP-ENTRY!
 SAVESYS $relative/cli.exe
@@ -49,7 +50,7 @@ function Assert-Cli([string[]]$Arguments,[int]$Exit,[string[]]$Contains,[string[
  foreach($text in $Excludes+'DEPTH'){$script:checks++;if($result.Text.Contains($text)){throw "unexpected '$text': $($Arguments-join' ')`n$($result.Text)"}}
 }
 $least=@('--rom','r.bin','--mcu-rom','m.bin');$need=$least+@('--pram','p.bin')
-$options=@('--rom','--mcu-rom','--pram','--disk','--floppy35','--floppy525','--char-rom','--state-dir','--script','--resume','--no-save','--no-sound','--help','-V')
+$options=@('--rom','--mcu-rom','--pram','--disk','--floppy35','--floppy525','--char-rom','--state-dir','--script','--resume','--no-save','--no-sound','--interleave3','--help','-V')
 # The help lists every option the program knows, and wins over errors.
 Assert-Cli @('--help') 0 ($options+@("Apple IIgs Emulator $version")) @('START','apple2gs: ')
 Assert-Cli @('--bad','--help') 0 @('使い方') @('不明')
@@ -69,8 +70,8 @@ Assert-Cli ($least+'--pram') 1 @('値がありません: --pram') @('START')
 Assert-Cli $need 0 @('START',"--rom=[r.bin]`n","--mcu-rom=[m.bin]`n","--pram=[p.bin]`n") @('--disk=','--no-save=')
 Assert-Cli @('--no-sound','--floppy525','a b.dsk','--pram','日本語 フォルダー/設 定.bin','--mcu-rom','C:\x y\m.bin','--rom','-r') 0 @(
  'START',"--floppy525=[a b.dsk]`n","--pram=[日本語 フォルダー/設 定.bin]`n","--mcu-rom=[C:\x y\m.bin]`n","--rom=[-r]`n",'--no-sound=[]')
-Assert-Cli ($need+@('--disk','h.zip','--floppy35','f.2mg','--char-rom','c.bin','--state-dir','s','--resume')) 0 @(
- "--disk=[h.zip]`n","--floppy35=[f.2mg]`n","--char-rom=[c.bin]`n","--state-dir=[s]`n",'--resume=[]')
+Assert-Cli ($need+@('--disk','h.zip','--floppy35','f.2mg','--char-rom','c.bin','--state-dir','s','--resume','--interleave3')) 0 @(
+ "--disk=[h.zip]`n","--floppy35=[f.2mg]`n","--char-rom=[c.bin]`n","--state-dir=[s]`n",'--resume=[]','--interleave3=[]')
 # Without the reader of the script the program only takes its name.
 Assert-Cli ($need+@('--script','s.boot')) 0 @('START') @('不明')
 Assert-Cli ($need+'--script') 1 @('値がありません: --script') @('START')

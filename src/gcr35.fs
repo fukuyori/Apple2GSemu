@@ -66,9 +66,19 @@ CREATE GS-GCR35-TRACK-STAGE 524 12 * ALLOT
  track 16 / TO zone
  zone 12 * zone zone 1- * 2 / - 16 * track 16 MOD sectors * + TO before
  before 2 * head sectors * + sector + ;
+\ The order of the sectors on a new track: 2:1, as in the pinned MAME, or 3:1 for loaders that miss the next
+\ sector of a 2:1 track and wait a whole turn for it. One row of 12 for each speed zone.
+VARIABLE GS-GCR35-3TO1 FALSE GS-GCR35-3TO1 !
+CREATE GS-GCR35-3TO1-ORDER
+ 0 C, 4 C, 8 C, 1 C, 5 C, 9 C, 2 C, 6 C, 10 C, 3 C, 7 C, 11 C,
+ 0 C, 4 C, 8 C, 1 C, 5 C, 9 C, 2 C, 6 C, 10 C, 3 C, 7 C, 0 C,
+ 0 C, 7 C, 4 C, 1 C, 8 C, 5 C, 2 C, 9 C, 6 C, 3 C, 0 C, 0 C,
+ 0 C, 3 C, 6 C, 1 C, 4 C, 7 C, 2 C, 5 C, 8 C, 0 C, 0 C, 0 C,
+ 0 C, 3 C, 6 C, 1 C, 4 C, 7 C, 2 C, 5 C, 0 C, 0 C, 0 C, 0 C,
 : GS-GCR35-PHYSICAL-SECTOR { slot track | sectors -- sector }
  track GS-GCR35-SECTORS TO sectors
  slot 0< slot sectors >= OR IF GS-GCR35-BAD-ARGUMENT THROW THEN
+ GS-GCR35-3TO1 @ IF 12 sectors - 12 * slot + GS-GCR35-3TO1-ORDER + C@ EXIT THEN
  slot 2 / slot 1 AND IF sectors 1+ 2 / + THEN ;
 : GS-GCR35-CELLS ( track -- cells )
  DUP GS-GCR35-SECTORS DROP 16 / CASE

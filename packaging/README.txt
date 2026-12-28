@@ -56,6 +56,7 @@ INSERT 35 "名前"、INSERT 525 "名前"、EJECT 35、EJECT 525。WAIT は文字
   --state-dir DIR    保存先を変える
   --no-save          保存しない
   --no-sound         音を出さない
+  --interleave3      3.5インチのセクターの並びを3:1にする。早く読めるソフトがある
 
 ■ 操作
   F8          マウスの取り込みと解除の切替え(取り込み中は右上に F8 と出る)

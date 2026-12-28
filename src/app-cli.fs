@@ -22,6 +22,7 @@ TRUE S" --script" GS-APP-OPTION: GS-APP-SCRIPT
 FALSE S" --resume" GS-APP-OPTION: GS-APP-RESUME
 FALSE S" --no-save" GS-APP-OPTION: GS-APP-NO-SAVE
 FALSE S" --no-sound" GS-APP-OPTION: GS-APP-NO-SOUND
+FALSE S" --interleave3" GS-APP-OPTION: GS-APP-INTERLEAVE3
 FALSE S" --help" GS-APP-OPTION: GS-APP-HELP
 \ Not --version: Sigma answers that itself, with its own version, before it starts a saved program.
 FALSE S" -V" GS-APP-OPTION: GS-APP-SHOW-VERSION
@@ -77,6 +78,7 @@ VARIABLE GS-APP-SCRIPT-XT 0 GS-APP-SCRIPT-XT ! \ ( -- ) adds the settings of the
  ."   --resume           前回終了した時の続きから始める" CR
  ."   --no-save          保存しない" CR
  ."   --no-sound         音を出さない" CR
+ ."   --interleave3      3.5インチのセクターの並びを3:1にする。早く読めるソフトがある" CR
  ."   --help             この説明を表示" CR
  ."   -V                 版を表示" CR ;
 0 CONSTANT GS-APP-DONE 1 CONSTANT GS-APP-START 2 CONSTANT GS-APP-REFUSED

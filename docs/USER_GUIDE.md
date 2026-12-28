@@ -72,6 +72,7 @@ apple2gs --rom ROM --mcu-rom 341s0345.bin --floppy525 prodos.dsk
 | `--resume` | 前回終了した時の画面から続ける |
 | `--no-save` | 保存しない |
 | `--no-sound` | 音を出さない |
+| `--interleave3` | 3.5インチのセクターの並びを3:1にする。1KBずつ読むソフト(Silpheed、Thexderなど)の読込みが短くなる。続けて読むソフトは少し遅くなることがある。ディスクの中身は変わらない |
 | `--help`、`-V` | 使い方、版を表示する |
 
 ## 操作

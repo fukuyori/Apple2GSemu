@@ -33,7 +33,7 @@ WAIT "42"
 | 設定 | 値 |
 |---|---|
 | `ROM` `MCU-ROM` `CHAR-ROM` `PRAM` `DISK` `FLOPPY35` `FLOPPY525` `STATE-DIR` | `"名前"` |
-| `RESUME` `NO-SAVE` `NO-SOUND` | なし |
+| `RESUME` `NO-SAVE` `NO-SOUND` `INTERLEAVE3` | なし |
 
 - 同じ指定がコマンドラインにもある時は、コマンドラインを使う。
 - **相対パスは、スクリプトのあるフォルダーが基準。** どこから起動しても同じファイルを指す(コマンドラインの相対パスは、これまで通り起動した時のフォルダーが基準)。
