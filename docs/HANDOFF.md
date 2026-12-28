@@ -68,8 +68,8 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 
 - 起動スクリプト`--script`(#4056)。[START_SCRIPT.md](START_SCRIPT.md)
 - 設定の整理(#4129)とCtrl+F2(#3883)。[SETTINGS.md](SETTINGS.md)。データの引継ぎと実行ファイルの置換えも済み、レモンが窓で確認した。macOSのOption+F2は#3881。窓でのゲームパッドの割当ての保存は未確認。コード領域の空きは、使わないSigma付属の語を外して3,690 opに増やした([APP.md](APP.md))。
-- 途中の状態の保存と復元(#4146)。F1で保存、F2とF3でスロット1〜5の切替え、F4で復元。[USER_GUIDE.md](USER_GUIDE.md#途中の状態を保存して戻る)。窓での確認は未実施。
-- 起動スクリプトの一覧(#4144)。引数なしで起動した時に開く。[START_SCRIPT.md](START_SCRIPT.md#一覧から選ぶ)。窓での確認と、スタートメニューからの起動の確認は未実施。
+- 途中の状態の保存と復元(#4146)。F1で保存、F2とF3でスロット1〜5の切替え、F4で復元。[USER_GUIDE.md](USER_GUIDE.md#途中の状態を保存して戻る)。2026-12-28、レモンが窓で確認した。
+- 起動スクリプトの一覧(#4144)。引数なしで起動した時に開く。[START_SCRIPT.md](START_SCRIPT.md#一覧から選ぶ)。2026-12-28、レモンが一覧から起動し、窓で確認した。スタートメニューからの起動は未確認。
 - ゲームパッドをキーに割り当てる機能(#4057)。[GAMEPAD.md](GAMEPAD.md)
 - 部品の作成(`scripts/app-source.ps1`)を約69秒から約4秒に短縮。出力は同じ。
 - ゲームパッドの入力と`--script`での起動は、レモンが窓で使い、反応の遅れ、動きと音にも問題なしと確認した(2026-12-28、#4077)。窓でのSilpheedの読込みは、測定した範囲では実時間どおりに動く([VALIDATION.md](VALIDATION.md))。
