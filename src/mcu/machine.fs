@@ -79,6 +79,8 @@ VARIABLE GS-MCU-SCHEDULER-XT
 : GS-MCU-MEM! { byte address | port index -- }
  address 8191 AND TO address byte 255 AND TO byte
  address GS-MCU-LAST-ADDRESS ! TRUE GS-MCU-LAST-WRITING !
+ \ The program shifts a table in its own ROM to test a bit (1A92, for the point of the keypad): the ROM stays as it is.
+ address 5120 >= IF EXIT THEN
  address 81 = IF 1 GS-MCU-RAM51-WRITES +! GS-MCU-INSTRUCTION-PC @ GS-MCU-RAM51-WRITE-PC ! THEN
  address 208 224 WITHIN IF GS-MCU-RPORT-ACCESS EXIT THEN
  address 96 < IF byte GS-MCU-RAM address + C! EXIT THEN
