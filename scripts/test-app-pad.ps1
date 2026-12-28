@@ -73,6 +73,11 @@ $common=@{'common.pad'=@{0=44;1=231;32=82;38=82}}
 New-Pads 'keys' $common
 $keys=Start-Pad 'keys' @() @('5','?','m1','2','?','m3','2','?',"m$(1L-shl32)",'2','?',"m$((1L-shl32)-bor(1L-shl38))",'2','?',"m$(1L-shl38)",'2','?','m0','2','?',
  'm1','2','k44','m0','2','?','k0','2','?','m1','2','f0','m0','2','?','f1','2','?','m4','2','?')
+# The keypad: two directions are the key between them, from the hat, the stick or both; Command beside it.
+New-Pads 'keypad' @{'common.pad'=@{0=231;32=96;33=94;34=90;35=92;36=92;37=94;38=96;39=90}}
+function Get-Mask([int[]]$Parts){$m=0L;foreach($part in $Parts){$m=$m-bor(1L-shl$part)};"m$m"}
+$keypad=Start-Pad 'keypad' @() (@('5')+@(foreach($parts in @(32),@(32,33),@(33),@(33,34),@(34,35),@(35,32),@(0,38,37),@(39,36),@(32,37),@()){Get-Mask $parts;'2';'?'})+
+ @((Get-Mask 32,33),'2','k96','2','?','k97','m0','2','?','k0','2','?'))
 New-Pads 'disks' (@{'common.pad'=@{0=4};(Get-PadName $a)=@{0=5};(Get-PadName $hard)=@{0=6}})
 $disks=Start-Pad 'disks' @('--disk',$hard,'--floppy525',$a) @('2','m1','2','?','<3','200','?',">3=$b",'200','?',">3=$a",'400','?')
 $only=Start-Pad 'disks' @('--floppy525',$b) @('2','m1','2','?')
@@ -90,6 +95,7 @@ after 700 {::t-write [llength `$::gspad::targets] [string range [.pad.target get
  .pad.e.key set Tab; ::gspad::assign; .pad.target current 0; ::t-write [lindex `$::gspad::codes 2] [.pad.b.remove instate disabled]; .pad.b.save invoke}
 after 900 {.disks.pad invoke; .pad.target current 2
  .pad.e.jkli invoke; ::t-write {*}[lrange `$::gspad::codes 0 4] {*}[lrange `$::gspad::codes 32 39]
+ .pad.e.keypad invoke; ::t-write {*}[lrange `$::gspad::codes 0 4] {*}[lrange `$::gspad::codes 32 39]
  .pad.e.arrows invoke; ::t-write {*}[lrange `$::gspad::codes 0 4] {*}[lrange `$::gspad::codes 32 39]; .pad.b.save invoke}
 after 1100 {.disks.pad invoke; ::t-write [.pad.target current] [.pad.b.remove instate disabled]; .pad.target current 2; ::gspad::choose; .pad.b.remove invoke}
 after 1300 {.disks.close invoke}
@@ -98,13 +104,15 @@ New-Pads 'window' $common
 $window=Start-Pad 'window' @('--disk',$hard,'--floppy525',$a) @('2','m4','T','2','?','m1','2','?') @{T_TCL=$tcl}
 
 Assert-Shows $keys @('map 44','44 map 44','44 231 map 44','82 map 44','82 map 44','82 map 44','map 44','44 map 44','map 44','44 map 44','map 44','map 44') 'the keys of the gamepad'
+Assert-Shows $keypad @('96 map 231','97 map 231','94 map 231','91 map 231','89 map 231','95 map 231','97 231 map 231','89 map 231','97 map 231','map 231',
+ '96 97 map 231','97 map 231','map 231') 'the corners of the keypad'
 Assert-Shows $disks @('5 map 5','6 map 6','6 map 6','5 map 5') 'the keys of each disk'
 Assert-Shows $only @('4 map 4') 'a disk without keys of its own'
 Assert-Shows $none @('map 0') 'no keys at all'
 Assert-Shows $short @('map 0') 'a file of another size'
 Assert-Shows $window @('43 map 44','44 map 44') 'the keys saved in the window are used at once'
 $said=@([IO.File]::ReadAllLines($texts))-join"`n"
-Assert-That ($said-ceq"3|すべてのディスク|2|ボタン 3|なし`n43|0`n231|230|44|40|0|12|15|14|13|13|15|12|14`n231|230|44|40|0|82|79|81|80|80|79|82|81`n0|0") "what the window says: $said"
+Assert-That ($said-ceq"3|すべてのディスク|2|ボタン 3|なし`n43|0`n231|230|44|40|0|12|15|14|13|13|15|12|14`n231|230|44|40|0|96|94|90|92|92|94|96|90`n231|230|44|40|0|82|79|81|80|80|79|82|81`n0|0") "what the window says: $said"
 $files=@(Get-ChildItem -LiteralPath (Join-Path $work 'window/gamepads') -File|ForEach-Object Name|Sort-Object)-join' '
 Assert-That ($files-ceq(Get-PadName $a)) "the files of the window: $files"
 $saved=[IO.File]::ReadAllBytes((Join-Path $work "window/gamepads/$(Get-PadName $a)"))

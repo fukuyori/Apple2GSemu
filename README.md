@@ -68,6 +68,6 @@ pwsh -NoProfile -File scripts/build-app.ps1   # build/app/apple2gs.exe
 
 ## ライセンス
 
-このプログラムは[MIT License](LICENSE)です。利用したデータとプログラムの表示は[licenses](licenses)にあります。実行ファイルにはForth Sigmaの実行部分が含まれ、配布物にはその表示も入れています。
+このプログラムは[MIT License](LICENSE)です。利用したデータとプログラムの表示は[licenses](licenses)にあります。実行ファイルにはForth Sigmaの実行部分が含まれ、配布物にはゲームパッド用の`SDL3.dll`(zlib License)が付きます。配布物には、それぞれの表示も入れています。
 
 Apple IIgsのROM、OS、ソフトウェアの権利は、それぞれの権利者にあります。

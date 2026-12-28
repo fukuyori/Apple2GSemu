@@ -22,12 +22,20 @@ CREATE GS-PAD-PATH-TEXT 2100 ALLOT VARIABLE GS-PAD-FOLDER-LENGTH VARIABLE GS-PAD
  0 GAMEPAD-HATS IF 0 0 GAMEPAD-HAT 15 AND 32 LSHIFT OR THEN
  0 GS-PAD-AXIS 36 LSHIFT OR 1 GS-PAD-AXIS 38 LSHIFT OR ;
 VARIABLE GS-PAD-XT ' GS-PAD-READ GS-PAD-XT ! \ ( -- mask )
+\ Two neighbouring directions of the keypad are its key between them: 8 and 6 are 9. Many games take one key only.
+: GS-PAD-CORNER { a b -- }
+ GS-PAD-WANTED a + C@ GS-PAD-WANTED b + C@ AND IF
+  0 GS-PAD-WANTED a + C! 0 GS-PAD-WANTED b + C! 1 GS-PAD-WANTED a b + 93 - + C! THEN ;
 \ A key stays down while either the gamepad or the keyboard holds it. Only changes reach the queue.
-: GS-PAD-PRESS { mask | usage -- }
+: GS-PAD-KEY { usage down -- }
+ usage IF GS-PAD-WANTED usage + C@ usage GS-INPUT-HOST-HELD-XT @ EXECUTE OR 0<> down = IF
+  usage down GS-ADB-KEYBOARD-SCAN! THEN THEN ;
+: GS-PAD-KEYS { down -- } GS-PAD-PARTS 0 DO GS-PAD-MAP I + C@ down GS-PAD-KEY LOOP 98 89 DO I down GS-PAD-KEY 2 +LOOP ;
+: GS-PAD-PRESS { mask -- }
  GS-PAD-WANTED 256 ERASE
  GS-PAD-PARTS 0 DO mask I RSHIFT 1 AND IF 1 GS-PAD-WANTED GS-PAD-MAP I + C@ + C! THEN LOOP
- GS-PAD-PARTS 0 DO GS-PAD-MAP I + C@ TO usage usage IF
-  usage GS-PAD-WANTED usage + C@ usage GS-INPUT-HOST-HELD-XT @ EXECUTE OR GS-ADB-KEYBOARD-SCAN! THEN LOOP ;
+ 96 94 GS-PAD-CORNER 96 92 GS-PAD-CORNER 90 94 GS-PAD-CORNER 90 92 GS-PAD-CORNER
+ FALSE GS-PAD-KEYS TRUE GS-PAD-KEYS ; \ first what goes up, so that the new key is the last one the guest hears of
 : GS-PAD-PATH+ { address length -- }
  address GS-PAD-PATH-TEXT GS-PAD-PATH-LENGTH @ + length MOVE length GS-PAD-PATH-LENGTH +! ;
 : GS-PAD-DISK { role -- size crc } \ of the file as it was given; size 0 for none

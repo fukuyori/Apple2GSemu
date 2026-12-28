@@ -6,6 +6,7 @@ Build the standalone player as one executable, for use on this computer.
 Writes build/app/apple2gs.exe with the version from the VERSION file. It holds no ROM and no disk.
 The executable is not signed and this is not a package for others.
 An executable that is in use is not replaced.
+On Windows the SDL3.dll of Sigma is put beside it: without that file no gamepad is found.
 .PARAMETER Output
 Another name for the executable, inside the repository.
 #>
@@ -39,5 +40,10 @@ try{
  if(-not$IsWindows){& chmod +x $new}
  [void][IO.Directory]::CreateDirectory((Split-Path -Parent $target))
  [IO.File]::Move($new,$target,$true)
+ # The executable looks for it in its own folder. A copy that is the same may be in use, so it is left alone.
+ $sdl=Join-Path (Split-Path -Parent $exe) 'SDL3.dll';$beside=Join-Path (Split-Path -Parent $target) 'SDL3.dll'
+ if($IsWindows-and(Test-Path -LiteralPath $sdl)-and-not((Test-Path -LiteralPath $beside)-and(Get-FileHash -LiteralPath $sdl).Hash-eq(Get-FileHash -LiteralPath $beside).Hash)){
+  Copy-Item -LiteralPath $sdl -Destination $beside -Force
+ }
  [ordered]@{success=$true;version=(Get-PlayerAppVersion $root);file=$target;bytes=(Get-Item -LiteralPath $target).Length;sha256=(Get-FileHash -LiteralPath $target).Hash}|ConvertTo-Json
 }finally{Remove-Item -LiteralPath $work -Recurse -Force}

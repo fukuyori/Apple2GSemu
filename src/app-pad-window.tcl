@@ -164,8 +164,9 @@ proc ::gspad::start {} {
     bind .pad.e.key <<ComboboxSelected>> ::gspad::assign
     ttk::button .pad.e.arrows -text "矢印キーで動かす" -command {::gspad::pattern 82 79 81 80}
     ttk::button .pad.e.jkli -text "JKLIで動かす" -command {::gspad::pattern 12 15 14 13}
+    ttk::button .pad.e.keypad -text "テンキーで動かす" -command {::gspad::pattern 96 94 90 92}
     ttk::button .pad.e.clear -text "すべて「なし」にする" -command {set ::gspad::codes [lrepeat 40 0]; ::gspad::redraw}
-    pack .pad.e.help .pad.e.now .pad.e.key .pad.e.arrows .pad.e.jkli .pad.e.clear -fill x -pady 4
+    pack .pad.e.help .pad.e.now .pad.e.key .pad.e.arrows .pad.e.jkli .pad.e.keypad .pad.e.clear -fill x -pady 4
     ttk::label .pad.note -foreground #b00020
     ttk::frame .pad.b
     ttk::button .pad.b.remove -text "この対象の設定を消す" -command ::gspad::remove

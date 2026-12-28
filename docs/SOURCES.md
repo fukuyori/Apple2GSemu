@@ -9,6 +9,7 @@
 | MAME `es5503.cpp` | `src/doc.fs`の音量の表 | `licenses/mame-es5503-BSD-3-Clause.txt` |
 | MAME `flopimg.cpp` | GCRの64 byteの表 | `licenses/mame-gcr-BSD-3-Clause.txt` |
 | Forth Sigma | 実行ファイルに含まれる実行部分 | 配布物の`licenses/FORTH-Sigma-*` |
+| SDL 3(zlib License) | 配布物の`SDL3.dll`。変更していない。ゲームパッドの読取り | 配布物の`licenses/SDL3-LICENSE.txt` |
 
 MAMEのそのほかの部分は、動作の照合に使っただけで移植していない。KEGS(GPLv3)も動作の照合だけに使い、コードは取り込んでいない。
 
