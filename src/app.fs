@@ -1,5 +1,5 @@
 \ The standalone player: loads the files, powers the machine on, runs it and saves.
-\ Include in GS after app-pick.fs, app-script.fs, player-native.fs and the floppy modules. Loading starts nothing.
+\ Include in GS after app-pick.fs, app-slots.fs, app-script.fs, player-native.fs and the floppy modules. Loading starts nothing.
 \ Every input file is only read. A failure ends the program, which gives back its files and memory.
 BASE @ DECIMAL
 CREATE GS-APP-FONT 2048 ALLOT
@@ -13,10 +13,6 @@ CREATE GS-APP-FONT 2048 ALLOT
  role GS-APP-MEMORY @ role GS-APP-RECORD GS-APP-INPUT @ xt CATCH TO error
  error IF role GS-APP-ROLE-OPTION S" 使えるディスクイメージではありません" GS-APP-FAIL THEN ;
 : GS-APP-FLOPPY525-IN ( memory size -- ) DROP GS-PF525-MOUNT-MEMORY ;
-: GS-APP-RTC-SECONDS { second minute hour day month year -- seconds } \ local time, from 1904, in 32 bits
- month 3 < IF year 1- TO year month 12 + TO month THEN
- year 365 * year 4 / + year 100 / - year 400 / + month 3 - 153 * 2 + 5 / + day + 1- 695361 -
- 24 * hour + 60 * minute + 60 * second + $FFFFFFFF AND ;
 : GS-APP-POWER-ON ( seconds -- )
  GS-MMU-RESET GS-MMU-COMPAT-CLOCK GS-MACHINE-DEVICES-RESET
  GS-MCU-MACHINE-POWER-ON GS-GLU-ATTACH GS-ADB-BUS-ATTACH GS-INPUT-MOUSE-ATTACH GS-MCU-SCHEDULER-START
@@ -36,7 +32,7 @@ CREATE GS-APP-FONT 2048 ALLOT
 : GS-APP-INPUT-SYNC ( -- ) -1 GS-INPUT-MOUSE-GENERATION ! ; \ tell the guest the button as it is now, not as saved
 VARIABLE GS-APP-PICTURE
 : GS-APP-HOST ( -- ) \ at every look at the input; the keys of the script and of the gamepad once for each picture
- GS-DISK-HOST GS-TICKS @ GS-VIDEO-FRAME-TICKS / DUP GS-APP-PICTURE @ = IF DROP EXIT THEN GS-APP-PICTURE !
+ GS-SLOT-HOST GS-DISK-HOST GS-TICKS @ GS-VIDEO-FRAME-TICKS / DUP GS-APP-PICTURE @ = IF DROP EXIT THEN GS-APP-PICTURE !
  GS-SET-TICK GS-SCRIPT-ON @ 0= GS-PAD-TICK GS-SCRIPT-ON @ IF GS-SCRIPT-TICK THEN ;
 : GS-APP-PLAY ( -- ) \ until the window closes, the guest stops the CPU, or an error
  GS-APP-NO-SOUND GS-APP-GIVEN? 0= GS-PLAYER-NATIVE-SOUND ! GS-PLAYER-NATIVE-START GS-APP-INPUT-SYNC

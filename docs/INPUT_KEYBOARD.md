@@ -20,6 +20,7 @@ kind3の再同期では、32byteのphysical held snapshotを取り、純粋state
 | playerの終了 | F12 | F12 |
 | 早送りの切替え | F9 | F9 |
 | マウスの取り込みと解除の切替え | F8 | F8 |
+| 状態の保存、スロットの+1、-1、復元 | F1、F2、F3、F4 | F1、F2、F3、F4 |
 | ディスクの入替えの画面 | Ctrl+F1 | Ctrl+F1 |
 | IIgsの設定画面(Desk Accessories) | Ctrl+F2 | Option+F2 |
 | Command | 左Alt、Windowsキー | Command |
@@ -32,6 +33,8 @@ F8は押すたびに`GS-INPUT-KEYBOARD-CAPTURE`を立て、`src/player-native.fs
 Ctrl+F1は`GS-INPUT-KEYBOARD-DISKS`を立てる。画面を開くのは単体の実行ファイルだけで、`run-player.ps1`では何も起きない。IIgsのキーボードにF1はなく、F1だけを押しても何も送らない。
 
 Ctrl+F2(macOSはOption+F2)は、IIgsへControl+Command+Escを送る(#3883)。F2を離した時に、実際の修飾キーの状態へ戻す。F2だけでは何も送らない。
+
+F1〜F4は、修飾キーを一つも押していない時だけ、`GS-INPUT-KEYBOARD-SLOT`にusageを入れる(#4146)。押し続けても1回だけ。IIgsへは送らない。処理は`src/app-slots.fs`が行い、`run-player.ps1`では何も起きない。
 
 F9は押すたびに`GS-INPUT-KEYBOARD-TURBO`を切り替える。押し続けても1回だけで、focusを失っても選択は残る。早送り中は、`src/player-native.fs`が待ち時間と音をなくし、画面の表示を4回に1回へ減らす。右上の枠に▶▶を描く。戻すと、音と時刻合わせをその時点からやり直す。起動時は必ず実機の速度で始まる。2026-12-25の測定では、System 6の起動約84秒分が窓で46.5秒(約1.8倍)だった。倍率はPCの性能と場面で変わる。
 

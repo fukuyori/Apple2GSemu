@@ -35,8 +35,9 @@ CREATE GS-DISK-NEXTS 2 CELLS ALLOT CREATE GS-DISK-TIMES 2 CELLS ALLOT CREATE GS-
 : GS-DISK-CHANGED? ( entry -- flag ) DUP GS-DISK-MEDIA @ SWAP @ 2 = IF GS-F35-DIRTY? ELSE GS-F525-CHANGED@ 0<> THEN ;
 : GS-DISK-RELEASE { entry -- }
  entry GS-DISK-MEDIA @ entry @ 2 = IF GS-F35-FREE ELSE GS-F525-FREE THEN 0 entry GS-DISK-MEDIA ! ;
+VARIABLE GS-DISK-KEEP FALSE GS-DISK-KEEP ! \ after going back to a saved state the files of the save are not those of the list
 : GS-DISK-TIDY { index | entry -- } \ keep in memory only what cannot be read again
- index 0< IF EXIT THEN index GS-DISK TO entry
+ index 0< GS-DISK-KEEP @ OR IF EXIT THEN index GS-DISK TO entry
  entry GS-DISK-MEDIA @ 0= index entry @ GS-DISK-NOW @ = OR index entry @ GS-DISK-NEXT @ = OR IF EXIT THEN
  entry GS-DISK-CHANGED? IF EXIT THEN
  entry GS-DISK-SAVED @ IF entry GS-DISK-RELEASE EXIT THEN

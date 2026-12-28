@@ -1,7 +1,7 @@
 \ The running machine in one file, for the standalone player. docs/APP.md describes it.
 \ Addresses and execution tokens are the same in every run of one executable, so memory is kept as it is:
 \ the data from GS-STATE-LOW to GS-STATE-HIGH, which the build defines around the emulator, and the heap,
-\ which holds the disks. Close the window and the sound first. The file holds the ROMs: never pass it on.
+\ which holds the disks, without the part of the window and the sound. Stop the sound first. The file holds the ROMs: never pass it on.
 \ Include in GS after app-files.fs.
 BASE @ DECIMAL
 ALSO EXTENSION ALSO GS DEFINITIONS
@@ -16,7 +16,7 @@ VARIABLE GS-STATE-FILE VARIABLE GS-STATE-CRC
 : GS-STATE-CRC+ ( address size -- ) GS-STATE-CRC @ -ROT CRC32 GS-STATE-CRC ! ;
 : GS-STATE-CRC-START ( -- ) 0 GS-STATE-CRC ! GS-STATE-HEAD 4 CELLS GS-STATE-CRC+ ;
 : GS-STATE-EACH { xt -- } \ xt ( address size -- )
- GS-STATE-LOW GS-STATE-HIGH OVER - xt EXECUTE GS-STATE-HEAP GS-STATE-HEAP-BYTES @ xt EXECUTE ;
+ GS-STATE-LOW GS-PN-HOST-LOW OVER - xt EXECUTE GS-PN-HOST-HIGH GS-STATE-HIGH OVER - xt EXECUTE GS-STATE-HEAP GS-STATE-HEAP-BYTES @ xt EXECUTE ;
 : GS-STATE-WRITE ( address size -- ) GS-STATE-FILE @ WRITE-FILE THROW ;
 : GS-STATE-READ ( address size -- ) TUCK GS-STATE-FILE @ READ-FILE THROW <> THROW ;
 : GS-STATE-SAVE-BODY { number -- }
@@ -37,7 +37,7 @@ VARIABLE GS-STATE-FILE VARIABLE GS-STATE-CRC
  GS-STATE-HEAD CELL+ @ GS-STATE-BUILD <> IF GS-STATE-FOREIGN EXIT THEN
  GS-STATE-HEAD 2 CELLS + @ number <> IF GS-STATE-NONE EXIT THEN
  GS-STATE-FILE @ FILE-SIZE THROW DROP GS-STATE-HEAD-BYTES - TO size
- size GS-STATE-HIGH GS-STATE-LOW - GS-STATE-HEAP-BYTES @ + <> IF GS-STATE-DAMAGED EXIT THEN
+ size GS-STATE-HIGH GS-PN-HOST-HIGH - GS-PN-HOST-LOW + GS-STATE-LOW - GS-STATE-HEAP-BYTES @ + <> IF GS-STATE-DAMAGED EXIT THEN
  size ALLOCATE THROW TO memory memory size GS-STATE-READ
  GS-STATE-CRC-START memory size GS-STATE-CRC+ memory FREE THROW
  GS-STATE-CRC @ GS-STATE-HEAD 4 CELLS + @ = IF GS-STATE-GOOD ELSE GS-STATE-DAMAGED THEN ;
@@ -49,7 +49,7 @@ VARIABLE GS-STATE-FILE VARIABLE GS-STATE-CRC
  1 ALLOCATE THROW FREE THROW ;
 : GS-STATE-LOAD { number address length | result -- result } \ an error after the check leaves no usable machine
  address length R/O BIN OPEN-FILE IF DROP GS-STATE-NONE EXIT THEN GS-STATE-FILE !
- number GS-STATE-CHECK TO result result GS-STATE-GOOD = IF GS-STATE-REPLACE THEN
+ number ['] GS-STATE-CHECK CATCH IF DROP GS-STATE-DAMAGED THEN TO result result GS-STATE-GOOD = IF GS-STATE-REPLACE THEN
  GS-STATE-FILE @ CLOSE-FILE THROW result ;
 PREVIOUS PREVIOUS DEFINITIONS
 BASE !
