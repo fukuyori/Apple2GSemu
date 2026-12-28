@@ -118,7 +118,7 @@ text page1、legacy、raw起点は上表と同じ。アドレスはE0側のoffse
 | C056/C057 | lores/hires | p74〜75。80COL/AN3等と組み合わせる |
 | C05E/C05F | **read/write**でAN3 clear/set | p74の表とp75のmode matrix。C05EはAN3=0でDHGRを許可する側、C05FはAN3=1で解除側。C046 bit5のAN3表示も関連 |
 | C021 | bit7=1でcomposite monochrome、0でcomposite color | p82〜83。**RGB出力へ影響しない**。read値は意味を持たず、0や保存byteを仕様上のread値と断定しない |
-| C022 | 上位4bit=text、下位4bit=background | p81。MAME reset F2は互換初期化候補、今回ROM 01実機resetを未確認 |
+| C022 | 上位4bit=text、下位4bit=background | p81。MAME reset F2は互換初期化候補、ROM 01の実機resetは、実機がないため確認できない |
 | C034 | 下位4bit=border、上位はRTC制御と共有 | p81〜82、169〜170。MAME border reset 02は候補。border writeとRTC制御を互いに破壊しない |
 | C029 | bit7 SHR、bit6 linearization、bit5 DHGR色、bit0 bank latch | p89〜91。MAME reset 01をROM 01実機確認済みと扱わない |
 

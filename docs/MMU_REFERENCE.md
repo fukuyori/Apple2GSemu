@@ -77,7 +77,7 @@
 
 この無効化時の参照実装候補は、00のread側をRAMRD、write側をRAMWRTでfast00/01から選び、直接01はfast01固定とする。ALTZPはこのC000〜FFFF経路の選択には使わない。ホスト配列上の対応はCxxx→Cxxx、Dxxx→Dxxx、Exxx→Fxxx、Fxxx→Exxxとなる。これは参照実装が保持するRAM配列内の**対応候補**であり、p20の「連続RAM」という文言だけからE/Fの配列順まで確定したものではない。LC有効時・無効時を往復して同じRAM内容がどこへ現れるかを試験する。
 
-NewVideo29 bit0はMega II側へbank番号の最下位bitを渡すかに関係する（一次資料p16）。参照実装候補のE1アクセスはbanklatchを経由するので、bit0=0ではE0側の経路へ入る。E1をあらゆる設定で無条件にE1配列へ直接結線すると、この挙動を表現できない。ROM 01のNewVideo reset値は今回未確認。
+NewVideo29 bit0はMega II側へbank番号の最下位bitを渡すかに関係する（一次資料p16）。参照実装候補のE1アクセスはbanklatchを経由するので、bit0=0ではE0側の経路へ入る。E1をあらゆる設定で無条件にE1配列へ直接結線すると、この挙動を表現できない。ROM 01のNewVideo reset値は、実機がないため確認できない。
 
 ## reset switch
 
@@ -87,8 +87,8 @@ NewVideo29 bit0はMega II側へbank番号の最下位bitを渡すかに関係す
 | Shadow35 | p22：resetでclear | MAMEも00 |
 | Speed36 | p22：reset/powerでclear。p23のbit6 power-on例外は1 MB基板のみ | MAME machine_resetは80でfastを強制。ROM 01の物理reset値と同じとは断定しない |
 | State68 | bit定義はp39〜40＋TN30 | MAMEはALTZP/PAGE2/RAMRD/RAMWRT/ROMBANK/INTCXROM=false、LC readROM/bank2なのでState相当0C。**一次資料で全byte初期値を確認したものではない** |
-| SLOTC3ROM/INTC8ROM/80STORE | この調査の一次資料ではreset全表未確認 | MAMEはfalseへ初期化する |
-| Slot2D | p181〜183のbit意味を確認、reset値は未確認 | MAMEでは生成時0、machine_resetでの再設定は見当たらない。電源初期化とsoft resetの保持を分ける |
+| SLOTC3ROM/INTC8ROM/80STORE | この調査の一次資料にはreset全表がなく、実機がないため確認できない | MAMEはfalseへ初期化する |
+| Slot2D | p181〜183のbit意味を確認。reset値は実機がないため確認できない | MAMEでは生成時0、machine_resetでの再設定は見当たらない。電源初期化とsoft resetの保持を分ける |
 
 LCWRITE=falseを設定する既存IIeのMMU-RESETは、IIgs resetへ流用しない。RAM内容のゼロ化をテスト用初期化として行う場合でも、実機resetでRAM内容がゼロになる証拠にはしない。
 
@@ -122,7 +122,7 @@ LCWRITE=falseを設定する既存IIeのMMU-RESETは、IIgs resetへ流用しな
 
 参照実装候補ではROM 01に対して、C028へのread/writeがROMBANKを反転し、C068へのwriteでもbit1を設定する。互換ROM窓のアドレスA14を落とす側へ切り替えるため、例としてFF:Dxxx相当の互換ROM読先はFF:9xxx側になる。FE/FFへの直接ROM読出しマップとは別経路であり、direct ROM全体を機械的に同じmaskで変換するものではない。
 
-この非推奨機能の実機検証は未実施。初期ROM起動で0を使う方針と、未知のアクセスを握り潰す実装は別である。C028やState bit1へのアクセスを検出・記録できるようにし、非対応ならその範囲を明示する。ROM 03について参照実装が行う扱いは、今回のROM 01契約へ混ぜない。
+この非推奨機能の実機の動作は、実機がないため確認できない。初期ROM起動で0を使う方針と、未知のアクセスを握り潰す実装は別である。C028やState bit1へのアクセスを検出・記録できるようにし、非対応ならその範囲を明示する。ROM 03について参照実装が行う扱いは、今回のROM 01契約へ混ぜない。
 
 ## 実装と独立試験への引継ぎ
 
@@ -142,4 +142,4 @@ CPUのvector pullは通常のデータreadと区別する。一次資料p194は�
 
 確定した一次資料の期待値と、参照実装から採用する候補を試験名・根拠で区別する。LCラッチ全遷移、StateのP/W維持、4経路のLC、Shadow IOLC解除、C300/C800/CFFFの読先と副作用順序を切り分ける。値だけでなく、read/write別の時刻・速度classも検証する。
 
-未確認のreset値・open bus・NewVideo bit0初期状態・ROMBANKの実機挙動は、今回の資料照合で解決済みとはしない。
+reset値・open bus・NewVideo bit0初期状態・ROMBANKの実機挙動は、実機がないため確認できない。

@@ -76,7 +76,7 @@ Speed36 bit0〜3が許可する検出先は、slot4:C0C9/C0C8、slot5:C0D9/C0D8�
 | Shadow35 | 第2版p22はresetでclear、全video shadowを既定にする | 0の意味を領域別に検証。text2はROM 01非対応を保持 |
 | Speed36 | p22はreset/powerでclear、bit6の例外はp23で1 MB基板限定 | MAMEのmachine_resetは80を設定してfastを強制する。原書のreset直後とfirmware設定後／参照実装の便宜の差を解消するまで、ROM 01のreset値を80と断定しない |
 | State68全byte | TN30でbit意味を訂正。表は全byteのreset値を示していない | LC以外のswitch初期状態とwrite-enableを個別に確認。0Cなどを初期値として根拠なく固定しない |
-| Slot2D・C800 latch・80STOREなど | この調査で一次資料のreset全表を未確認 | 参照実装との比較は候補を得るために使い、実機仕様の証明としない |
+| Slot2D・C800 latch・80STOREなど | この調査の一次資料にはreset全表がなく、実機がないため確認できない | 参照実装との比較は候補を得るために使い、実機仕様の証明としない |
 | E0/E1の内容、未搭載領域 | RAMの電源時内容やopen busは未確定 | ゼロ初期化をエミュレータの決定的試験設定にする場合でも、実機reset値と分けて記録 |
 
 ## ADB：Monitor/BASIC入力を組むための範囲
