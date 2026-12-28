@@ -20,7 +20,7 @@ ROM03ではFC..FFへ256KiB ROMを追加mapし、拡張メモリがある時にF0
 
 ## 今回の提案契約
 
-既定のROM01／拡張ROMカード非搭載というscopeを維持して、**F0..FDだけ**にbankbyte read／write ignoredを接続する。FE/FFの実ROM配列・内容・read-only mapは変更しない。80..DF、E2..EF等の他の穴は今回まとめて対応せずstrictを維持する。E0/E1の既存low-speed RAM/IOも変更しない。搭載RAM/ROM容量は増やさず、他bankへのaliasも追加しない。
+既定のROM01／拡張ROMカード非搭載というscopeを維持して、**F0..FDだけ**にbankbyte read／write ignoredを接続する。FE/FFの実ROM配列・内容・read-only mapは変更しない。80..DF、E2..EF等の他の穴は今回まとめて対応せずstrictを維持する(80..DFは2026-12-28に[対応](UNPOPULATED_RAM_REFERENCE.md))。E0/E1の既存low-speed RAM/IOも変更しない。搭載RAM/ROM容量は増やさず、他bankへのaliasも追加しない。
 
 この処理は空ROMの機体bus応答であり、ROM probing結果を定数で書き換えるHLEではない。ROMが実際にread/writeし、その結果を自己判定する。新しい拡張ROMカード製品や追加ファイルを選ぶ必要はないため、既存機体の技術的な接続判断として扱える。物理拡張ROMカードを後から接続する際は、既存の空bank handlerへ実ROM decodeを重ねる別作業となる。
 

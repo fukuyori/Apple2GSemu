@@ -106,7 +106,8 @@ Speed bit7を書き換える方式とmotor検出を一つの値へ破壊的に�
 | --- | --- |
 | 00〜3F | 合計4 MiBの搭載高速RAM。00/01は互換MMU/LCでの見え方が変わる |
 | 40〜7F | 特定カードのghostは未採用。未搭載として診断可能にし、実カード相当と偽らない |
-| 80〜DF、E2〜EF | 予約/未搭載。追加RAM扱いで埋めない |
+| 80〜DF | 未搭載。読むとbank byte、書込みは無視(2026-12-28)。[対応](UNPOPULATED_RAM_REFERENCE.md) |
+| E2〜EF | 予約/未搭載。追加RAM扱いで埋めない |
 | E0/E1 | 独立した低速RAM。高速RAMのmodulo aliasではない |
 | FE/FF | 読取り専用の128 KiB ROM |
 

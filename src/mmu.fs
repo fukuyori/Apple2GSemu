@@ -180,8 +180,8 @@ GS-MMU-MAPS-INVALIDATE
  address 16 RSHIFT TO bank address 65535 AND TO offset
  \ Unpopulated expansion RAM uses fast expansion timing, never C0xx decode.
  bank 64 128 WITHIN IF 3 EXIT THEN
- \ Unpopulated ROM aperture has fast-ROM timing, not low-offset I/O timing.
- bank 240 254 WITHIN IF 0 EXIT THEN
+ \ Unused banks and the unpopulated ROM aperture have fast-ROM timing, not low-offset I/O timing.
+ bank 128 224 WITHIN bank 240 254 WITHIN OR IF 0 EXIT THEN
  bank 224 226 WITHIN IF 1 EXIT THEN
  default 2 = IF
   offset 49408 >= IF offset GS-MMU-INTERNAL-ROM? IF 0 ELSE 2 THEN EXIT THEN

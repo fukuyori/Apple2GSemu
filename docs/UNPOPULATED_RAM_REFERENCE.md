@@ -74,3 +74,13 @@ clock classは既存のfast-RAM class3を適用し、未搭載addressへのacces
 `src/unpopulated-ram.fs`のRESETは観測counterだけを初期化し、ATTACHで40..7Fをbus I/O wrapperへ登録する。対象addressを先に判定するため、40:C03C等をDOCへ誤decodeしない。class2はbus dispatch用、実アクセスはclass3。通常BUS操作でbank byteを返すが、debug PEEK/POKEは実RAMではないためstrictのまま。
 
 独立4525247検査成功。対象全bank、搭載fast/slow/DOC/ROM全byte不変、範囲外strict、MMU更新、refresh・event・trace・wrapper再構築を含む。MMU566、shadow395149回帰成功。ROMは642628命令でF8:0006 readへ進み、空RAM read128/write128を記録。固定秒2回で全state/device記録一致。RAM容量の検出結果を定数で注入していない。
+
+## 80..DFへの拡張(2026-12-28、レモンの指示)
+
+Silpheedで、タイトルより前にReturnを押すと-4502で止まった。ゲームが`DisposeHandle`へ無効な値`E0:5202`を渡し、ROMの`FF:0EB8`がそれを調べる途中で`C7:AEB9`を読んだため。ゲームが無効な値を渡す理由は未確認。
+
+80..DFも、readはbank byte、writeは無視とした。固定MAMEの基本map(`floatingbank_r`と`nopw`)と同じ。上の「今回追加する範囲は40..7Fだけ」は、この節で置き換える。実機の値は未確認。
+
+アクセス時間はclass0(RAMの更新待ちなし)とした。固定MAMEの`fpi_cycle_type`は、通常時、bank80以上をCYCLE_FASTに分類する。40..7Fのclass3とは異なる。
+
+E2..EFは従来どおりstrictで、PEEK/POKEもstrictのまま。`tests/unpopulated-ram.fs`が全bankの読み書き、搭載RAM・ROMの不変、時間を、`tests/unpopulated-rom.fs`がE2..EFの停止を確かめる。

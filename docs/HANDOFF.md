@@ -72,7 +72,7 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 - 起動スクリプトの例は`examples/`。ゲーム用の7本は、Git対象外の`disks/boot/`にあり、`build/pram-probe-3635/`のPRAMを使う。
 - 3.5インチのゲームは、`RESET`の後に`PR#5`で直接起動できる。TetrisはFinderから起動し、Tool025を含むハードディスクを使う。
 - Silpheedは、タイトルの後に黒い画面が60秒ほど続き、その後オープニングが始まる。黒い間にReturnを押すと、1枚目、約2分後に2枚目を求め、AREA 01が始まる。`disks/boot/silpheed.boot`はここまでを自動で行う(窓なしで確認)。
-- **未対応:** Silpheedで、タイトルより前(2枚目に替えてから約20秒後)にReturnを押すと、-4502で止まる。ゲームがDisposeHandleに無効な値`E0:5202`を渡し、ROMの`FF:0EB8`が未搭載のバンクC7を読むため。80〜DFを40〜7Fと同じ扱いにするかは、レモンの判断待ち。
+- 未搭載のバンク80〜DFは、読むとバンク番号、書込みは無視とした。Silpheedのタイトルより前にReturnを押すと-4502で止まっていた件の対応。根拠は[UNPOPULATED_RAM_REFERENCE.md](UNPOPULATED_RAM_REFERENCE.md)。E2〜EFは従来どおり停止する。
 - **スクリプトを窓なしで撮る道具:** Git対象外の`build/boot-shot/`。`build.py`で部品を作り、`shot.py <最後の画面> <間隔> <スクリプト…>`で、スクリプトごとに1枚の画像を作る。保存はしない。
 
 ## 12月27日に入れたもの
