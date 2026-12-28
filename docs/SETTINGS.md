@@ -17,7 +17,7 @@
 
 ```text
 %LOCALAPPDATA%\Apple2gs\
-  settings.txt        IIgsの設定と、ゲームパッドの割当て
+  settings.txt        IIgsの設定、ゲームパッドの割当て、起動スクリプトの一覧の場所
   settings.bad        読めなかった設定ファイル(ある時だけ、1つ)
   <番号>\1、2         ディスクの続きと、--resumeの状態
 ```
@@ -33,6 +33,7 @@ UTF-8、1行に1つ。`#`の後は説明で、読み飛ばす。
 ```text
 APPLE2GS-SETTINGS 1
 PRAM 000000010000...                 # 256 byte、16進512桁
+START 443A2F686F6D65...             # 一覧で最後に使ったフォルダーかスクリプト、UTF-8の16進
 PAD common E7E62C28...               # 40 byte、16進80桁
 PAD 8D763708-C8047 E7E62C28...       # Thexder (1987)(Sierra).zip
 ```

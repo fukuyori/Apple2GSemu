@@ -1,5 +1,5 @@
 \ The standalone player: loads the files, powers the machine on, runs it and saves.
-\ Include in GS after app-script.fs, player-native.fs and the floppy modules. Loading starts nothing.
+\ Include in GS after app-pick.fs, app-script.fs, player-native.fs and the floppy modules. Loading starts nothing.
 \ Every input file is only read. A failure ends the program, which gives back its files and memory.
 BASE @ DECIMAL
 CREATE GS-APP-FONT 2048 ALLOT
@@ -52,6 +52,7 @@ VARIABLE GS-APP-PICTURE
  GS-APP-LOAD TIME&DATE GS-APP-RTC-SECONDS GS-APP-BEGIN
  ['] GS-APP-PLAY CATCH ['] GS-PLAYER-NATIVE-END CATCH OVER IF DROP ELSE NIP THEN GS-APP-ENDED ;
 : GS-APP-MAIN ( -- ) \ exit code 0, or 1 through QUIT
+ ARGC @ 1 = IF GS-PICK IF EXIT THEN THEN \ the usage without the list
  GS-APP-ARGUMENTS DUP GS-APP-DONE = IF DROP EXIT THEN
  GS-APP-REFUSED = IF QUIT THEN
  ['] GS-APP-RUN CATCH GS-APP-GIVE-LOCK DUP GS-APP-FAILED = IF DROP QUIT THEN THROW IF QUIT THEN ;

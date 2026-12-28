@@ -49,7 +49,7 @@ function Expand-ForthSource([string]$Root,[string]$Path) {
 function New-PlayerAppSource([string]$Root,[string]$Relative) {
     $machine=@('apple2gs','mcu','player','player-native','floppy-track','gcr35','floppy35-drive','floppy35-media','floppy35',
      'player-floppy35','gcr525','floppy525-media','floppy525-drive','floppy525','player-floppy525')
-    $app=@('app-cli','app-files','state','app-disks','app-save','app-settings','app-pad','app-disk-window','app-script','app')
+    $app=@('app-cli','app-files','state','app-disks','app-save','app-settings','app-pad','app-disk-window','app-script','app-pick','app')
     # state.fs saves the data between LOW and HIGH. The parts of Sigma are loaded before, the app itself after.
     # FORGET takes out the end of two libraries of Sigma: the graphs, and all of ZIP. CRC32 and INFLATE are built in.
     $lines=@('REQUIRE-GRAPHICS ALSO GRAPHICS FORGET (CHECK-RANGE) PREVIOUS REQUIRE-AUDIO',

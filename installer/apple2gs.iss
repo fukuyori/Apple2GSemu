@@ -43,8 +43,8 @@ Name: "addtopath"; Description: "apple2gs をどのフォルダーからでも�
 Source: "{#Payload}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 
 [Icons]
-; The program needs the names of the ROM files, so the shortcut opens a prompt that shows its help.
-Name: "{group}\Apple IIgs Emulator"; Filename: "{cmd}"; Parameters: "/k """"{app}\apple2gs.exe"" --help"""; WorkingDir: "{userdocs}"; IconFilename: "{app}\apple2gs.exe"
+; Without arguments the program opens its list of start scripts.
+Name: "{group}\Apple IIgs Emulator"; Filename: "{app}\apple2gs.exe"; WorkingDir: "{userdocs}"
 Name: "{group}\使い方"; Filename: "{app}\README.txt"
 Name: "{group}\アンインストール"; Filename: "{uninstallexe}"
 

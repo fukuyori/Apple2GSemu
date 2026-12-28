@@ -62,7 +62,8 @@ VARIABLE GS-APP-SCRIPT-XT 0 GS-APP-SCRIPT-XT ! \ ( -- ) adds the settings of the
 : GS-APP-USAGE
  GS-APP-TITLE CR
  ." 使い方: apple2gs --rom FILE --mcu-rom FILE [ディスク] [その他]" CR
- ."         apple2gs --script FILE [その他]" CR CR
+ ."         apple2gs --script FILE [その他]" CR
+ ."         apple2gs           起動スクリプトの一覧を開く" CR CR
  ." 必須 (スクリプトに書いてもよい)" CR
  ."   --rom FILE         Apple IIgs ROM 01 (128 KB)" CR
  ."   --mcu-rom FILE     キーボード用MCUのROM (341S0345)" CR CR
