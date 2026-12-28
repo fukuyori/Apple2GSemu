@@ -101,7 +101,8 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 
 | tque | 内容と状態 |
 |---|---|
-| 3883 | F10でControl Panelを開く。**一旦中止。レモンの指示があるまで再開しない** |
+| 3883 | 設定画面の呼出し。F10はやめ、Ctrl+F2(macOSはOption+F2)に決定(2026-12-28)。未実装 |
+| 4129 | 設定の整理。設計は[SETTINGS_PLAN.md](SETTINGS_PLAN.md)。**レモンの確認を受けてから実装する** |
 | 3881 | キー割当ての詳細。MacとLinuxの確認には、それぞれの実機が必要 |
 
 `--resume`の時計は、続けた直後にFinderで新しいフォルダーを作り、左Alt+Iで作成日時を見ると確かめられる。
