@@ -1,0 +1,2 @@
+# Built into the player as they are: with CRLF the windows do not open.
+*.tcl text eol=lf
