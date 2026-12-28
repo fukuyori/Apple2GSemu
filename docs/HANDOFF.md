@@ -67,7 +67,7 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 ## 12月28日に入れたもの
 
 - 起動スクリプト`--script`(#4056)。[START_SCRIPT.md](START_SCRIPT.md)
-- 設定の整理(#4129)とCtrl+F2(#3883)。[SETTINGS.md](SETTINGS.md)。**コード領域の空きは2,050 opで、下限の2,000 opに近い。次に機能を足す前に、空きを増やす方法をレモンと相談する。**
+- 設定の整理(#4129)とCtrl+F2(#3883)。[SETTINGS.md](SETTINGS.md)。データの引継ぎと実行ファイルの置換えも済み、レモンが窓で確認した。macOSのOption+F2は#3881。窓でのゲームパッドの割当ての保存は未確認。**コード領域の空きは2,050 opで、下限の2,000 opに近い。次に機能を足す前に、空きを増やす方法をレモンと相談する。**
 - ゲームパッドをキーに割り当てる機能(#4057)。[GAMEPAD.md](GAMEPAD.md)
 - 部品の作成(`scripts/app-source.ps1`)を約69秒から約4秒に短縮。出力は同じ。
 - ゲームパッドの入力と`--script`での起動は、レモンが窓で使い、反応の遅れ、動きと音にも問題なしと確認した(2026-12-28、#4077)。窓でのSilpheedの読込みは、測定した範囲では実時間どおりに動く([VALIDATION.md](VALIDATION.md))。
@@ -102,8 +102,6 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 
 | tque | 内容と状態 |
 |---|---|
-| 3883 | IIgsの設定画面をCtrl+F2(macOSはOption+F2)で開く。実装済み。窓なしでSystem 6とBASICを確認。窓とmacOSは未確認 |
-| 4129 | 設定を1つのファイルにまとめた([SETTINGS.md](SETTINGS.md))。実装済み。データの引継ぎ、手元の実行ファイルの置換え、Silpheedの開始状態の作り直しは済み(2026-12-28)。残りは窓での確認 |
 | 3881 | キー割当ての詳細。MacとLinuxの確認には、それぞれの実機が必要 |
 
 `--resume`の時計は、続けた直後にFinderで新しいフォルダーを作り、左Alt+Iで作成日時を見ると確かめられる。
