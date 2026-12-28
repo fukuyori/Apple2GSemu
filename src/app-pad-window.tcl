@@ -6,7 +6,8 @@ namespace eval ::gspad {
     variable parts {}
     for {set i 1} {$i <= 32} {incr i} {lappend parts "ボタン $i"}
     lappend parts 十字キー↑ 十字キー→ 十字キー↓ 十字キー← スティック← スティック→ スティック↑ スティック↓
-    variable keys [dict create なし 0 ↑ 82 ↓ 81 ← 80 → 79 スペース 44 Return 40 Command 231 Option 230 Control 224 Shift 225 Esc 41 Tab 43 Delete 42]
+    variable keys [dict create なし 0 ↑ 82 ↓ 81 ← 80 → 79 スペース 44 Return 40 Command 231 Option 230 Control 224 Shift 225 Esc 41 Tab 43 Delete 42 \
+        ジョイスティック↑ 240 ジョイスティック→ 241 ジョイスティック↓ 242 ジョイスティック← 243]
     set code 4
     foreach key {A B C D E F G H I J K L M N O P Q R S T U V W X Y Z 1 2 3 4 5 6 7 8 9 0} {dict set keys $key $code; incr code}
     foreach {key code} {- 45 = 46 [ 47 ] 48 \\ 49 ; 51 ' 52 ` 53 , 54 . 55 / 56} {dict set keys $key $code}
@@ -153,7 +154,7 @@ proc ::gspad::start {} {
     .pad.list heading part -text "ゲームパッド"
     .pad.list heading key -text "キー"
     .pad.list column part -width 130
-    .pad.list column key -width 110
+    .pad.list column key -width 130
     for {set i 0} {$i < 40} {incr i} {.pad.list insert {} end -id $i}
     bind .pad.list <<TreeviewSelect>> ::gspad::select
     ttk::scrollbar .pad.bar -command {.pad.list yview}
@@ -162,11 +163,12 @@ proc ::gspad::start {} {
     ttk::label .pad.e.now -width 24 -foreground #005a9e
     ttk::combobox .pad.e.key -state readonly -height 20 -values [dict keys $keys]
     bind .pad.e.key <<ComboboxSelected>> ::gspad::assign
+    ttk::button .pad.e.joystick -text "ジョイスティックとして使う" -command {::gspad::pattern 240 241 242 243}
     ttk::button .pad.e.arrows -text "矢印キーで動かす" -command {::gspad::pattern 82 79 81 80}
     ttk::button .pad.e.jkli -text "JKLIで動かす" -command {::gspad::pattern 12 15 14 13}
     ttk::button .pad.e.keypad -text "テンキーで動かす" -command {::gspad::pattern 96 94 90 92}
     ttk::button .pad.e.clear -text "すべて「なし」にする" -command {set ::gspad::codes [lrepeat 40 0]; ::gspad::redraw}
-    pack .pad.e.help .pad.e.now .pad.e.key .pad.e.arrows .pad.e.jkli .pad.e.keypad .pad.e.clear -fill x -pady 4
+    pack .pad.e.help .pad.e.now .pad.e.key .pad.e.joystick .pad.e.arrows .pad.e.jkli .pad.e.keypad .pad.e.clear -fill x -pady 4
     ttk::label .pad.note -foreground #b00020
     ttk::frame .pad.b
     ttk::button .pad.b.remove -text "この対象の設定を消す" -command ::gspad::remove

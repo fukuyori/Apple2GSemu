@@ -239,6 +239,12 @@ GS-MMU-MAPS-INVALIDATE
   49182 OF GS-MMU-ALTCHAR @ ENDOF 49183 OF GS-MMU-80COL @ ENDOF
   GS-MMU-UNSUPPORTED THROW
  ENDCASE IF 128 ELSE 0 THEN ;
+\ A joystick on C064 and C065: position 0 to 255, or -1 for nothing connected. C070 starts a timer for each axis
+\ and the input is high until it ends: 11 cycles of 1 MHz for each step, the time of one turn of PREAD in the ROM.
+CREATE GS-JOY-AT -1 , -1 , CREATE GS-JOY-END 0 , 0 ,
+: GS-JOY-START ( -- ) \ a timer that runs is not started again
+ 2 0 DO GS-JOY-END I CELLS + DUP @ GS-TICKS @ > IF DROP ELSE GS-JOY-AT I CELLS + @ 154 * GS-TICKS @ + SWAP ! THEN LOOP ;
+: GS-JOY-HIGH? ( axis -- flag ) CELLS DUP GS-JOY-AT + @ 0< SWAP GS-JOY-END + @ GS-TICKS @ > OR ;
 : GS-MMU-IO@ { address | offset -- byte }
  address 65535 AND TO offset
  address 16 RSHIFT 225 = offset 8192 40960 WITHIN AND IF
@@ -249,10 +255,11 @@ GS-MMU-MAPS-INVALIDATE
  offset 49232 49240 WITHIN IF GS-MMU-FLOAT offset GS-MMU-VIDEO-SWITCH EXIT THEN
  offset 49246 49248 WITHIN IF GS-MMU-FLOAT offset GS-MMU-DHIRES-SWITCH EXIT THEN
  offset 49169 49184 WITHIN offset 49177 <> AND IF offset GS-MMU-STATUS EXIT THEN
- \ Game port with nothing connected: C064-C067 stay high, Hardware Reference p.167. C060 is inverted, MAME policy.
+ offset 49252 49254 WITHIN IF GS-MMU-FLOAT 127 AND offset 1 AND GS-JOY-HIGH? 128 AND OR EXIT THEN
+ \ Game port with nothing connected: C066-C067 stay high, as C064-C065 without a joystick, Hardware Reference p.167. C060 is inverted, MAME policy.
  offset 49252 49256 WITHIN offset 49248 = OR IF GS-MMU-FLOAT 128 OR EXIT THEN
  offset CASE
-  49264 OF GS-MMU-FLOAT ENDOF \ PTRIG
+  49264 OF GS-JOY-START GS-MMU-FLOAT ENDOF \ PTRIG
   49193 OF GS-MMU-NEWVIDEO @ ENDOF
   49194 OF GS-MMU-FLOAT ENDOF \ NEWVIDEO 16-bit upper access, MAME policy.
   49196 OF GS-MMU-FLOAT ENDOF \ CHARROM normal read, MAME compatibility; no test-mode emulation.
@@ -272,8 +279,9 @@ GS-MMU-MAPS-INVALIDATE
  offset 49246 49248 WITHIN IF offset GS-MMU-DHIRES-SWITCH EXIT THEN
  offset 49168 < IF offset GS-MMU-CONTROL! IF EXIT THEN THEN
  offset 49169 49184 WITHIN IF EXIT THEN \ C011-C01F: status bytes. A write does nothing, MAME policy.
- \ C060-C067 are inputs, C070 restarts timers that never end, C071-C07F is ROM: a write does nothing.
- offset 49248 49256 WITHIN offset 49264 49280 WITHIN OR IF EXIT THEN
+ \ C060-C067 are inputs, C070 starts the timers of the joystick, C071-C07F is ROM: a write does nothing.
+ offset 49264 = IF GS-JOY-START EXIT THEN
+ offset 49248 49256 WITHIN offset 49265 49280 WITHIN OR IF EXIT THEN
  offset CASE
   49193 OF GS-MMU-VIDEO-TO byte GS-MMU-NEWVIDEO ! GS-MMU-UPDATE
    GS-MMU-NEWVIDEO-XT @ ?DUP IF byte GS-VIDEO-NOW ROT EXECUTE THEN ENDOF
@@ -290,6 +298,7 @@ GS-MMU-MAPS-INVALIDATE
  1 0 GS-TICK
  address GS-MMU-ROM-HOST C@ DUP GS-BUS-LAST-DATA ! GS-BUS-TRACE-XT @ IF address GS-TRACE-READ THEN ;
 : GS-MMU-RESET ( -- )
+ 0 0 GS-JOY-END 2!
  GS-MMU-MAPS-INVALIDATE
  \ LC reset is documented; remaining reset switches are compatibility policy.
  GS-BUS-CLEAR GS-FAST 0 GS-FAST-SIZE 3 GS-MAP-RAM
