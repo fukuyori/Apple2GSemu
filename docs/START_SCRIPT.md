@@ -72,4 +72,4 @@ WAIT "42"
 
 ## 内部
 
-`src/app-script.fs`。引数の処理の中で全体を読み、設定を引数と同じ場所へ入れる。操作は、ゲストの1画面ごとに`GS-SCRIPT-TICK`が1段階進める。中の文字をForthとして実行することはない。試験は`scripts/test-app-script.ps1`(窓は開かない)。
+`src/app-script.fs`。引数の処理の中で全体を読み、設定を引数と同じ場所へ入れる。操作は、ゲストの1画面ごとに`GS-SCRIPT-TICK`が1段階進める。中の文字をForthとして実行することはない。試験は`scripts/test.py app-script`(窓は開かない)。

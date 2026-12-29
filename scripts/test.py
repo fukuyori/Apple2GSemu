@@ -1,29 +1,27 @@
 #!/usr/bin/env python3
 """Run the automatic tests of tests/ with Forth Sigma, on Windows, macOS and Linux.
 
-Needs only Python 3.8 and Forth Sigma in PATH. No disk and, but for mcu-firmware, no ROM is used.
+Needs only Python 3.8 and Forth Sigma in PATH. mcu-firmware and the tests of the standalone player (app-...,
+test_app.py) also need the ROMs in roms/, some of them wish of Tcl/Tk; without these they are skipped.
 
   python3 scripts/test.py                 all tests that open no window
   python3 scripts/test.py cpu mmu         these tests
   python3 scripts/test.py --list          the names
   python3 scripts/test.py --window        also the tests that open a small window for a short time
+  python3 scripts/test.py app-state --disk HD.2mg --floppy35 A.2mg     more cases, with disks of your own
 
 A test passes when each of its programs ends with exit code 0, prints its PASS line and writes nothing to stderr.
 The output is kept in build/test/NAME/. The run fails if a source file changes while it lasts.
 """
-import argparse, concurrent.futures, hashlib, json, math, os, re, shutil, struct, subprocess, sys, threading, time
+import argparse, concurrent.futures, hashlib, json, math, os, re, shutil, struct, subprocess, sys, threading, time, traceback
+
+sys.dont_write_bytecode = True  # no __pycache__ in scripts/
+import test_app
+from test_app import Failure, Skip
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MCU_ROM = 'roms/341s0345.bin'
+ROM, MCU_ROM = 'roms/ROM', 'roms/341s0345.bin'
 MCU_ROM_SHA256 = '3afbe899e4b4de8013bac5af45cf5ee7ed7e3513f3d303fe4ad798e318964b7c'
-
-
-class Failure(Exception):
-    pass
-
-
-class Skip(Exception):
-    pass
 
 
 class Program:
@@ -67,9 +65,9 @@ for name, marker, path, memory in (
     TESTS[name] = lambda work, cases, a=(name, marker, path, memory): file(*a)
 
 WINDOW = ('video-host', 'video-integration', 'video-rgb-host-native')  # these open a window
-ALONE = WINDOW + ('player-pace',)  # these depend on real time, so nothing else runs beside them
+ALONE = WINDOW + ('player-pace',) + test_app.ALONE  # these depend on real time, so nothing else runs beside them
 # The longest ones start first, so that the end does not wait for them.
-LONG = ('video-batch', 'shr-batch', 'cpu-fast', 'doc-batch', 'storage-firmware', 'mmu-maps', 'c02c-read')
+LONG = ('app-slots', 'video-batch', 'shr-batch', 'cpu-fast', 'doc-batch', 'storage-firmware', 'mmu-maps', 'c02c-read')
 
 
 def test(name):
@@ -186,16 +184,20 @@ def check_coalescing(text):
 CHECKS = {'doc-mix': check_doc_mix, 'adb-mouse-coalescing': check_coalescing}
 
 
+TESTS.update(test_app.TESTS)
+
+
 def digest(path):
     with open(path, 'rb') as f:
         return hashlib.sha256(f.read()).hexdigest()
 
 
 def fingerprint(sigma):
-    files = [sigma, os.path.abspath(__file__)]
+    files = [sigma, os.path.join(ROOT, 'VERSION')]
+    files += [os.path.join(ROOT, 'scripts', n) for n in ('test.py', 'test_app.py', 'build-app.py', 'app-source.ps1')]
     for top in ('src', 'tests'):
         for folder, _, names in os.walk(os.path.join(ROOT, top)):
-            files += [os.path.join(folder, n) for n in names if n.endswith('.fs')]
+            files += [os.path.join(folder, n) for n in names if n.endswith(('.fs', '.tcl'))]
     return {f: digest(f) for f in sorted(files)}
 
 
@@ -233,6 +235,10 @@ def run_test(name, options, sigma, slots):
     os.makedirs(os.path.join(ROOT, work))
     result, programs = {'name': name, 'result': 'PASS', 'output': ''}, []
     try:
+        if name in test_app.TESTS:
+            checks, seconds, report = test_app.run(name, work, options, sigma, slots)
+            result.update(summary=f'{checks} checks', seconds=round(seconds, 1), output='\n'.join(report))
+            return result
         programs = TESTS[name](work, options.cases)
         with concurrent.futures.ThreadPoolExecutor(len(programs)) as pool:
             jobs = [pool.submit(run, p, work, sigma, options.timeout, slots) for p in programs]
@@ -247,6 +253,8 @@ def run_test(name, options, sigma, slots):
         result.update(result='SKIP', summary=str(why))
     except Failure as why:
         result.update(result='FAIL', summary=str(why))
+    except Exception:  # a mistake in the test, or a file that is not there; the other tests go on
+        result.update(result='FAIL', summary=traceback.format_exc())
     result['seconds'] = round(sum(p.seconds for p in programs), 1)  # without the time spent waiting for a slot
     return result
 
@@ -263,10 +271,23 @@ def main():
                         help='programs to run at the same time (default: half of the processors, at most 8)')
     parser.add_argument('--cases', type=int, default=0, help='random cases for the tests that have them')
     parser.add_argument('--timeout', type=int, default=300, help='seconds for one program (default: 300)')
+    more = parser.add_argument_group('for the app-... tests', 'Files of your own are only read. Disks add cases.')
+    more.add_argument('--rom', default=os.path.join(ROOT, ROM), help=f'default: {ROM}')
+    more.add_argument('--mcu-rom', default=os.path.join(ROOT, MCU_ROM), help=f'default: {MCU_ROM}')
+    more.add_argument('--char-rom', default='', help='app-load: character ROM for the comparison')
+    more.add_argument('--pram', default='', help='256-byte settings image (default: an empty one)')
+    more.add_argument('--disk', default='', help='2IMG or ZIP that starts a system (System 6 for app-disks)')
+    more.add_argument('--floppy35', default='', help='2IMG of 800 KB')
+    more.add_argument('--second', default='', help='app-disks: another 2IMG of 800 KB')
+    more.add_argument('--floppy525', default='', help='.dsk or .do')
+    more.add_argument('--pictures', type=int, default=0, help='app-state and app-load: guest pictures to run, 60 for each second')
     options = parser.parse_args()
     if options.list:
         print('\n'.join(n + ('  (window)' if n in WINDOW else '') for n in sorted(TESTS)))
         return 0
+    for path in (getattr(options, n) for n in ('char_rom', 'pram', 'disk', 'floppy35', 'second', 'floppy525')):
+        if path and not os.path.isfile(path):
+            parser.error(f'no such file: {path}')
     unknown = [n for n in options.names if n not in TESTS]
     if unknown:
         parser.error(f'no such test: {" ".join(unknown)}')

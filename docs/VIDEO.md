@@ -47,8 +47,8 @@ floating busはlegacy scannerからmainのslow RAMを読み、最初の5 HBL cyc
 | scripts/test.py video-order | 197検査。境界ちょうどに終わる書込み、同tickのslow/shadow/aux write前描画、switch readの変更前bus値、host監視範囲、例外 |
 | scripts/test.py video-cache | 7311592検査。全mode・状態変化でstateless画像と一致、依存byte、invalidate |
 | scripts/test.py video-static | 2915044検査。全frame tickのcursor、static skip、write/設定変更、FLASH16/32、複数frame |
-| test-video-host.ps1 | 26検査。synthetic画像をnative windowへ計5枚、描画待機、borderと縦複製、再open、自動close |
-| test-video-integration.ps1 | 10検査。実renderer画像をnative windowへ送信・描画待機し、色と行複製を確認 |
+| scripts/test.py video-host | 26検査。synthetic画像をnative windowへ計5枚、描画待機、borderと縦複製、再open、自動close |
+| scripts/test.py video-integration | 10検査。実renderer画像をnative windowへ送信・描画待機し、色と行複製を確認 |
 
 `build/video-demo.png` の合成文字・LoRes・HiRes画像もメインで目視した。これはROM画面や物理モニター提示の検証ではない。CPU/bus/clock、MMU566、shadow395149、診断器26、外部400ケースも再実行成功。
 

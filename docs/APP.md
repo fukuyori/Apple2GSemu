@@ -88,7 +88,7 @@ pwsh -NoProfile -File scripts/build-installer.ps1 -Check       # 設定の検査
 - **ディスクのファイル:** 変更を反映した普通のディスクイメージなので、そのまま取り出して使える。
 - **破損:** 大きさ、CRC32、目録のどれかが合わなければ、場所と戻し方を表示して止まる。黙って古い方へは戻さない。
 - **保存しない時:** `--no-save`、エラーでの終了、ゲストがCPUを止めた時。前回の保存は残る。
-- **二重起動:** `lock`を開いたままにする。自分の番号を書いたファイル`lock-<番号>`を作り、`lock`へ改名し、開いて自分の番号が読めた時だけ起動する。Windowsでは開いているファイルへ改名で上書きできないので、上書きできた`lock`は前回の異常終了の残りである。同じ瞬間の起動は、最後に改名した1つに決まる。番号は、時刻と、時計を4,000回読んだ値を混ぜた数である。以前は時刻とメモリーの位置で、位置が毎回同じだったため、同じマイクロ秒に始めた2つが両方とも起動できた。`test-app-save`は、4つを同じ時刻に始めることを繰り返して確かめる。待ち時間には頼らない。Windows以外ではこの方法は働かない。
+- **二重起動:** `lock`を開いたままにする。自分の番号を書いたファイル`lock-<番号>`を作り、`lock`へ改名し、開いて自分の番号が読めた時だけ起動する。Windowsでは開いているファイルへ改名で上書きできないので、上書きできた`lock`は前回の異常終了の残りである。同じ瞬間の起動は、最後に改名した1つに決まる。番号は、時刻と、時計を4,000回読んだ値を混ぜた数である。以前は時刻とメモリーの位置で、位置が毎回同じだったため、同じマイクロ秒に始めた2つが両方とも起動できた。`app-save`の試験は、Windowsで、4つを同じ時刻に始めることを繰り返して確かめる。待ち時間には頼らない。Windows以外ではこの方法は働かない。
 - **コンソール窓を閉じる、または強制終了すると、保存されない。** 終了には、画面の窓の閉じるボタンかF12を使う。
 - **実行途中の状態:** `state.bin`は、エミュレーターのデータ領域とヒープをそのまま書いたもの。先頭に、目印、作成ごとの番号、保存の番号、ヒープの大きさ、全体のCRC32を置く。`--resume`の時は、すべて確かめてから今の状態を置き換え、時計をPCの時刻に合わせる。合わなければ、理由を表示して止まり、何も変えない。最新の保存の分だけを残す。書けなかった時は知らせて、ディスクの保存は続ける。
 - **スロットの状態(F1〜F4、#4146):** `slot-1.bin`〜`slot-5.bin`。形式は`state.bin`と同じで、保存の番号は0。ディスクの一覧と交換の予定も入れ、ドライブにないディスクも保存の前にメモリーへ読むので、1つのファイルだけで戻せる。終了時の保存には頼らない。`.new`に書き終えてから置き換えるので、失敗しても前の状態が残る。窓と音の変数(`GS-PN-HOST-LOW`〜`GS-PN-HOST-HIGH`)は、どちらの保存にも含めない。戻す前にファイル全体を確かめ、使えなければ何も変えない。戻した後は、入力をやり直し、時計をPCの時刻に合わせ、ディスクをすべてメモリーに置いたままにする。
@@ -122,21 +122,15 @@ ZIPはSigmaの`ZIP-OPEN`などを使わず、`src/app-files.fs`が一覧を読�
 
 ## 試験
 
-```powershell
-pwsh -NoProfile -File scripts/test-app-cli.ps1
-pwsh -NoProfile -File scripts/test-app-script.ps1
-pwsh -NoProfile -File scripts/test-app-pick.ps1
-pwsh -NoProfile -File scripts/test-app-slots.ps1 -Disk <起動できる2IMGかZIP>
-pwsh -NoProfile -File scripts/test-app-pad.ps1
-pwsh -NoProfile -File scripts/test-app.ps1 -Pram <256byteのPRAM>
-pwsh -NoProfile -File scripts/test-app-save.ps1 -Pram <256byteのPRAM>
-pwsh -NoProfile -File scripts/test-app-disks.ps1 -Disk <System 6のハードディスク> -First <2IMG> -Second <2IMG>
-pwsh -NoProfile -File scripts/test-app-state.ps1 -Pram <PRAM> -Disk <起動できる2IMGかZIP> -Floppy35 <2IMG> -Floppy525 <dsk>
-pwsh -NoProfile -File scripts/test-app.ps1 -Pram <PRAM> -Disk <2IMGかZIP> -Floppy35 <2IMG> -Floppy525 <dsk> -CharacterRom roms/344s0047.bin
+```sh
+python3 scripts/test.py app-cli app-script app-pick app-pad app-save app-state app-slots app-disks app-disks-save app-load
+python3 scripts/test.py app-state app-slots app-disks app-load --disk <System 6のハードディスク> \
+ --floppy35 <2IMG> --second <2IMG> --floppy525 <dsk> --char-rom roms/344s0047.bin
 ```
 
-`test-app-state.ps1`は、続けて動かした時と、保存して`--resume`で続けた時のメモリーが同じことを確かめる。ディスクの転送中や、キーとボタンを押したままの保存も含む。`test-app-slots.ps1`は、F1の後とF4の後で、CPU、メモリー、画面、ディスクが同じことを、同じ実行、後の実行、ディスクを替えた後で確かめる。
+引数のない`scripts/test.py`にも、この10本が入る。`app-cli`と`app-pick`の他には私有のROMが要り、`app-pick`、`app-pad`、`app-disks`には`wish`が要る。ない時は飛ばす。どれも窓は開かず、保存先は`build/test/<名前>/`の中を使う。`--disk`などを付けると、検査が増える。256 byteのPRAMは`--pram`で指定でき、省くと空のものを使う。試験の本体は`scripts/test_app.py`、試験用の実行ファイルのソースは`tests/app/`にある。
 
-`test-app-disks.ps1`は、交換の時間、書込みの引継ぎ、使えないファイル、保存、`--resume`、壊れた保存を確かめる。Tkの画面は隠したまま動かすので、`wish`が要る。引数を付けると、System 6が新しいディスクを読むことも確かめる。
-
-`test-app.ps1`、`test-app-save.ps1`、`test-app-state.ps1`、`test-app-disks.ps1`には私有のROMが要る。どれも窓は開かず、保存先は試験用のフォルダーを使う。`test-app.ps1`に`-Disk`と`-Floppy35`を付けると、同じ画面数を`run-player.ps1`でも実行し、CPUの状態、画面、PRAM、各ディスクの内容がすべて一致することを確かめる。3.5インチを省くと、実行ファイルだけが空のドライブをつなぐので、起動の経過が変わり、比べられない。
+- `app-state`: 続けて動かした時と、保存して`--resume`で続けた時のメモリーが同じことを確かめる。`--disk`などを付けると、ディスクの転送中や、キーとボタンを押したままの保存も含む。
+- `app-slots`: F1の後とF4の後で、CPU、メモリー、画面、ディスクが同じことを、同じ実行、後の実行、ディスクを替えた後で確かめる。
+- `app-disks`、`app-disks-save`: 交換の時間、書込みの引継ぎ、使えないファイル、保存、`--resume`、壊れた保存を確かめる。Tkの画面は隠したまま動かす。`--disk`、`--floppy35`、`--second`を付けると、System 6が新しいディスクを読むことも確かめる。
+- `app-load`: 読込み、断るファイル、時計を確かめる。Windowsで`--disk`と`--floppy35`を付けると、同じ画面数を`run-player.ps1`でも実行し、CPUの状態、画面、PRAM、各ディスクの内容がすべて一致することを確かめる。3.5インチを省くと、実行ファイルだけが空のドライブをつなぐので、起動の経過が変わり、比べられない。
