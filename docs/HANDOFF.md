@@ -67,7 +67,7 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 ## 12月28日に入れたもの
 
 - 起動スクリプト`--script`(#4056)。[START_SCRIPT.md](START_SCRIPT.md)
-- 設定の整理(#4129)とCtrl+F2(#3883)。[SETTINGS.md](SETTINGS.md)。データの引継ぎと実行ファイルの置換えも済み、レモンが窓で確認した。macOSのOption+F2は#3881。窓でのゲームパッドの割当ての保存は#4157で確かめる。コード領域の空きは、使わないSigma付属の語を外して3,690 opに増やした([APP.md](APP.md))。
+- 設定の整理(#4129)とCtrl+F2(#3883)。[SETTINGS.md](SETTINGS.md)。データの引継ぎと実行ファイルの置換えも済み、レモンが窓で確認した。macOSのOption+F2は#3881。窓でのゲームパッドの割当ての保存も確かめた(2026-12-29、#4157)。コード領域の空きは、使わないSigma付属の語を外して3,690 opに増やした([APP.md](APP.md))。
 - 途中の状態の保存と復元(#4146)。F1で保存、F2とF3でスロット1〜5の切替え、F4で復元。[USER_GUIDE.md](USER_GUIDE.md#途中の状態を保存して戻る)。2026-12-28、レモンが窓で確認した。
 - 起動スクリプトの一覧(#4144)。引数なしで起動した時に開く。[START_SCRIPT.md](START_SCRIPT.md#一覧から選ぶ)。2026-12-28、レモンが一覧から起動し、窓で確認した。
 - ゲームパッドをキーに割り当てる機能(#4057)。[GAMEPAD.md](GAMEPAD.md)
@@ -124,13 +124,12 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 
 途中の状態から操作を分岐させる道具は、Git対象外の`build/open-items/branch.py`にある。マウス、キー、ディスクの交換を画面の番号で指定できる。
 
-窓で確かめたもの(2026-12-29): 起動直後の題名(#4158)、`silpheed.boot`でAREA 01まで(#4159)、System 6から開いたSilpheedのディスク2への交換(#4172)。結果は[VALIDATION.md](VALIDATION.md)。窓の画像と題名を記録する道具は、Git対象外の`build/open-items/watch.ps1`。
+窓で確かめたもの(2026-12-29): 起動直後の題名(#4158)、`silpheed.boot`でAREA 01まで(#4159)、System 6から開いたSilpheedのディスク2への交換(#4172)、ゲームパッドの割当ての保存(#4157)。結果は[VALIDATION.md](VALIDATION.md)。窓の画像と題名を記録する道具は、Git対象外の`build/open-items/watch.ps1`。
 
 **レモンの合図や窓の操作が必要なもの**
 
 | tque | 内容 |
 |---|---|
-| 4157 | 窓でのゲームパッドの割当ての保存。Ctrl+F1→「ゲームパッド…」で1つ変え、「保存して使う」を押す。保存されたかはクロが`settings.txt`で調べる |
 | 4170 | 操作中、窓の表示、ファイルのコピー中の速度と、F9の倍率 |
 | 4171 | 測定の途中でPCの速さが変わった理由 |
 
