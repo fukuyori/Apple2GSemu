@@ -15,4 +15,4 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Sigma ReleaseFast build failed.' }
 } finally { Pop-Location; $env:ZIG_GLOBAL_CACHE_DIR = $previousCache }
 $binary = Join-Path $prefix 'bin/sigma.exe'
-& (Join-Path $PSScriptRoot 'test-p0.ps1') -Sigma $binary
+& python (Join-Path $PSScriptRoot 'test.py') p0 --sigma $binary

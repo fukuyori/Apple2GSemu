@@ -50,7 +50,7 @@ reportには`sccAttached=true`と初期端子policyも記録する。A CTS/DCD a
 
 ## 診断器の検証
 
-`scripts/test-rom-diagnostic.ps1` で26検査成功。合成RAMプログラムを使い、命令上限、STP、WAI、bus例外、リングの周回、失敗命令開始PCと未実装I/Oのaddress/方向を独立に確認した。ROM実行結果の再現は上のコマンドで行う。
+`scripts/test.py rom-diagnostic` で26検査成功。合成RAMプログラムを使い、命令上限、STP、WAI、bus例外、リングの周回、失敗命令開始PCと未実装I/Oのaddress/方向を独立に確認した。ROM実行結果の再現は上のコマンドで行う。
 
 
 ## RTC接続後の再実行（2026-12-23）

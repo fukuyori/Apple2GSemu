@@ -47,7 +47,7 @@ OUTPUTは渡されたhost levelだけからcommandをdecodeし、device自身の
 
 ## 検証
 
-`scripts/test-adb-mouse.ps1`は固定Sigmaで`tests/adb-mouse.fs`を実行し、source・試験・script・binaryの実行前後hashを比較する。作者fixtureは非対称packet、delta分割とclick順序、Reg3/Listen/address/handler、reset、Flush、SRQ、collision再送、full/引数/後退拒否を確認する。独立担当のwire生成と実MCU受信は別fixtureで照合する。
+`scripts/test.py adb-mouse`は固定Sigmaで`tests/adb-mouse.fs`を実行し、source・試験・script・binaryの実行前後hashを比較する。作者fixtureは非対称packet、delta分割とclick順序、Reg3/Listen/address/handler、reset、Flush、SRQ、collision再送、full/引数/後退拒否を確認する。独立担当のwire生成と実MCU受信は別fixtureで照合する。
 
 最終作者73、独立10837検査が成功し、入力指紋は前後一致した。独立試験はsync110/low90/cell140の上限、threshold49/50、Listen開始139拒否・140/260受理・261拒否、SRQ240us、pending/snapshot/正常stop後commit、reset世代を含む。実MCU receive routineの明示前提から83/85と0B/F9の2packetを受信し、ROM全3072byteを保持した。自然なOS入力の受入とは分ける。
 

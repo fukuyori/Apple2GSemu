@@ -53,7 +53,7 @@ WINDOW-FRAMESのpainted-throughやpaint待機成功は、native backendでの描
 ## 今回の検証範囲
 
 ```powershell
-pwsh -NoProfile -File scripts/test-video-rgb-host-data.ps1
+python3 scripts/test.py video-rgb-host-data
 ```
 
 data-only fixtureは全1306624転送bytesの一致、先頭/末尾、各行の縦2倍化、B/G/R/0の順序、元画像を書き換えても保持される専用バッファー、未設定状態、待機範囲、window無しのtimeoutとCLOSEを検証する。READY/PENDINGの失敗経路にはfixtureからflagを設定する。乱数で作った40画面で、行単位の組立てと従来の組立ての全bytesも照合する。OPENやDISPLAY-WINDOW、成功するSHOWは呼ばず、実windowを開かない。

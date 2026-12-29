@@ -34,7 +34,7 @@ floating busはlegacy scannerからmainのslow RAMを読み、最初の5 HBL cyc
 
 画面を外から書き換えた場合は`GS-VIDEO-INVALIDATE`を呼ぶ。`GS-VIDEO-DRAW-CACHED`を直接呼んだ行は、次の描画で比較からやり直す。
 
-`GS-VIDEO-PER-CELL`をTRUEにすると、1 cellずつ描き、枠を1 slotずつ塗る従来処理になる。`scripts/test-video-batch.ps1`は両方を同じ乱数操作で動かし、画面・枠・内部状態を照合する。
+`GS-VIDEO-PER-CELL`をTRUEにすると、1 cellずつ描き、枠を1 slotずつ塗る従来処理になる。`scripts/test.py video-batch`は両方を同じ乱数操作で動かし、画面・枠・内部状態を照合する。
 
 ## 検証
 
@@ -42,11 +42,11 @@ floating busはlegacy scannerからmainのslow RAMを読み、最初の5 HBL cyc
 
 | runner | 結果 |
 | --- | --- |
-| test-video-render.ps1 | 323076検査。手製期待画素と境界、各mode、C021のRGB非影響 |
-| test-video-timing.ps1 | 50961検査。全行/cycle、scanner、counter、VBL、blank保持、I/O委譲、SHR例外 |
-| test-video-order.ps1 | 197検査。境界ちょうどに終わる書込み、同tickのslow/shadow/aux write前描画、switch readの変更前bus値、host監視範囲、例外 |
-| test-video-cache.ps1 | 7311592検査。全mode・状態変化でstateless画像と一致、依存byte、invalidate |
-| test-video-static.ps1 | 2915044検査。全frame tickのcursor、static skip、write/設定変更、FLASH16/32、複数frame |
+| scripts/test.py video-render | 323076検査。手製期待画素と境界、各mode、C021のRGB非影響 |
+| scripts/test.py video-timing | 50961検査。全行/cycle、scanner、counter、VBL、blank保持、I/O委譲、SHR例外 |
+| scripts/test.py video-order | 197検査。境界ちょうどに終わる書込み、同tickのslow/shadow/aux write前描画、switch readの変更前bus値、host監視範囲、例外 |
+| scripts/test.py video-cache | 7311592検査。全mode・状態変化でstateless画像と一致、依存byte、invalidate |
+| scripts/test.py video-static | 2915044検査。全frame tickのcursor、static skip、write/設定変更、FLASH16/32、複数frame |
 | test-video-host.ps1 | 26検査。synthetic画像をnative windowへ計5枚、描画待機、borderと縦複製、再open、自動close |
 | test-video-integration.ps1 | 10検査。実renderer画像をnative windowへ送信・描画待機し、色と行複製を確認 |
 

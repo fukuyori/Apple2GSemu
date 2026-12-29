@@ -119,7 +119,7 @@ Speed bit7を書き換える方式とmotor検出を一つの値へ破壊的に�
 
 `src/mmu-shadow.fs` に、書込み先hostを返すcallbackと `GS-MMU-AUX-OFFSET` を実装した。callbackは実際の `GS-WRITE-PAGES` の高速hostからbank/offsetを判定する。bank00からの書込みがRAMWRT等で高速01へ向く場合もauxの条件になる。MMU resetでcallbackを消さず、P1の試験RAMマップへ無条件に介入もしない。
 
-`scripts/test-mmu-shadow.ps1` を実行し、`MMU-SHADOW-CHECKS 262225`、`MMU-SHADOW-PASS` を確認した。SigmaのSHA256は `3DB5BC44453C595850889D1D4B12E721B92787A10CE032785CDD4DAD743779EA`。
+`scripts/test.py mmu-shadow` を実行し、`MMU-SHADOW-CHECKS 262225`、`MMU-SHADOW-PASS` を確認した。SigmaのSHA256は `3DB5BC44453C595850889D1D4B12E721B92787A10CE032785CDD4DAD743779EA`。
 
 - S35の全256値、bank00〜03、all-bankの2状態、NEWVIDEOの8値、16個の領域境界を走査。期待値は手製の領域表とaux HGRのtruth tableから生成した。
 - 手製の境界値で原機種text2非shadow、SHRとaux HGRの優先関係、all-bank偶奇、4 MiBの上端、slow/ROM非対象を確認した。

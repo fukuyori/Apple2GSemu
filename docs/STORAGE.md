@@ -20,7 +20,7 @@ busy中にcommand、parameter、FIFO data、FIFO resetを書いた場合、お�
 
 ## Guest firmware
 
-`GS-STORAGE-FIRMWARE-BUILD`は独自コードをCnXX256byte/C8002048byteへ書き込む。コード領域を節約するため、本体は`src/storage-firmware.fs`のバイト列だけを持つ。ソースは`src/storage-firmware-source.fs`で、変更した時は`scripts/build-storage-firmware.ps1`で作り直す。両者の一致は`test-storage-firmware.ps1`が確かめる。system ROMや既存card firmwareは取り込まない。boot entry C700、ProDOS C780、SmartPort C783。CnFC/FDは0としてSTATUSで容量を取得する。CnFE=07でread/write/statusを広告し、formatは広告しない。
+`GS-STORAGE-FIRMWARE-BUILD`は独自コードをCnXX256byte/C8002048byteへ書き込む。コード領域を節約するため、本体は`src/storage-firmware.fs`のバイト列だけを持つ。ソースは`src/storage-firmware-source.fs`で、変更した時は`scripts/build-storage-firmware.ps1`で作り直す。両者の一致は`scripts/test.py storage-firmware`が確かめる。system ROMや既存card firmwareは取り込まない。boot entry C700、ProDOS C780、SmartPort C783。CnFC/FDは0としてSTATUSで容量を取得する。CnFE=07でread/write/statusを広告し、formatは広告しない。
 
 SmartPortはstandard/extendedのSTATUS/READ/WRITE、controller unit0のINIT、CONTROL0 resetを扱う。controller STATUSは常に接続device数1の8byte、unit1のSTATUS/DIBは媒体のonline/readonlyと容量を返す。媒体なしでもdevice自体は残り、online bitをclearする。DIBはtype02/subtypeA0、IDは`Virtual Block`、version0001。READ/WRITEの512byteはすべてguest命令でbusへ転送する。上位byte非zeroの32bit pointerは$27とし、黙って24bitへ切り詰めない。
 
@@ -35,11 +35,11 @@ scratchは空stackを使う。page1境界を跨ぐ全S位置を扱い、DP regis
 ## 検証コマンド
 
 ```powershell
-pwsh -NoProfile -File scripts/test-storage.ps1
-pwsh -NoProfile -File scripts/test-storage-independent.ps1
-pwsh -NoProfile -File scripts/test-slot.ps1
-pwsh -NoProfile -File scripts/test-storage-firmware.ps1
-pwsh -NoProfile -File scripts/test-storage-guest-independent.ps1
+python3 scripts/test.py storage
+python3 scripts/test.py storage-independent
+python3 scripts/test.py slot
+python3 scripts/test.py storage-firmware
+python3 scripts/test.py storage-guest-independent
 ```
 
 mailbox試験は合成媒体を使用し、FIFO全512byte、COWとbaseの差、期限前の書込み禁止、busy中の違反、error、reset時のcancel、bank00/E0のI/O経路を検査する。guest firmwareと実OSの結果は、これらのhost側試験と区別して起動診断へ記録する。

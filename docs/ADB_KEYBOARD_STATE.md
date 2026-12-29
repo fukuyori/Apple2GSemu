@@ -73,7 +73,7 @@ Reg3、address、handler交渉、SRQ、activator、self-test、wire上のcollisi
 ## 検証
 
 ```powershell
-pwsh -NoProfile -File scripts/test-adb-keyboard-state.ps1
+python3 scripts/test.py adb-keyboard-state
 ```
 
 作者fixtureは通常key、左右集約、Caps、Reg2 read-only、snapshot中の後続入力、成功/失敗commit、epoch破棄、BUS-RESET再構成、logical RESYNC、FIFO overflowの全公開状態保持と再試行を検証する。wireやnative windowを使わない。独立fixtureと、実MCUへ接続した後の自然poll/OS入力受入は別の検証として扱う。

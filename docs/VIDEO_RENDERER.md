@@ -49,6 +49,6 @@ Apple IIgs Hardware Reference第2版p81、Figure4-13/Table4-11を画像で読み
 
 ## 検証
 
-PowerShellで `./scripts/test-video-render.ps1` を実行する。renderer自身の出力を期待値として生成せず、手製の文字A/Bの行、inverse/FLASH、小文字行、LoRes色、HGR隣接bit、DHGR4bit群の全16色と奇数列位相を使う。0400/07F7、2000/3FF7とPAGE2のアドレス境界、40/80桁、80STORE、MIXED159/160、最終画素、範囲外throw、C021のRGB非影響、fastRAMがslow表示へ混入しないことを検査する。全画面の単色text、LoRes上下色、白DHGRは画素ごとに期待値を照合する。
+`python3 scripts/test.py video-render`を実行する。renderer自身の出力を期待値として生成せず、手製の文字A/Bの行、inverse/FLASH、小文字行、LoRes色、HGR隣接bit、DHGR4bit群の全16色と奇数列位相を使う。0400/07F7、2000/3FF7とPAGE2のアドレス境界、40/80桁、80STORE、MIXED159/160、最終画素、範囲外throw、C021のRGB非影響、fastRAMがslow表示へ混入しないことを検査する。全画面の単色text、LoRes上下色、白DHGRは画素ごとに期待値を照合する。
 
 2026-12-18、担当のSigma SHA256 `3DB5BC44453C595850889D1D4B12E721B92787A10CE032785CDD4DAD743779EA` とメインの最適化済み `46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82` で323076 checks PASS。これは手製fixtureと互換モデルの確認であり、ROM起動や実機画像比較の結果ではない。raster結合と更新順の検証は [VIDEO.md](VIDEO.md) に分けて記録する。

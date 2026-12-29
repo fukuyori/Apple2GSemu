@@ -31,9 +31,9 @@ odd readはcontrolを更新しread値を返すが、mode/dataへ0を書き込ま
 ## 検証
 
 ```powershell
-pwsh -NoProfile -File scripts/test-iwm-clock.ps1
-pwsh -NoProfile -File scripts/test-iwm.ps1
-pwsh -NoProfile -File scripts/test-machine.ps1
+python3 scripts/test.py iwm-clock
+python3 scripts/test.py iwm
+python3 scripts/test.py machine
 pwsh -NoProfile -File scripts/trace-rom.ps1 -Video -RtcSeconds 3880865506 -MaxInstructions 3000000 -TimeoutSeconds 90
 ```
 

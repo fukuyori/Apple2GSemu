@@ -37,9 +37,9 @@
 ## 検証
 
 ```powershell
-pwsh -NoProfile -File scripts/test-cpu-fast.ps1
+python3 scripts/test.py cpu-fast
 pwsh -NoProfile -File scripts/test-mcu-fast.ps1
-pwsh -NoProfile -File scripts/test-mmu-maps.ps1
+python3 scripts/test.py mmu-maps
 pwsh -NoProfile -File scripts/run-player.ps1 -Headless -FastTicks 238944 -MaxSlices 60 -WaitMilliseconds 0
 pwsh -NoProfile -File scripts/run-player.ps1 -Headless -FastTicks 238944 -MaxSlices 60 -WaitMilliseconds 0 -ReferenceCore
 ```

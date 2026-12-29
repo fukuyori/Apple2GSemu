@@ -64,6 +64,13 @@ python3 scripts/build-app.py                  # Windows以外ではbuild/app/app
 
 macOSとLinuxでの動作は、確認の途中です。
 
+### 自動試験
+
+```sh
+python3 scripts/test.py          # 窓を開かない試験をすべて動かす
+python3 scripts/test.py cpu mmu  # 名前を指定して動かす。一覧は--list
+```
+
 配布用の作り方は[単体の実行ファイル](docs/APP.md)にあります。
 
 ## 文書

@@ -24,7 +24,7 @@ P2追記：上記はP1基礎マップの契約。`GS-MMU-RESET` で別途 [MMU.m
 ## 自動検証
 
 ```powershell
-pwsh -NoProfile -File scripts/test-bus.ps1
+python3 scripts/test.py bus
 ```
 
 35 checks：ページ/バンク境界、24bit wrap、untimedアクセス、RAM alias、ROM保護、I/O副作用回数、分類別の注入費用、未写像・不正設定・負時間の拒否、同時刻イベント・取消しを確認する。CPU命令試験・ROM起動・実機時刻の照合ではない。

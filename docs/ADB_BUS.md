@@ -57,6 +57,6 @@ mouse queue/button/addressとkeyboard adapter address/handler/IEを同じreset�
 
 ## 検証
 
-作者`tests/adb-bus.fs`はReg0/Reg2、byte順、交互通信、prepare後の他device入力、abort再送、held keyを保つreset、SRQ集約、handler拒否、FD、Flush、同address strictを検査する。`scripts/test-adb-bus.ps1`は固定Sigmaでsource/state/test/script/binaryの前後hashを比較する。mouse単独の既存73検査と独立10837検査はdefault XT0の回帰として別実行する。実OSでの入力操作は統合受入で確認する。
+作者`tests/adb-bus.fs`はReg0/Reg2、byte順、交互通信、prepare後の他device入力、abort再送、held keyを保つreset、SRQ集約、handler拒否、FD、Flush、同address strictを検査する。`scripts/test.py adb-bus`は固定Sigmaでsource/state/test/script/binaryの前後hashを比較する。mouse単独の既存73検査と独立10837検査はdefault XT0の回帰として別実行する。実OSでの入力操作は統合受入で確認する。
 
 今回の共通sourceで作者64件、独立6525件、mouse作者73件、mouse独立10837件がPASSし、全runで入力hashが一致した。共通wireの独立fixtureはReg0/2/3、address、prepare固定とlate input、abort後再送、epoch Flush、SRQ集約と延長後200us、inflight reset、同address strictを確認した。実MCUでは38/B8、39/FF、B9/FFをkey entryへ順に受信し、Shiftの解放、Capsのon/off、MCU ROM全byte不変を確認した。部分的な実MCU処理の成功をOS全操作の成功へ拡大しない。

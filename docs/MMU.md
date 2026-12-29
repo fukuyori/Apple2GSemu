@@ -42,7 +42,7 @@ MMUの分類表とshadow転送先はページ単位でキャッシュする。so
 
 ## 自動検証
 
-PowerShellから各 `scripts/test-mmu-bus.ps1`、`test-mmu.ps1`、`test-mmu-shadow.ps1` を `-Sigma ./build/sigma-release/bin/sigma.exe` で実行した。
+`scripts/test.py mmu-bus`、`scripts/test.py mmu`、`scripts/test.py mmu-shadow` を、`--sigma ./build/sigma-release/bin/sigma.exe`にあたる指定で実行した。
 
 | 検査 | 結果 |
 | --- | --- |
@@ -72,4 +72,4 @@ vector選択は境界ABORTも試験するが、初期構成の外部ABORT生成�
 
 ## 配置表の保存
 
-切替えの設定ごとに、作成済みの配置表を32組まで保存する。同じ設定へ戻った時は、作り直さずに写す。`FALSE GS-MMU-MAPS-ON !`で毎回作り直す。全bank shadow(C036 bit4)の間は保存しない。照合は`scripts/test-mmu-maps.ps1`、概要は[FAST_CPU.md](FAST_CPU.md)。
+切替えの設定ごとに、作成済みの配置表を32組まで保存する。同じ設定へ戻った時は、作り直さずに写す。`FALSE GS-MMU-MAPS-ON !`で毎回作り直す。全bank shadow(C036 bit4)の間は保存しない。照合は`scripts/test.py mmu-maps`、概要は[FAST_CPU.md](FAST_CPU.md)。

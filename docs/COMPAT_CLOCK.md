@@ -48,9 +48,9 @@ classは0=fast/internal/ROM、1=slow、2=I/O slow、3=fast RAMへ拡張した。
 ## 検証
 
 ```powershell
-pwsh -NoProfile -File scripts/test-compat-clock.ps1
-pwsh -NoProfile -File scripts/test-bus.ps1
-pwsh -NoProfile -File scripts/test-cpu.ps1
+python3 scripts/test.py compat-clock
+python3 scripts/test.py bus
+python3 scripts/test.py cpu
 pwsh -NoProfile -File tests/cpu/external.ps1
 ```
 

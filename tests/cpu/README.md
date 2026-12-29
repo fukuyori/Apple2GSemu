@@ -8,7 +8,7 @@
 
 `arithmetic.fs` は8bit ADC/SBCの全A/B/carry組と、有効なBCD00〜99の全A/B/carry組を検査する。BCD期待値は整数の十進加減算から作り、本体のnibble補正処理を流用しない。binaryは結果・carry・overflow・N/Z、decimalは結果・carry・N/Zを確認する。無効なBCDの桁と16bitは、下の`scripts/test-cpu-decimal.ps1`で公開の試験データと比べる。16bitの全組合せは数が多く、対象にしていない。
 
-実行はPowerShell 7で `./scripts/test-cpu.ps1`。標準出力・標準エラーは `build/cpu-tests/` に保存する。終了コード・PASS marker・stderr・timeoutをすべて確認する。
+実行は`python3 scripts/test.py cpu`。標準出力・標準エラーは`build/test/cpu/`に保存する。終了コード・PASS marker・stderr・timeoutをすべて確認する。
 
 ## 独立した外部ベクトル
 
