@@ -43,4 +43,4 @@ runnerの`-RelativeMouse`で従来の動作になる。module単体の既定は�
 
 ## 一本化の確認
 
-実ROMとSystem 6で、合成したpointerにより四隅、HARDDISKとsynthLABのfolderを開く操作、synthLABの起動を行い、位置の一致を確認した。320モードはmodule試験だけで確認しており、実際の320モードのソフトでは確認していない。
+実ROMとSystem 6で、合成したpointerにより四隅、HARDDISKとsynthLABのfolderを開く操作、synthLABの起動を行い、位置の一致を確認した。320モードは、2026-12-29にDark Castleのメニューで確かめた(#4163、窓なし)。合成したpointerを6か所へ動かし、どこでもIIgsの位置が計算した座標と一致した。狙った位置のクリックで「Play」も押せた。

@@ -57,7 +57,7 @@ bit0を落としたときの**CPUからのE1直接アクセス**は、MAMEでは
 
 ## shadowの時刻とbus hook
 
-一次p14〜15/19は対象writeにMega IIへの同期が必要で、readは高速側を使うと説明する。fast側・slow側の実際の物理書込みの瞬間を、同じtickと確定できる完全な波形表は今回確認していない。
+一次p14〜15/19は対象writeにMega IIへの同期が必要で、readは高速側を使うと説明する。fast側・slow側の実際の物理書込みの瞬間を、同じtickと確定できる完全な波形表は、手元の資料になく、確認できない(2026-12-29、#4169)。
 
 互換モデルでは一つのguest writeをslow accessとして一度だけ進め、転送完了位置で高速側と対応する低速側を更新し、その後にtraceを一回通知する。複写先へ`GS-BUS-C!`を再帰呼出しして、論理cycleを二度進めない。低速メモリへの反映はraw writeを使う。read/write別の分類hookとwrite-through hookが必要になる。
 

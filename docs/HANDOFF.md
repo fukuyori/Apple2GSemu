@@ -1,6 +1,6 @@
 # 引き継ぎ
 
-2026-12-28 21:35時点。担当はクロ、利用者はレモン。作業場所は`D:\home\source\forth\apple2gs`、PowerShell。文書の全体は[一覧](README.md)、過去の引き継ぎは[HANDOFF_HISTORY.md](HANDOFF_HISTORY.md)にある。
+2026-12-29時点。担当はクロ、利用者はレモン。作業場所は`D:\home\source\forth\apple2gs`、PowerShell。文書の全体は[一覧](README.md)、過去の引き継ぎは[HANDOFF_HISTORY.md](HANDOFF_HISTORY.md)にある。
 
 ## 次に始めること
 
@@ -102,23 +102,27 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 
 ## 残っているタスク
 
-2026-12-28に、文書に残っていた結果の出ていない記述を整理した(#4150)。文書の修正と削除、タスクへの振り分けは終わっている。下のタスクは登録だけで、始める指示はまだ受けていない。詳しい内容は`tque show 番号`。
+2026-12-28に、文書に残っていた結果の出ていない記述を整理した(#4150)。文書の修正と削除、タスクへの振り分けは終わっている。レモンの合図や別の環境が必要なタスクが残っている。詳しい内容は`tque show 番号`。
 
-**クロが試験、調査するもの**
+**クロが試験、調査したもの(2026-12-29)**
 
-| tque | 内容と状態 |
+どれも窓なしで行い、`src`は変えていない。
+
+| tque | 結果 |
 |---|---|
-| 4152 | 起動時の初期値の影響。ROM 01を900画面動かし、11通りに変えて比べた。どれもエラーなく同じ所まで進み、80STORE、80COL、速度(Speed 80)、PAGE2の4通りで差が出た。残りは、差が出た理由の調査と文書への記録。道具は`build/open-items/reset.ps1` |
-| 4153 | 3:1の並びのディスクへの書込みと保存。空のProDOSディスク`build/open-items/disks/blank.2mg`を作ったところで止めた |
-| 4154 | 5.25インチの実ソフトでのディスクの交換。ProDOS 2.4の写し`one.dsk`と、ボリューム名だけを変えた`two.dsk`、起動用の`look.boot`を同じ場所に作ったところで止めた。結果はまだない |
-| 4155 | Silpheedが`DisposeHandle`へ無効な値を渡す理由 |
-| 4163 | 320モードの実際のソフトでのマウスの位置 |
-| 4164 | 2枚組のDark CastleとShanghai IIでのディスクの交換 |
-| 4165 | C02E、浮いたバス、SHRの時刻と、MAMEの式との比較 |
-| 4166 | 無効なBCDの桁と、16ビットの加減算の試験 |
-| 4167 | 特殊な形式の5.25インチディスクの書込みと保存。手元に該当するディスクがあるかを先に調べる |
-| 4168 | ABORTを使う機器と、MAMEの処理の調査。Webを見る前に、レモンの許可が必要 |
-| 4169 | 資料で裏付けの取れていない動作。手元の資料で足りなければ、Webを見る許可が必要 |
+| 4152 | 初期値を変えてもROM 01の起動は左右されない。差は、動く絵の時間のずれと、残る旗や控えの値だけ。[MMU_REFERENCE.md](MMU_REFERENCE.md) |
+| 4153 | 3:1の並びでの書込み、保存、読み直しは正しい。[GCR35_REFERENCE.md](GCR35_REFERENCE.md) |
+| 4154 | 5.25インチの入替えは、ProDOS 2.4で正しく認識される。[FLOPPY525.md](FLOPPY525.md) |
+| 4155 | Silpheedの誤り。ハンドルを1ワードずれた所から読む。[UNPOPULATED_RAM_REFERENCE.md](UNPOPULATED_RAM_REFERENCE.md) |
+| 4163 | 320モードのDark Castleで、マウスの位置は6か所とも一致。[INPUT_MOUSE.md](INPUT_MOUSE.md) |
+| 4164 | Dark CastleとShanghai IIは、交換して先へ進む。[DISK_SWAP_PLAN.md](DISK_SWAP_PLAN.md) |
+| 4165 | C02E、浮いたバス、SHRの時刻は、MAMEの式とすべて一致。[TIMING_MODEL.md](TIMING_MODEL.md) |
+| 4166 | 公開の試験データ40,000例がすべて一致。`scripts/test-cpu-decimal.ps1`を加えた。[CPU検証の範囲](../tests/cpu/README.md) |
+| 4167 | 特殊な形式の5.25インチディスクが手元になく、確認できない。[FLOPPY525.md](FLOPPY525.md) |
+| 4168 | MAMEのCPUはABORTの入力を受けても何もしない。使う機器は見つからなかった。[CPU_CYCLE_PLACEMENT.md](CPU_CYCLE_PLACEMENT.md) |
+| 4169 | 音量の測定者が分かった。残りは資料になく、確認できない。[SPECIFICATION.md](SPECIFICATION.md)、[SCC_BOOT_REFERENCE.md](SCC_BOOT_REFERENCE.md) |
+
+途中の状態から操作を分岐させる道具は、Git対象外の`build/open-items/branch.py`にある。マウス、キー、ディスクの交換を画面の番号で指定できる。
 
 **レモンの合図や窓の操作が必要なもの**
 

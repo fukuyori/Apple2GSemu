@@ -68,7 +68,7 @@ Appleの表7-11がRR0/1/2/3/8/10/12/13/15の役割を確認できる根拠。bit
 | 12/13 | WR12/WR13のbaud time constantを読める |
 | 15 | WR15のexternal/status interrupt maskを読み返し、未使用bitを除く。基本SCC候補maskはFA |
 
-**RX empty**：非接続で受信文字を注入していなければRX available=0となる。これは「RR0を0へ固定」する根拠ではない。空FIFOのdata readの返値は今回一次確認していない。初期モデルがdata操作非対応ならstrict errorとし、未知のbyteを返して起動を迂回しない。
+**RX empty**：非接続で受信文字を注入していなければRX available=0となる。これは「RR0を0へ固定」する根拠ではない。空FIFOのdata readの返値は、一次資料で確認できない(2026-12-29、#4169)。MAMEの`z80scc.cpp`は0を返す。Zilogの資料が「最後の文字が返る」と説明しているという検索結果もあるが、原文は読めていない。両者は異なる。初期モデルがdata操作非対応ならstrict errorとし、未知のbyteを返して起動を迂回しない。
 
 **TX empty**：reset後のTX buffer empty=1をUM010901-0601表2-7で確認した。TX interrupt enableを立てるだけでは初回TX pendingを生成しない。NMOS/CMOSのTX pendingにはbufferを一度満たしてから空へ戻る遷移が必要（同印刷2-17）。TX/RX data動作非対応の初期モデルでは、実送信完了を偽造せずdata accessを明示エラーにする。
 
@@ -128,7 +128,7 @@ TN18の1200 baud例はx16、WR12=5E、WR13=00。time constant=94であり、3,68
 
 CTS/DCDはSCC pinではactive-lowで、RR0ではasserted状態が対応bit1になる。SYNCやBREAKも入力状態とlatchを区別する。**非接続=全bit常時0、または常時readyとは定義しない。** 物理端子level、SCC論理status、初期化済みsnapshotを別の注入可能な状態にする。
 
-MAME IIgsはreset時にchannel AのCTS/DCD pinをlowへ明示設定する。このApple-specific互換初期化と、一般的な「ケーブル非接続」の端子値が同じという一次証拠は今回確認していない。初期モデルへ採用するなら互換policyと記録し、RR0そのものを定数6C等へ固定せず、端子値とTX/RX/latchから合成する。
+MAME IIgsはreset時にchannel AのCTS/DCD pinをlowへ明示設定する。このApple-specific互換初期化と、一般的な「ケーブル非接続」の端子値が同じという一次証拠は、見つからず確認できない(2026-12-29、#4169)。初期モデルへ採用するなら互換policyと記録し、RR0そのものを定数6C等へ固定せず、端子値とTX/RX/latchから合成する。
 
 ## 初期実装と検証の境界
 

@@ -75,6 +75,7 @@
 | `scripts/test-cpu.ps1` semantics | 4211 assertions PASS | 代表状態・境界、RESET保持、IRQ系、全256 opcodeのE/native M/X各組smoke |
 | 同 arithmetic | 1168576 assertions PASS | 8bit ADC/SBC全入力、有効BCD全入力を独立整数oracleと照合 |
 | `tests/cpu/external.ps1` | 120 cases PASS | SingleStepTests/65816の固定revision、6ファイル各20件。16bit/無効BCD代表を含むstate・指定メモリ照合 |
+| `scripts/test-cpu-decimal.ps1` | 40000 cases PASS | 2026-12-29。即値のADC/SBC。8/16bit、二進/十進、無効なBCDの桁を含む。A・P・PCを照合 |
 | 命令テーブル | 全256件一致 | 実装の基本cycle値と資料対応CSVを比較 |
 | `scripts/measure-cpu.ps1` | 各5試行が下限通過 | メイン再実行の中央値NOP3.462M、RAM算術・分岐3.232M論理cycle/秒。詳細はCPU_PERFORMANCE参照 |
 | `scripts/test-phase-clock.ps1` | 34 checks PASS | 注入値による純粋な位相・占有区間モデル。実機値の検証ではない |
