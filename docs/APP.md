@@ -11,7 +11,7 @@
 | 起動スクリプト | `src/app-script.fs` | 実装済み(#4056)。[START_SCRIPT.md](START_SCRIPT.md) |
 | ゲームパッド | `src/app-pad.fs`、`src/app-pad-window.tcl` | 実装済み(#4057)。[GAMEPAD.md](GAMEPAD.md) |
 | 起動と終了 | `src/app.fs` | 実装済み |
-| 作成スクリプト | `scripts/build-app.ps1` | 実装済み(#3920) |
+| 作成スクリプト | `scripts/build-app.ps1`、`scripts/build-app.py` | 実装済み(#3920、#4285) |
 
 2026-12-26にレモンが窓で受け入れた。System 6の起動、音、文字と色、Finderでのフォルダー作成、F12と閉じるボタンでの終了、保存と次回への引継ぎ、二重起動の拒否を確認した。同じ日に、`$C01E`の修正後の版で、3.5インチのArkanoid IIが窓で動作することもレモンが確認した。5.25インチは、窓なしの比較だけ。
 
@@ -24,6 +24,8 @@ build/app/apple2gs.exe --rom roms/ROM --mcu-rom roms/341s0345.bin --pram <256byt
 ```
 
 `build/app/apple2gs.exe`ができる。ROMとディスクは含まない。署名はなく、配布物ではない。
+
+PowerShellを使わない時は`python3 scripts/build-app.py`(#4285)。Windows以外では`build/app/apple2gs`ができる。ファイルと外す語の一覧は`app-source.ps1`から読むので、変える時は`app-source.ps1`だけを直す。組み立てたソースが`build-app.ps1`のものと1 byteも違わないことを、2026-12-29に確かめた。`--source-only FILE`は、そのソースを書き出して終わる。
 
 ## リリース用の作成
 
