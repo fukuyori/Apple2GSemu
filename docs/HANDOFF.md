@@ -62,7 +62,7 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 
 - 2026-12-27: 自動試験95本は、時刻の修正(`8b6ac9a`)と同じソースと試験の内容で合格(窓を開く`video-host`と`video-integration`を含む)。その後の`src`の変更はない。[VALIDATION.md](VALIDATION.md)
 - 95本とは別に、CPUの全命令の比較`scripts/test-cpu-vectors.ps1`も10,240例すべて一致。データは`build/cpu-vectors/`に取得し、登録しない。[CPU_CYCLE_VALIDATION.md](CPU_CYCLE_VALIDATION.md)
-- 窓で確かめていないもの: 5.25インチの実ソフトでのディスクの入替え、#3989を直した版。
+- 5.25インチでのディスクの入替えは窓なしで(#4154)、#3989を直した版は窓で(#4172)確かめた(2026-12-29)。
 
 ## 12月28日に入れたもの
 
@@ -75,8 +75,8 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 - ゲームパッドの入力と`--script`での起動は、レモンが窓で使い、反応の遅れ、動きと音にも問題なしと確認した(2026-12-28、#4077)。窓でのSilpheedの読込みは、測定した範囲では実時間どおりに動く([VALIDATION.md](VALIDATION.md))。
 - 起動スクリプトの例は`examples/`。ゲーム用の7本は、Git対象外の`disks/boot/`にあり、IIgsの設定は[設定ファイル](SETTINGS.md)を使う。
 - 3.5インチのゲームは、`RESET`の後に`PR#5`で直接起動できる。TetrisはFinderから起動し、Tool025を含むハードディスクを使う。
-- Silpheedは、タイトルの後に黒い画面が60秒ほど続き、その後オープニングが始まる。黒い間にReturnを押すと、1枚目、約2分後に2枚目を求め、AREA 01が始まる。`disks/boot/silpheed.boot`はここまでを自動で行う(窓なしで確認)。
-- `--interleave3`(スクリプトは`INTERLEAVE3`): 3.5インチのセクターの並びを3:1にする。標準は2:1。SilpheedとThexderのスクリプトで使う。理由と比較は[GCR35_REFERENCE.md](GCR35_REFERENCE.md)。レモンが窓で「黒い画面で止まる」と報告した件は、読込みの途中で終了していた(保存した状態の写しから続けると、次のディスク交換まで進んだ)。窓でゲームが始まることは#4159で確かめる。
+- Silpheedは、タイトルの後に黒い画面が60秒ほど続き、その後オープニングが始まる。黒い間にReturnを押すと、1枚目、約2分後に2枚目を求め、AREA 01が始まる。`disks/boot/silpheed.boot`はここまでを自動で行う(窓なしと、2026-12-29に窓で確認。窓では、起動から約170秒でAREA 01)。
+- `--interleave3`(スクリプトは`INTERLEAVE3`): 3.5インチのセクターの並びを3:1にする。標準は2:1。SilpheedとThexderのスクリプトで使う。理由と比較は[GCR35_REFERENCE.md](GCR35_REFERENCE.md)。レモンが窓で「黒い画面で止まる」と報告した件は、読込みの途中で終了していた(保存した状態の写しから続けると、次のディスク交換まで進んだ)。2026-12-29に、窓でゲームが始まることを確かめた(#4159)。
 - 未搭載のバンク80〜DFは、読むとバンク番号、書込みは無視とした。Silpheedのタイトルより前にReturnを押すと-4502で止まっていた件の対応。根拠は[UNPOPULATED_RAM_REFERENCE.md](UNPOPULATED_RAM_REFERENCE.md)。E2〜EFは従来どおり停止する。
 - **スクリプトを窓なしで撮る道具:** Git対象外の`build/boot-shot/`。`build.py`で部品を作り、`shot.py <最後の画面> <間隔> <スクリプト…>`で、スクリプトごとに1枚の画像を作る。保存はしない。
 
@@ -124,16 +124,15 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 
 途中の状態から操作を分岐させる道具は、Git対象外の`build/open-items/branch.py`にある。マウス、キー、ディスクの交換を画面の番号で指定できる。
 
+窓で確かめたもの(2026-12-29): 起動直後の題名(#4158)、`silpheed.boot`でAREA 01まで(#4159)、System 6から開いたSilpheedのディスク2への交換(#4172)。結果は[VALIDATION.md](VALIDATION.md)。窓の画像と題名を記録する道具は、Git対象外の`build/open-items/watch.ps1`。
+
 **レモンの合図や窓の操作が必要なもの**
 
 | tque | 内容 |
 |---|---|
 | 4157 | 窓でのゲームパッドの割当ての保存。Ctrl+F1→「ゲームパッド…」で1つ変え、「保存して使う」を押す。保存されたかはクロが`settings.txt`で調べる |
-| 4158 | 起動直後の窓の題名が「Apple IIgs Emulator」になっているか |
-| 4159 | 窓で`disks/boot/silpheed.boot`がAREA 01まで進むか。同じ時に`video-host`と`video-integration`を実行する |
 | 4170 | 操作中、窓の表示、ファイルのコピー中の速度と、F9の倍率 |
 | 4171 | 測定の途中でPCの速さが変わった理由 |
-| 4172 | 窓で、System 6から開いたSilpheedのディスク2への交換(#3989を直した版) |
 
 **別の環境が必要なもの**
 
