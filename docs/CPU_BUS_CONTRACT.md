@@ -58,7 +58,7 @@ CPUは命令開始時のGS-CYCLESを記録し、「基本サイクル＋条件�
 
 ## 256命令の対応表
 
-[65C816_OPCODES.csv](65C816_OPCODES.csv) は00〜FFの256件で、命令名・アドレッシング・原表のcycle/byte値・条件分類・出典・試験IDを保持する。`test_id` は命令ごとの詳細試験の識別子案であり、そのIDの試験が存在する、または完全な意味論に合格したという記録ではない。`implementation=handler-added` はハンドラが実装されたことを示す。全命令のemulation/native M/X各組のsmokeと、選定した状態・算術・外部ベクトルの検証範囲は [../tests/cpu/README.md](../tests/cpu/README.md) に記録する。
+[65C816_OPCODES.csv](65C816_OPCODES.csv) は00〜FFの256件で、命令名・アドレッシング・原表のcycle/byte値・条件分類・出典・試験IDを保持する。`test_id` は命令ごとの詳細試験の識別子案であり、そのIDの試験が存在する、または完全な意味論に合格したという記録ではない。`implementation=handler-added` はハンドラが実装されたことを示す。`review`の`bus-sequence-samples-match`は、公開の試験データの代表例(命令ごとに2モード×20例)で、読み書きの位置が一致したことを示す。全条件の証明ではない([CPU_CYCLE_VALIDATION.md](CPU_CYCLE_VALIDATION.md))。全命令のemulation/native M/X各組のsmokeと、選定した状態・算術・外部ベクトルの検証範囲は [../tests/cpu/README.md](../tests/cpu/README.md) に記録する。
 
 `matrix_cycles` と `matrix_bytes` は表5-4の転記値で、実行時サイクルをそのまま決める値ではない。基準はM=X=1、条件分岐は不成立、BRK/COPはemulation、RTIはnative。即値幅・direct低byte・index幅・ページ跨ぎ・read/write/RMW・Eによる差は表5-7で命令ごとに確認して加える。`cycle_rules` は必要な照合の分類であり、加算を実装した式ではない。
 

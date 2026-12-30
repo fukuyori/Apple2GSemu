@@ -59,7 +59,7 @@ AVAILABLE、SEEN、FOCUSED、KIND、SCAN、BITMAP、EVENTS、RESYNCS、RELEASES�
 - **効く:** F1〜F4、F8、F9、F12、Ctrl+F1、Ctrl+F2、Ctrl+F11、左Alt+O、左Alt+N、左Alt+W。
 - **Linuxが使う:** Alt+Tab、Alt+Space。IIgsには届かない。
 - **Alt+F4:** 保存して終わる。
-- Ctrl+Alt+F11は、仮想端末の切替えと重なるので試していない。
+- Ctrl+Alt+F11は、仮想端末の切替えと重なるため、確認は省略。ResetはCtrl+F11で行う。
 
 ## Resetと一緒に押すキー
 
@@ -67,6 +67,6 @@ AVAILABLE、SEEN、FOCUSED、KIND、SCAN、BITMAP、EVENTS、RESYNCS、RELEASES�
 
 Control-Command-Reset(再起動)、Control-Option-Reset(Control Panelや50/60 Hzを選ぶメニュー)、Control-Command-Option-Reset(自己診断)は、どれも普通のControl-Resetになる。Windows、Linux、macOSで共通。
 
-- **原因:** Resetを離した後、ROMの指示でキーボード用マイコンが初期化され、CommandとOptionの線を下げる。ROMはその後でC061とC062を読むので、押し続けていても、押されていないと判断する。実機でどう伝わるかは調べていない。
+- **原因:** Resetを離した後、ROMの指示でキーボード用マイコンが初期化され、CommandとOptionの線を下げる。ROMはその後でC061とC062を読むので、押し続けていても、押されていないと判断する。実機でどう伝わるかは、実機がないため確認できない。
 - **代わりの方法:** 再起動はF12で終了して起動し直す。Control PanelはCtrl+F2(macOSはOption+F2)で開く。
 - **試作の結果:** Resetの間と直後だけ`GS-ADB-SWITCHES`で押下を伝えると、再起動とメニューが動いた。自己診断は始まるが、SCCのデータの番地を使うところでエラー-4580になる。
