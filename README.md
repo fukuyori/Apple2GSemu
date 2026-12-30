@@ -12,11 +12,26 @@
 - 起動中のフロッピーディスクの入替え(Tcl/Tkが必要)
 - 終了時の設定とディスクの保存と、終了した時の画面からの再開。指定した元のファイルは書き換えません
 
-できないことは、[利用の手引き](docs/USER_GUIDE.md#制限)にまとめています。ジョイスティックの操作には対応していません(PCのゲームパッドは、キーに割り当てて使えます)。
+できないことは、[利用の手引き](docs/USER_GUIDE.md#制限)にまとめています。PCのゲームパッドは、ジョイスティック(1本)として使うか、キーに割り当てられます。
 
 ## 使い方
 
-Windows 11(64ビット)で確認しています。
+次の環境で確認しています。
+
+- Windows 11(64ビット)
+- macOS 27(Appleシリコン)
+- Ubuntu 26.04(x86_64)
+
+### 入手とインストール
+
+[Releases](https://github.com/fukuyori/Apple2GSemu/releases)のファイルを使います。
+
+| 機種 | ファイル | 入れ方 |
+|---|---|---|
+| Windows | `apple2gs-<版>-windows-x64-setup.exe` | 実行する。PATHに加えると、どのフォルダーからも`apple2gs`で起動できる |
+| Windows(インストールしない) | `apple2gs-<版>-windows-x64.zip` | 展開して、中の`apple2gs.exe`を使う |
+| macOS | `apple2gs-<版>-macos-arm64.pkg` | 開いて、案内に従う |
+| Linux | `apple2gs-<版>-linux-amd64.deb` | `sudo apt install ./apple2gs-<版>-linux-amd64.deb` |
 
 ### 用意するファイル
 
@@ -34,7 +49,7 @@ ROMは内容を照合するので、ROM 03などの別の版は使えません�
 
 ファイルのあるフォルダーで実行します。`--rom`と`--mcu-rom`は、いつも必要です。
 
-```powershell
+```sh
 # ハードディスク(2IMG、または2IMGを1つ含むZIP)から起動する
 apple2gs --rom ROM --mcu-rom 341s0345.bin --disk harddisk.2mg
 
@@ -61,8 +76,6 @@ pwsh -NoProfile -File scripts/build-release.ps1   # Windows。build/release/appl
 ```sh
 ./scripts/build-release.sh                       # LinuxとmacOS。build/app/apple2gsができる
 ```
-
-macOSとLinuxでの動作は、確認の途中です。
 
 ### 自動試験
 

@@ -1,6 +1,6 @@
 # 利用の手引き
 
-単体の実行ファイル`apple2gs.exe`の使い方です。Windows 11(64ビット)で確認しています。
+エミュレーター`apple2gs`(Windowsでは`apple2gs.exe`)の使い方です。Windows 11(64ビット)、macOS 27(Appleシリコン)、Ubuntu 26.04(x86_64)で確認しています。入れ方は[README](../README.md#入手とインストール)にあります。
 
 ## 用意するファイル
 
@@ -16,10 +16,14 @@ ROMは決まった版だけを使えます。違うファイルは「対応し�
 
 ### ROMを確かめる
 
-PowerShellで次を実行し、表示された`Hash`を下の表と比べます。
+次を実行し、表示された値を下の表と比べます。大文字と小文字の違いは関係ありません。
 
 ```powershell
-Get-FileHash ROM, 341s0345.bin, 344s0047.bin | Format-List
+Get-FileHash ROM, 341s0345.bin, 344s0047.bin | Format-List   # WindowsのPowerShell
+```
+
+```sh
+shasum -a 256 ROM 341s0345.bin 344s0047.bin   # macOSとLinux
 ```
 
 | ファイル | SHA-256 |

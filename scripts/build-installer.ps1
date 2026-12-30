@@ -3,7 +3,7 @@
 .SYNOPSIS
 Build the Windows installer with Inno Setup 6, from the executable of build-release.ps1.
 .DESCRIPTION
-Builds no executable: run build-release.ps1 first. Writes build/release/apple2gs-VERSION-windows-x64-setup.exe
+Builds no executable: run build-release.ps1 first. Writes dist/apple2gs-VERSION-windows-x64-setup.exe
 with the same files as the ZIP. Without Sign the name ends in -setup-unsigned.exe, for tests on this computer only.
 .PARAMETER Sign
 Sign the executable, if it is not signed yet, the installer and the uninstaller. CODESIGN_CERT is the subject of the certificate.
@@ -46,7 +46,8 @@ try{
  $setup=$null
  if(-not$Check){
   $new=Join-Path $work "$name.exe";if($Sign){Assert-Signature $new}
-  $setup=Join-Path (Split-Path -Parent $program) "$name.exe";[IO.File]::Move($new,$setup,$true)
+  $dist=Join-Path $root 'dist';[void][IO.Directory]::CreateDirectory($dist)
+  $setup=Join-Path $dist "$name.exe";[IO.File]::Move($new,$setup,$true)
  }
 }finally{Remove-Item -LiteralPath $work -Recurse -Force}
 [ordered]@{success=$true;version=$version;signed=[bool]$Sign;checkOnly=[bool]$Check;executable=$(if(-not$Check){$program});installer=$setup

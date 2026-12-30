@@ -29,7 +29,7 @@ LinuxとmacOSでは`./scripts/build-release.sh`を使い、`build/app/apple2gs`�
 
 ## リリース用の作成
 
-ビルドは`build-release`だけが行う。ほかのスクリプトは、できているものを包むだけで、なければ止まる。署名付きの作成はレモンだけが行う。
+ビルドは`build-release`だけが行う。ほかのスクリプトは、できているものを包むだけで、なければ止まる。配布するファイルは、どの機種でも`dist`にできる。署名付きの作成はレモンだけが行う。
 
 | | Windows | Linux | macOS |
 |---|---|---|---|
@@ -41,7 +41,7 @@ LinuxとmacOSでは`./scripts/build-release.sh`を使い、`build/app/apple2gs`�
 
 ```powershell
 pwsh -NoProfile -File scripts/build-release.ps1     # build/release/apple2gs.exeを作る。署名はしない
-pwsh -NoProfile -File scripts/build-zip.ps1 -Sign   # 実行ファイルに署名し、apple2gs-<版>-windows-x64.zipを作る
+pwsh -NoProfile -File scripts/build-zip.ps1 -Sign   # 実行ファイルに署名し、dist/apple2gs-<版>-windows-x64.zipを作る
 ```
 
 - 署名は`build-zip.ps1`と`build-installer.ps1`の`-Sign`で行う。先に動かした方が`build/release/apple2gs.exe`に署名し、後の方はそれをそのまま使うので、両方に同じ実行ファイルが入る。
@@ -55,7 +55,7 @@ pwsh -NoProfile -File scripts/build-zip.ps1 -Sign   # 実行ファイルに署�
 ### インストーラー
 
 ```powershell
-pwsh -NoProfile -File scripts/build-installer.ps1 -Sign    # 配布用。ビルド済みの実行ファイルからインストーラーを作る
+pwsh -NoProfile -File scripts/build-installer.ps1 -Sign    # 配布用。ビルド済みの実行ファイルからdist/apple2gs-<版>-windows-x64-setup.exeを作る
 pwsh -NoProfile -File scripts/build-installer.ps1 -Check   # 設定の検査だけ。何も作らない
 ```
 
