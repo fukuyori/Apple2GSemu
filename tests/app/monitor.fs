@@ -1,0 +1,8 @@
+\ The player for scripts/test_app.py: keys typed from tests/monitor-basic.fs, one frame at a time, without a window.
+INCLUDE tests/monitor-basic.fs
+: T-RUN
+ TRUE GS-APP-NO-SAVE GS-APP-GIVEN ! GS-APP-LOAD 3849984000 GS-APP-POWER-ON 0 GS-PLAYER-WAIT-MS !
+ S" T_REFERENCE" GETENV NIP IF FALSE N.ON ! THEN
+ ['] MB-INPUT GS-PLAYER-INPUT-XT ! 5000 GS-PLAYER-RUN DROP ." END " GS-PLAYER-REASON @ . GS-PLAYER-ERROR @ . CR ;
+: T-MAIN GS-APP-ARGUMENTS GS-APP-START <> IF QUIT THEN
+ ['] T-RUN CATCH ?DUP IF ." ERROR " . CR QUIT THEN DEPTH IF ." DEPTH" CR QUIT THEN ;

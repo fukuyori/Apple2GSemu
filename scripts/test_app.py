@@ -307,6 +307,45 @@ def check_cases(app, running):
             app.check(text not in result.text, f"unexpected '{text}': {what}\n{result.text}")
 
 
+# The step whose screen shows it, what it proves, and lines expected in this order.
+MONITOR = (
+    (0, 'startup screen', ['Check startup device!']),
+    (4, 'Control-Reset reaches BASIC', [r'^\]']),
+    (5, 'BASIC calculates', [r'^\]print 6\*7$', '^42$', r'^\]']),
+    (7, 'BASIC runs a program', [r'^\]10 print 123\*1000$', r'^\]run$', '^123000$', r'^\]']),
+    (8, 'CALL -151 enters the Monitor', [r'^\]call -151$', r'^\*']),
+    (10, 'the Monitor stores and shows memory', [r'^\*300:a9 c1 20 ed fd 60$', r'^\*300\.305$', '^00/0300:A9 C1 20 ED FD 60', r'^\*']),
+    (11, 'the Monitor disassembles', ['00/0300: A9 C1 +LDA +#C1', '00/0302: 20 ED FD +JSR +FDED', '00/0305: 60 +RTS', r'^\*']),
+    (12, 'the Monitor runs code', [r'^\*300g$', '^A$', r'^\*']),
+    (14, 'Control-C returns to BASIC with the program kept', [r'^\]list$', r'10 +PRINT 123 \* 1000', r'^\]']),
+    (15, 'the Monitor is entered again', [r'^\]call -151$', r'^\*']),
+    (20, 'the macOS chord is Control-Reset too', [r'^\*', r'^\]list$', r'10 +PRINT 123 \* 1000', r'^\]']),
+    (21, 'an empty game port reads 255', [r'^\]print pdl\(0\) - 5$', '^250$', r'^\]']))
+# The step, then what the 65C816 reads just before the key change of the step: Command (C061), Option (C062), a key is held (C010).
+MONITOR_KEYS = ['21 0 0 0', '22 0 0 1', '23 1 0 1', '24 1 1 1', '25 0 1 1', '26 0 0 1', '27 0 0 0', '28 1 0 0', '29 1 0 1', '30 0 0 1']
+
+
+@test('monitor-basic', 'rom')
+def monitor_basic(app):
+    """BASIC and the Monitor of the real ROM, used with keys on the ADB keyboard, on the fast and on the older 65C816."""
+    app.built(app.build('monitor'))
+    for core, program in [(core, app.start(app.machine, {'T_REFERENCE': core})) for core in ('', '1')]:
+        text = program.wait().text
+        app.check(program.exit == 0 and found(text, 'END') == ['1 0'], f'The player did not end by itself.\n{text[-1500:]}')
+        screens, step = {}, -1
+        for line in text.split('\n'):
+            if line.startswith('MB-STEP '):
+                step = int(line.split()[1])
+                screens[step] = []
+            elif re.match(r'MB\| .*\|$', line):
+                screens[step].append(line[4:-1].rstrip())
+        app.check(found(text, 'MB-SWITCHES') == MONITOR_KEYS, f"Command and Option with another key held: {found(text, 'MB-SWITCHES')}")
+        for step, what, patterns in MONITOR:
+            lines = iter(screens.get(step, []))
+            good = all(any(re.search(p, line, re.I) for line in lines) for p in patterns)
+            app.check(good, f"{what} ({'older' if core else 'fast'} core), step {step}:\n" + '\n'.join(screens.get(step, [])))
+
+
 @test('app-script', 'rom')
 def script(app):
     """The start script: settings, mistakes, and commands run by the real ROM."""
@@ -1160,8 +1199,9 @@ def load(app):
     cannot, size, rom = 'ファイルを開けません', 'ファイルの大きさが違います', '対応しているROMではありません'
     not_image, no_zip, broken = '使えるディスクイメージではありません', 'ZIPを読めません', '壊れています'
     most = 0xffffffff
+    # Linux and macOS open a folder like a file, so there its size is what is wrong.
     cases = [
-        ('ROM missing', '--rom', missing, cannot), ('ROM folder', '--rom', folder, cannot), ('ROM size', '--rom', good, size),
+        ('ROM missing', '--rom', missing, cannot), ('ROM folder', '--rom', folder, cannot if WINDOWS else size), ('ROM size', '--rom', good, size),
         ('ROM content', '--rom', app.new('bad.rom', flip(read(app.rom), 100)), rom), ('MCU ROM size', '--mcu-rom', app.rom, size),
         ('MCU ROM content', '--mcu-rom', app.new('bad.mcu', flip(read(app.mcu_rom), 100)), rom), ('PRAM size', '--pram', short, size),
         ('character ROM', '--char-rom', app.new('bad.chr', bytes(16384)), rom), ('disk missing', '--disk', missing, cannot),

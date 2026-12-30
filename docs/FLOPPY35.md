@@ -22,7 +22,7 @@ C031のbit6 clear書込みごとに`912*262*30` tick後のmotor-off猶予を設�
 
 trackの組立ては、bit配列を作らずに磁束時刻を直接書く。`GS-FT-NEW-ORDERED`は昇順と範囲が保証された入力専用で、外部入力には検査付きの`GS-FT-NEW`を使う。
 
-`test-floppy35-read.ps1`は、全160 trackと、IWMの16 modeの乱数操作(seek、head切替、motor停止、書込みを含む)を従来処理と照合する。
+`scripts/test.py floppy35-read`は、全160 trackと、IWMの16 modeの乱数操作(seek、head切替、motor停止、書込みを含む)を従来処理と照合する。
 
 `GS-F35A-PREBUILD ( -- )`は、まだ組み立てていないtrackを1本だけ先に作る。runnerは、時間合わせの待ちが残ったsliceで呼ぶ。driveがまだ使っていない先読みtrackは媒体と同じ内容なので、2MGの保存では復元と検査を省く。割当てに失敗した時は先読みをやめ、driveが使う時に従来どおり報告する。
 
@@ -38,10 +38,12 @@ idleの`GS-F35A-DETACH`は全hookの所有権を照合し、保存前の変更�
 
 ## 実媒体受入
 
-```powershell
-pwsh -NoProfile -File scripts/test-floppy35.ps1
-pwsh -NoProfile -File scripts/test-floppy35-read.ps1
 ```
+python3 scripts/test.py floppy35 floppy35-read
+python3 scripts/test.py floppy35 --floppy35 <800 KBの2IMG>
+```
+
+指定した2IMGは写しだけを使い、書込み禁止の印は写しで外す。省くと、作った媒体を使う。次の記録は、2026-12の`test-floppy35.ps1`によるもの。
 
 既存Sigmaを使い、ROM・OS・アプリ・GUIは起動しない。Copy II Plus v9.1を媒体データとして使う。ZIP CRC=0、完全ZIP backupとentry私有copyを作り、元ZIP/backup/private/sourceのhashを前後比較する。アプリの動作実績を表すものではない。
 

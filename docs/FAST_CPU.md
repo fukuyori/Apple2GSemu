@@ -37,14 +37,12 @@
 ## 検証
 
 ```powershell
-python3 scripts/test.py cpu-fast
-pwsh -NoProfile -File scripts/test-mcu-fast.ps1
-python3 scripts/test.py mmu-maps
+python3 scripts/test.py cpu-fast mcu-fast mmu-maps
 pwsh -NoProfile -File scripts/run-player.ps1 -Headless -FastTicks 238944 -MaxSlices 60 -WaitMilliseconds 0
 pwsh -NoProfile -File scripts/run-player.ps1 -Headless -FastTicks 238944 -MaxSlices 60 -WaitMilliseconds 0 -ReferenceCore
 ```
 
-最初の3本は、乱数で作った状態を新旧の両方で実行し、register・時刻・メモリ・I/Oアクセスの時刻・errorを比べる。MCUの照合では、乱数プログラムが止まらないように、例外の箇所だけを置き換えた私有の写しを使う。
+最初の行の3本は、乱数で作った状態を新旧の両方で実行し、register・時刻・メモリ・I/Oアクセスの時刻・errorを比べる。MCUの照合では、乱数プログラムが止まらないように、例外の箇所だけを置き換えた私有の写しを使う。
 
 後の2本は同じ区間を新旧のコアで実行する。2026-12-25に、ハードディスクと3.5インチ媒体を付けた起動で比べた。メモリ・画面・CPU・MCUの状態は一致した。時間は他の処理と並行して動かした各1回の測定で、窓・音声・待機を含まない。
 

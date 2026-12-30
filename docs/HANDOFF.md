@@ -61,7 +61,7 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 - ディスクのコピー中の早送り(F9)は、約1.7倍(2026-12-29、#4170)。[PLAYER_SPEED.md](PLAYER_SPEED.md)
 
 - 2026-12-27: 自動試験95本は、時刻の修正(`8b6ac9a`)と同じソースと試験の内容で合格(窓を開く`video-host`と`video-integration`を含む)。その後の`src`の変更はない。[VALIDATION.md](VALIDATION.md)
-- 95本とは別に、CPUの全命令の比較`scripts/test-cpu-vectors.ps1`も10,240例すべて一致。データは`build/cpu-vectors/`に取得し、登録しない。[CPU_CYCLE_VALIDATION.md](CPU_CYCLE_VALIDATION.md)
+- 95本とは別に、CPUの全命令の比較`scripts/test.py cpu-vectors`も10,240例すべて一致。データは`build/cpu-vectors/`に取得し、登録しない。[CPU_CYCLE_VALIDATION.md](CPU_CYCLE_VALIDATION.md)
 - 5.25インチでのディスクの入替えは窓なしで(#4154)、#3989を直した版は窓で(#4172)確かめた(2026-12-29)。
 
 ## 12月28日に入れたもの
@@ -117,7 +117,7 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 | 4163 | 320モードのDark Castleで、マウスの位置は6か所とも一致。[INPUT_MOUSE.md](INPUT_MOUSE.md) |
 | 4164 | Dark CastleとShanghai IIは、交換して先へ進む。[DISK_SWAP_PLAN.md](DISK_SWAP_PLAN.md) |
 | 4165 | C02E、浮いたバス、SHRの時刻は、MAMEの式とすべて一致。[TIMING_MODEL.md](TIMING_MODEL.md) |
-| 4166 | 公開の試験データ40,000例がすべて一致。`scripts/test-cpu-decimal.ps1`を加えた。[CPU検証の範囲](../tests/cpu/README.md) |
+| 4166 | 公開の試験データ40,000例がすべて一致。`scripts/test.py cpu-decimal`を加えた。[CPU検証の範囲](../tests/cpu/README.md) |
 | 4167 | 特殊な形式の5.25インチディスクが手元になく、確認できない。[FLOPPY525.md](FLOPPY525.md) |
 | 4168 | MAMEのCPUはABORTの入力を受けても何もしない。使う機器は見つからなかった。[CPU_CYCLE_PLACEMENT.md](CPU_CYCLE_PLACEMENT.md) |
 | 4169 | 音量の測定者が分かった。残りは資料になく、確認できない。[SPECIFICATION.md](SPECIFICATION.md)、[SCC_BOOT_REFERENCE.md](SCC_BOOT_REFERENCE.md) |

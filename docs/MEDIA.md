@@ -25,7 +25,7 @@
 
 全container分のRAMに加えblockごとのpointer tableを確保し、dirty blockごとに512bytesを追加確保する。選定32MiB媒体のbase snapshotは約32MiB、pointer tableは64bit環境で約512KiBとなる。container全体は既存asset検査と同じ64MiB上限とし、超過fileはallocation前に対応範囲外として拒否する。
 
-選定assetはSigmaの既定32MiB heapではbaseがほぼ全域を占めてoverlay tableを確保できない。既存Sigmaの`-m128M`でdictionary/heap容量を設定して利用する。`scripts/test-media.ps1`は`-MemoryMiB 128`が既定で、実行reportにも値を残す。Sigmaの再ビルドは行わない。容量不足はmountまたはwriteのallocationエラーとして返し、既存mount/COWを保持する。
+選定assetはSigmaの既定32MiB heapではbaseがほぼ全域を占めてoverlay tableを確保できない。既存Sigmaの`-m128M`でdictionary/heap容量を設定して利用する。`scripts/test.py media`も128 MiBで動かす。Sigmaの再ビルドは行わない。容量不足はmountまたはwriteのallocationエラーとして返し、既存mount/COWを保持する。
 
 ## エラー
 
@@ -43,9 +43,9 @@ host helperは専用作業場所で`FileMode.CreateNew`による新規temporary�
 
 ## 検証
 
-`scripts/test-media.ps1`が小型合成2IMG、locked、paddingとtrailing metadata、対応外headerを作り、境界・COW・read-after-write・mount失敗時の状態保持を検証する。export先はPSで新規作成し、出力containerを別に構成した期待bytesと全byte比較する。readonly出力handle・invalid handleの失敗、元image・source・runner・Sigmaの前後指紋も検査する。
+`python3 scripts/test.py media`が小型合成2IMG、locked、paddingとtrailing metadata、対応外headerを作り、境界・COW・read-after-write・mount失敗時の状態保持を検証する。export先は新しく作り、出力containerを別に構成した期待bytesと全byte比較する。readonly出力handle・invalid handleの失敗、元image・source・runner・Sigmaが変わらないことも検査する。
 
-`-Image <作業copyの2mg>`は選定assetのSHA256を照合して追加検証する。65534block容量と、hostが抽出した先頭・最終block期待値にREADを比較する。実媒体や元ZIPを変更しない。guestのOS起動・filesystem全体の整合性はこのAPI試験の結果とは別に記録する。
+65534blockの2IMGも作り、先頭・最終blockの読み書きと、32MiB heapでの確保失敗を検査する(2026-12-30から。以前は私有の作業copyを`-Image`で指定した)。guestのOS起動・filesystem全体の整合性はこのAPI試験の結果とは別に記録する。
 
 実copyを含む正式試験は`-m128M`で21676検査成功。先頭・最終blockの比較に加え、最終block65533へのRAM COWとread-after-write、先頭blockとbase snapshotの不変、block65534の範囲外判定を確認した。32MiB heapの別processでは、large mount allocation失敗時の旧mount/COW保持と、heap不足時のWRITE error4・dirty不変を1049検査で確認した。source・runner・Sigma・元imageの指紋は両processの前後で一致した。
 

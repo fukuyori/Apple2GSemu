@@ -1,5 +1,5 @@
 \ Acceptance script for the selected ROM: Control-Reset to BASIC, then the Monitor, typed on the
-\ virtual ADB keyboard one frame at a time. Included by scripts/test-monitor-basic.ps1 after player.fs.
+\ virtual ADB keyboard one frame at a time. Included by tests/app/monitor.fs.
 VARIABLE MB-FRAME VARIABLE MB-STEP VARIABLE MB-NEXT VARIABLE MB-CHAR VARIABLE MB-KEY VARIABLE MB-SHIFT VARIABLE MB-DOWN
 2VARIABLE MB-TEXT
 : MB-SCREEN@ { x y -- char } \ 40-column text page 1, as ASCII

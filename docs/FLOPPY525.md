@@ -86,17 +86,14 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow -Floppy525Image <イメ�
 
 ## 試験
 
-```powershell
-pwsh -NoProfile -File scripts/test-gcr525.ps1
-pwsh -NoProfile -File scripts/test-gcr525.ps1 -Image <イメージ>
-pwsh -NoProfile -File scripts/test-floppy525-drive.ps1
-pwsh -NoProfile -File scripts/test-floppy525.ps1
-pwsh -NoProfile -File scripts/test-floppy525.ps1 -Image <イメージ>
+```
+python3 scripts/test.py gcr525 floppy525-drive floppy525
+python3 scripts/test.py gcr525 floppy525 --floppy525 <イメージ>
 pwsh -NoProfile -File scripts/test-player-floppy525.ps1
 ```
 
-`-Image`は、複製した媒体の全35トラックを変換して読み戻し、出力が元と一致することを確かめる。トラックの形は、復号部品を使わない別の読取りモデル(最上位bitが1になるまでセルを送るラッチ)でも照合する。この試験はIWMを通らない。
+`gcr525`に`--floppy525`を付けると、複製した媒体の全35トラックを変換して読み戻し、出力が元と一致することを確かめる。トラックの形は、復号部品を使わない別の読取りモデル(最上位bitが1になるまでセルを送るラッチ)でも照合する。この試験はIWMを通らない。
 
-`test-floppy525.ps1`は、DOSと同じ手順(ソフトスイッチ、7 cycleごとの確認、32 cycleごとの書込み、ProDOSの36 cycleの間隔)で、IWMを通して読み書きする。3.5インチとの切替、書込み保護、壊れたトラック、まとめ処理と1段ずつの処理の一致も確かめる。ROMやOSは動かさないため、起動の確認にはならない。
+`floppy525`は、DOSと同じ手順(ソフトスイッチ、7 cycleごとの確認、32 cycleごとの書込み、ProDOSの36 cycleの間隔)で、IWMを通して読み書きする。3.5インチとの切替、書込み保護、壊れたトラック、まとめ処理と1段ずつの処理の一致も確かめる。ROMやOSは動かさないため、起動の確認にはならない。
 
 `test-player-floppy525.ps1`は、生成したイメージで、保存、次回の読込み、3種類の媒体の同時指定、壊れた保存の拒否を確かめる。窓は開かない。

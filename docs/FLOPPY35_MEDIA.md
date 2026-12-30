@@ -65,8 +65,11 @@ System 6.0.1の選定候補はheader保護ありだったため、そのflagを�
 
 ## 試験方法
 
-`scripts/test-floppy35-media.ps1`へCRC照合済みの私有copyを`-Media`、保護copyを`-ProtectedMedia`で渡す。対応する`asset-protection.json`を`-AssetRecord`と`-ProtectedAssetRecord`へ渡すと、元ZIP・全backup・私有entryの指紋を実行前後に比較する。
+```
+python3 scripts/test.py floppy35-media
+python3 scripts/test.py floppy35-media --floppy35 <800 KBの2IMG>
+```
 
-runnerは専用build内へ追加copyを作り、入力側をread-only属性にする。合成geometry全1600sectors、tag拒否、track/batchのatomic更新、保護、異常container、既存global媒体との独立性を検査する。合成exportは指定した3sector以外の全byte、実媒体exportはLBA13の独立したXOR編集以外の全byteを比較する。
+指定した2IMGは`build/test/floppy35-media/`への写しだけを使い、書込み禁止の印は写しで付け外しする。省くと、作った媒体を使う。入力の写しが変わらないことも比べる。合成geometry全1600sectors、tag拒否、track/batchのatomic更新、保護、異常container、既存global媒体との独立性を検査する。合成exportは指定した3sector以外の全byte、実媒体exportはLBA13の独立したXOR編集以外の全byteを比較する。
 
-mainがsource確定後に直列実行し、1675646検査が成功した。入力指紋・元ZIP・全backup・私有entryは一致し、metadata保持、実媒体のread/writeと別保存の全byte照合、専用process終了を確認した。証跡は`build/floppy35-media-3ede34acd67c404fb4cda9fa20f21b24/result.json`。この結果は媒体層の試験であり、IWM結合・アプリ・OS操作の達成を表さない。
+次の結果は、2026-12の`test-floppy35-media.ps1`によるもの。mainがsource確定後に直列実行し、1675646検査が成功した。入力指紋・元ZIP・全backup・私有entryは一致し、metadata保持、実媒体のread/writeと別保存の全byte照合、専用process終了を確認した。証跡は`build/floppy35-media-3ede34acd67c404fb4cda9fa20f21b24/result.json`。この結果は媒体層の試験であり、IWM結合・アプリ・OS操作の達成を表さない。

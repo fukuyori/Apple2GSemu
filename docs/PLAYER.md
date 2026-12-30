@@ -134,6 +134,6 @@ snapshotの順序はcurrent24bitPC、命令開始PC、opcode、最後のaccess�
 - 通常RTCの10000 CPU steps：`build/player-37830d1b2c5a4df7b306c1d5f21369a9/result.json`。同じerror/指紋条件で成功。
 - 3768の実画面受入：レモンの開始指示後、0ecf692で実行して成功。専用Sigmaの開始記録から約0.262秒でwindowを観測し、約5.927秒の最小化中にprocess CPU時間が3.719秒増加、同じhandleのwindowへ復帰した。close理由1、主/secondary/cleanup/detach error0、1812000 CPU steps、媒体READ113/WRITE0。入力・私有snapshot・媒体base/exportの指紋一致、stderr空、専用process終了を確認。証跡`build/player-5dfbed064cf44970bf24d02a92e29098/native-acceptance.json`と`native-observations.json`。観測は所有PID/classを照合する読取り専用Win32 APIとprocess CPU時間で、入力注入は使っていない。今回の最終PNGはSystem 6.0.1のWelcome表示であり、desktop到達の判定には使わない。
 
-```powershell
-pwsh -NoProfile -File scripts/test-player.ps1
+```
+python3 scripts/test.py player player-floppy35
 ```

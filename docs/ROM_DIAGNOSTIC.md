@@ -227,11 +227,11 @@ C025は全byteを示す。Command80/Option40/Caps04の判定が入力状態と�
 
 ## BASICとMonitorの操作試験
 
-2026-12-25、tque 3109。`scripts/test-monitor-basic.ps1`は、媒体なしで選定ROMを起動し、仮想ADBキーボードの打鍵だけで次を行い、画面の文字を照合する。窓は開かない。
+2026-12-25、tque 3109。`python3 scripts/test.py monitor-basic`は、媒体なしで選定ROMを起動し、仮想ADBキーボードの打鍵だけで次を行い、画面の文字を照合する。窓は開かない。
 
 1. `Check startup device!`の画面からControl-ResetでBASICへ入る。
 2. `PRINT 6*7`の結果42と、プログラム`10 PRINT 123*1000`の実行結果123000を確認する。
 3. `CALL -151`でMonitorへ入り、300番地への書込み、表示、逆アセンブル、実行(Aの表示)を確認する。
 4. Control-CでBASICへ戻り、プログラムが残っていることを`LIST`で確認する。
 
-高速コアと従来コア(`-ReferenceCore`)の両方で11項目が合格した。これは自動の打鍵による結果で、窓での手操作の結果ではない。Resetは[入力層の割当て](INPUT_KEYBOARD.md)のCtrl+F11で送る。最後にmacOS用のOption+F11でも、MonitorからBASICへ戻ることを確かめる。
+高速コアと従来コアの両方で11項目が合格した。2026-12-30からは、単体の実行ファイルと同じソースで、1回の試験が両方のコアを動かす。これは自動の打鍵による結果で、窓での手操作の結果ではない。Resetは[入力層の割当て](INPUT_KEYBOARD.md)のCtrl+F11で送る。最後にmacOS用のOption+F11でも、MonitorからBASICへ戻ることを確かめる。

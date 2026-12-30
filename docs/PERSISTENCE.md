@@ -81,7 +81,7 @@ data/player-state/<identity>/
 
 ```powershell
 pwsh -NoProfile -File scripts/test-player-state.ps1
-pwsh -NoProfile -File scripts/test-player-storage-drain.ps1
+python3 scripts/test.py player-storage-drain
 pwsh -NoProfile -File scripts/test-player-persistence.ps1
 # 既定は準備のみ。窓を2回開く受入は開始指示後に-RunWindowを付ける。
 pwsh -NoProfile -File scripts/test-player-persistence-native.ps1

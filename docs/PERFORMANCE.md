@@ -17,19 +17,19 @@ IIgsの1画面は16.7ミリ秒で、この間に65C816、MCU、音源、画面�
 
 | 対象 | 手法 | 従来の処理へ戻す方法 | 照合する試験 | 詳細 |
 |---|---|---|---|---|
-| 65C816 | 命令とレジスター幅ごとの専用の語、メモリの直接読み書き | `FALSE N.ON !` | `test-cpu-fast` | 下記、[FAST_CPU.md](FAST_CPU.md) |
-| MCU | CPUから見える次のアクセスの直前まで先行 | `FALSE M.ON !` | `test-mcu-fast` | 下記、[FAST_CPU.md](FAST_CPU.md) |
-| メモリ配置 | 設定ごとの配置表を32組まで保存 | `FALSE GS-MMU-MAPS-ON !` | `test-mmu-maps` | [MMU.md](MMU.md) |
+| 65C816 | 命令とレジスター幅ごとの専用の語、メモリの直接読み書き | `FALSE N.ON !` | `cpu-fast` | 下記、[FAST_CPU.md](FAST_CPU.md) |
+| MCU | CPUから見える次のアクセスの直前まで先行 | `FALSE M.ON !` | `mcu-fast` | 下記、[FAST_CPU.md](FAST_CPU.md) |
+| メモリ配置 | 設定ごとの配置表を32組まで保存 | `FALSE GS-MMU-MAPS-ON !` | `mmu-maps` | [MMU.md](MMU.md) |
 | 時計と命令の準備 | よくある条件を先に処理し、汎用の経路を避ける | なし | `test-optimization` | [P1_OPTIMIZATION.md](P1_OPTIMIZATION.md) |
-| イベント | 使用中の枠だけを調べる索引。24枠以上は全走査 | なし | `test-timing-index` | [EVENT_TIMING_PERFORMANCE.md](EVENT_TIMING_PERFORMANCE.md) |
-| 音源 | 変化のない区間は、最後の値を直接計算 | `TRUE GS-DOC-STEPWISE !`(接続の前) | `test-doc-batch` | [DOC.md](DOC.md) |
-| Super Hi-Res | 行単位で取得と描画。同じ行は描き直さない | `TRUE GS-SHR-STAGED !` | `test-shr-batch` | [SHR.md](SHR.md) |
-| Super Hi-Resへの書込み | 走査線が読む時刻に影響しない画素の書込みでは、描画を進めない | `TRUE GS-SHR-STAGED !` | `test-shr-batch` | 下記 |
-| 文字・HGR・枠 | 1行の中をまとめて描く。同じ行は描き直さない | `TRUE GS-VIDEO-PER-CELL !` | `test-video-batch` | [VIDEO.md](VIDEO.md) |
-| 窓へ送る画像 | 枠の色が変わらない行をまとめて作る | `TRUE GS-RGB-HOST-PER-CELL !` | `test-video-rgb-host-data` | [VIDEO_RGB_HOST.md](VIDEO_RGB_HOST.md) |
-| 3.5インチ | 目標の時刻まで磁束を1つのループで読む。トラックを先に作る | 接続後に`0 GS-IWM-FAST-READ-XT !`(読取りだけ) | `test-floppy35-read` | [FLOPPY35.md](FLOPPY35.md) |
-| 5.25インチ | 3.5インチと同じ考え方のまとめ読み。先読みはない | 接続後に`0 GS-IWM-525-FAST-READ-XT !` | `test-floppy525` | `src/floppy525.fs` |
-| ブロック機器 | ゲスト側ファームウェアの転送命令を減らす | なし | `test-storage-firmware` | [STORAGE.md](STORAGE.md) |
+| イベント | 使用中の枠だけを調べる索引。24枠以上は全走査 | なし | `timing-index` | [EVENT_TIMING_PERFORMANCE.md](EVENT_TIMING_PERFORMANCE.md) |
+| 音源 | 変化のない区間は、最後の値を直接計算 | `TRUE GS-DOC-STEPWISE !`(接続の前) | `doc-batch` | [DOC.md](DOC.md) |
+| Super Hi-Res | 行単位で取得と描画。同じ行は描き直さない | `TRUE GS-SHR-STAGED !` | `shr-batch` | [SHR.md](SHR.md) |
+| Super Hi-Resへの書込み | 走査線が読む時刻に影響しない画素の書込みでは、描画を進めない | `TRUE GS-SHR-STAGED !` | `shr-batch` | 下記 |
+| 文字・HGR・枠 | 1行の中をまとめて描く。同じ行は描き直さない | `TRUE GS-VIDEO-PER-CELL !` | `video-batch` | [VIDEO.md](VIDEO.md) |
+| 窓へ送る画像 | 枠の色が変わらない行をまとめて作る | `TRUE GS-RGB-HOST-PER-CELL !` | `video-rgb-host-data` | [VIDEO_RGB_HOST.md](VIDEO_RGB_HOST.md) |
+| 3.5インチ | 目標の時刻まで磁束を1つのループで読む。トラックを先に作る | 接続後に`0 GS-IWM-FAST-READ-XT !`(読取りだけ) | `floppy35-read` | [FLOPPY35.md](FLOPPY35.md) |
+| 5.25インチ | 3.5インチと同じ考え方のまとめ読み。先読みはない | 接続後に`0 GS-IWM-525-FAST-READ-XT !` | `floppy525` | `src/floppy525.fs` |
+| ブロック機器 | ゲスト側ファームウェアの転送命令を減らす | なし | `storage-firmware` | [STORAGE.md](STORAGE.md) |
 | 窓の更新 | 前の画像の表示が終わっていなければ、その画像を飛ばす | なし(高速経路の時だけ働く) | — | [PLAYER.md](PLAYER.md) |
 
 ## 65C816の仕組み

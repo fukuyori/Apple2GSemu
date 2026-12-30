@@ -1,4 +1,4 @@
-\ Comparison words for scripts/test-cpu-vectors.ps1: every transfer, register, given byte and the cycle count.
+\ Comparison words for cpu-vectors of scripts/test_data.py: every transfer, register, given byte and the cycle count.
 VARIABLE AV-CASE VARIABLE AV-BAD VARIABLE AV-CASES VARIABLE AV-TRANSFERS VARIABLE AV-AT VARIABLE AV-N
 VARIABLE AV-FAILED VARIABLE AV-PAIRS VARIABLE AV-SHOWN
 CREATE AV-EXPECTED 60000 4 * CELLS ALLOT

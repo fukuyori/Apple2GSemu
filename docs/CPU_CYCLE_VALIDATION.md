@@ -22,17 +22,11 @@ cycle列は `[address, value, outputs]`。outputsの各位置はVDA、VPA、VPB�
 
 callbackは診断用であり、スタック効果を守って戻る観測処理を渡す。callback自体のthrowは伝播し、その時点で完了したread/write副作用を巻き戻さない。GS-BUS-CLEAR/RESETはcallbackを解除する。時計の選択はcallbackを解除しない。通常はtraceをoffにして使う。
 
-`tests/cpu/cycle-vectors/trace.fs` は28検査で、off時の動作、byteと方向・cycle/tick、PEEK/POKE非記録、ROMの無視write、I/O副作用後の通知、I/O/未mapの例外、callback例外時の非rollback、reset時の解除、空スタックを確認した。
+`tests/cpu/cycle-vectors/trace.fs`(`python3 scripts/test.py bus-trace`)は28検査で、off時の動作、byteと方向・cycle/tick、PEEK/POKE非記録、ROMの無視write、I/O副作用後の通知、I/O/未mapの例外、callback例外時の非rollback、reset時の解除、空スタックを確認した。
 
 ## 比較手順
 
-```powershell
-pwsh -NoProfile -File scripts/test-cpu-cycles.ps1
-```
-
-既定は20ファイルの先頭各20件、計400件。`-SamplesPerFile` と `-Files` で小さい集合を選べる。配列はPowerShellから直接呼び出す（例：`./scripts/test-cpu-cycles.ps1 -Files @('06.n.json','04.n.json','14.n.json')`）。通常の失敗は終了コードを失敗にし、調査用 `-AllowMismatch` では不一致を報告して継続できる。診断28検査は先に別プロセスで実行する。各プロセスに期限を設ける。
-
-既存6ファイルのcacheがあれば `build/cpu-external/manifest.json` の固定revisionとSHA256を検査する。cacheがない場合や追加14ファイルは同revisionから取得して `build/cpu-cycles/` に保持し、取得内容のSHA256と件数を報告へ残す。追加cacheは初回の指紋を保存し、後の再実行でも指紋が変わっていないことを検査する。巨大な全命令集合を取得せず、選択したファイルだけを使用する。
+最初は20ファイルの先頭各20件、計400件を`test-cpu-cycles.ps1`で比べた。この400件は、次の「全命令の比較」の10,240例に含まれ、比べる項目も同じなので、2026-12-30に後者へまとめた(#4299)。
 
 全ケースでA/X/Y/S/D/DBR/PBR/PC/P/E、指定RAM、総logical cycle数を比較する。さらにcallbackの件数、各有効転送のaddress/value/read-write/論理cycle位置を比較する。抽象時計を使うためmachineTickも同じ期待cycle位置と比較する。物理refresh込みの時刻を外部JSONから合成しない。
 
@@ -40,11 +34,11 @@ emulationのS高byteなど物理的に強制される状態には実行前のCPU
 
 ### 全命令の比較
 
-```powershell
-pwsh -NoProfile -File scripts/test-cpu-vectors.ps1
+```
+python3 scripts/test.py cpu-vectors
 ```
 
-256命令×2モードの全512ファイルから先頭20例ずつ、計10,240例を比べる。236,265回の読み書きがすべて一致した(2026-12-27)。初回だけ同じrevisionから先頭部分を取得し(約14 MB)、`build/cpu-vectors/`に置く。取得した内容はSHA256で固定し、リポジトリには入れない。
+256命令×2モードの全512ファイルから先頭20例ずつ、計10,240例を比べる。236,265回の読み書きがすべて一致した(2026-12-27)。初回だけ同じrevisionから先頭部分を取得し(約14 MB)、`build/cpu-vectors/`に置く。取得した内容はSHA256で固定し、リポジトリには入れない。ネットから取得するので、名前を指定した時だけ動く。
 
 試験データと数え方が違う3命令は、スクリプトの中で期待値を明示して変えている。WDMは予約の2 byte目を読むこと、WAIとSTPは停止後の1周期を数えないこと。無効な周期の端子の値と、高速版のCPUは対象にしていない。高速版は`scripts/test.py cpu-fast`が標準版との一致を確かめる。
 

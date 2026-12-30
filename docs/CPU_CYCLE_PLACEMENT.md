@@ -45,7 +45,7 @@
 ## 検証と限界
 
 - `tests/cpu/bus-order.fs` はWDC由来の手製期待列15群。indexed read/store、direct indexed、stack relative indirect、16bit RMW/TSB/TRB、stack push/pull、JSR/PER、IRQ/NMI、RESET vector位置を確認する。
-- `scripts/test-cpu-cycles.ps1` はnative RMW・TSB/TRBも加えた固定400ケースで、有効転送アドレス・データ・方向・logical cycle・tick、状態、総cycleがすべて一致した。bus trace API自体の28検査も成功した。
+- `test-cpu-cycles.ps1`(今は`scripts/test.py cpu-vectors`に含む)はnative RMW・TSB/TRBも加えた固定400ケースで、有効転送アドレス・データ・方向・logical cycle・tick、状態、総cycleがすべて一致した。bus trace API自体の28検査も成功した。
 - 既存semantics 4211件、算術1168576件、最適化回帰1310767件も確認する。旧版と時刻まで完全一致させる比較は、この意図的修正の正しさの根拠には使わない。
 
 全256命令・全モードのbus位置を網羅したとはしない。現在の固定SSTで動いた命令とWDCの命令群から修正した処理を上表に分けて記録する。残りの末尾補完を一律に削除せず、必要な対象を独立列で追加検証する。機械時刻のrefresh/slow同期との統合性能は、メイン担当が直列に測定する。
