@@ -58,7 +58,7 @@ HDDとTools2のZIPは7-Zipが余剰4バイトで終了値2となる。一方、P
 
 ## 実操作と判定
 
-`scripts/test-os-file-operations.ps1` は既定の `Prepare` でバックアップ、私有コード、検証記録を固定する。後続段階も `-RunWindow` がなければコンパイルだけを行い、操作成功には数えない。[読取り検証の契約](PRODOS_READ.md)も参照。
+`tests/test-os-file-operations.ps1` は既定の `Prepare` でバックアップ、私有コード、検証記録を固定する。後続段階も `-RunWindow` がなければコンパイルだけを行い、操作成功には数えない。[読取り検証の契約](PRODOS_READ.md)も参照。
 
 1. **3799 / CopyTeach**：FinderでSYSTEMTOOLS2のTEACHをHARDDISKのルートへコピーし、完了後にエミュレーターの窓を閉じる。正常終了、保存世代、ファイルシステム、両フォークを検査する。
 2. **3800 / SaveText**：前段のHDDを引き継ぎ、3.5媒体をDISCQUESTへ交換する。Teachで `LEMON3119-SAVE-RESTART` を入力し、Text Onlyで `/DISCQUEST/LEMON.TEST` へ保存する。TXT・補助タイプ0、ASCII22バイト、または末尾にCRを1個加えた23バイトを受入条件に固定する。

@@ -1,4 +1,4 @@
-\ The player for scripts/test_app.py, with a main program that checks the gamepad.
+\ The player for tests/test_app.py, with a main program that checks the gamepad.
 \ T_DO is a list of steps: m the parts held, k the usage held on the keyboard, f the focus (0 or 1), number: so many pictures,
 \ j axis value: the stick (j0-32768), J show the joystick of the guest, <3 out, >3=path in, ? show the held keys and the first key, T the disk window with the text of T_TCL.
 ALSO GRAPHICS ALSO EXTENSION ALSO GS

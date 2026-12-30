@@ -16,9 +16,9 @@
 
 ### 自動試験
 
-`python3 scripts/test.py`で、窓を開かない試験98本を動かす(#4296)。小さな窓を開く3本は`--window`で加わる。Python 3とSigmaだけで動く。65C816を公開の試験データと比べる`cpu-vectors`と`cpu-decimal`は、ネットからデータを取得するので、名前を指定した時だけ動く。実行ファイルを動かす試験(`app-*`の10本と`monitor-basic`)と、MCUのROMを使う`mcu-firmware`と`host-reset-firmware`には、ROMが要る。一部には`wish`も要り、ない時は飛ばす。それまでの`scripts/test-<名前>.ps1`のうち102本は、検査数が同じことを2026-12-29と30に確かめてから削除した。過去の記録にある`test-<名前>`は、`scripts/test.py <名前>`にあたる。ただし、`test-app`は`app-load`、`test-app-disks`は`app-disks`と`app-disks-save`、`test-cpu-cycles`は`cpu-vectors`と`bus-trace`である。結果は`build/test/`に残る。次の14本は、PowerShellのスクリプトのまま残す(#4300)。
+`python3 tests/test.py`で、窓を開かない試験98本を動かす(#4296)。小さな窓を開く3本は`--window`で加わる。Python 3とSigmaだけで動く。65C816を公開の試験データと比べる`cpu-vectors`と`cpu-decimal`は、ネットからデータを取得するので、名前を指定した時だけ動く。実行ファイルを動かす試験(`app-*`の10本と`monitor-basic`)と、MCUのROMを使う`mcu-firmware`と`host-reset-firmware`には、ROMが要る。一部には`wish`も要り、ない時は飛ばす。それまでの`scripts/test-<名前>.ps1`のうち102本は、検査数が同じことを2026-12-29と30に確かめてから削除した。過去の記録にある`test-<名前>`は、`tests/test.py <名前>`にあたる。ただし、`test-app`は`app-load`、`test-app-disks`は`app-disks`と`app-disks-save`、`test-cpu-cycles`は`cpu-vectors`と`bus-trace`である。結果は`build/test/`に残る。次の14本は、PowerShellのスクリプトのまま残す(#4300)。
 
-| 残す試験(`scripts/test-<名前>.ps1`) | 理由 |
+| 残す試験(`tests/test-<名前>.ps1`) | 理由 |
 |---|---|
 | `player-state`、`player-state-floppy35`、`player-persistence`、`player-floppy525`、`prodos-read`、`rtc-time`、`storage-media` | 開発用の`run-player.ps1`と付属のスクリプトそのものを確かめる。窓は開かない |
 | `gui-os`、`input-button-native`、`input-focus-native`、`input-keyboard-native`、`input-mouse-native`、`os-file-operations`、`player-persistence-native` | Windowsの窓を使う。多くは人の操作が要る。入力や窓の処理を変えた時に、開始の指示を受けてから動かす |
@@ -80,8 +80,8 @@
 
 | 対象 | 実行と結果 | 制限 |
 | --- | --- | --- |
-| 資産調査 | `./scripts/inspect-assets.ps1` 成功。ROM 01の指紋、媒体の2IMG範囲とProDOSディレクトリを再取得 | OS版・全ファイル整合性・起動は未検証 |
-| 公開API | `python3 scripts/test.py p0`、capabilities/tasksとも終了0 | 描画/PCMは語登録のみ。実画面/実再生/実聴は、その後エミュレータで確かめた |
+| 資産調査 | `./tests/inspect-assets.ps1` 成功。ROM 01の指紋、媒体の2IMG範囲とProDOSディレクトリを再取得 | OS版・全ファイル整合性・起動は未検証 |
+| 公開API | `python3 tests/test.py p0`、capabilities/tasksとも終了0 | 描画/PCMは語登録のみ。実画面/実再生/実聴は、その後エミュレータで確かめた |
 | タスク | コピー受渡し、独立期待値、旧世代排除、成功/取消し/失敗回収に合格 | 全プロファイル・負荷・混合待機は未検証 |
 | タスク費用 | 16:31:37 JSTの再実行：20回×64 KiB、同期27443 µs、タスク150689 µs | installed Sigma 0.15.3、最適化方式は当時の版が残っていないため確認できない。CPU性能の根拠にはしない |
 | CPU資料表 | 全256 opcodeの重複/連続性、試験ID、BRA/BRL/STA[d]の採用値を確認 | 命令実行試験ではない |
@@ -94,21 +94,21 @@
 
 | 試験 | 結果 | 確認範囲 |
 | --- | --- | --- |
-| `scripts/test.py bus` | 35 checks PASS | RAM/ROM/I/O/alias、境界、抽象時間、イベント。同時刻はslot順 |
-| `scripts/test.py cpu` semantics | 4211 assertions PASS | 代表状態・境界、RESET保持、IRQ系、全256 opcodeのE/native M/X各組smoke |
+| `tests/test.py bus` | 35 checks PASS | RAM/ROM/I/O/alias、境界、抽象時間、イベント。同時刻はslot順 |
+| `tests/test.py cpu` semantics | 4211 assertions PASS | 代表状態・境界、RESET保持、IRQ系、全256 opcodeのE/native M/X各組smoke |
 | 同 arithmetic | 1168576 assertions PASS | 8bit ADC/SBC全入力、有効BCD全入力を独立整数oracleと照合 |
-| `tests/cpu/external.ps1`(今は`scripts/test.py cpu-vectors`に含む) | 120 cases PASS | SingleStepTests/65816の固定revision、6ファイル各20件。16bit/無効BCD代表を含むstate・指定メモリ照合 |
-| `scripts/test.py cpu-decimal` | 40000 cases PASS | 2026-12-29。即値のADC/SBC。8/16bit、二進/十進、無効なBCDの桁を含む。A・P・PCを照合 |
+| `tests/cpu/external.ps1`(今は`tests/test.py cpu-vectors`に含む) | 120 cases PASS | SingleStepTests/65816の固定revision、6ファイル各20件。16bit/無効BCD代表を含むstate・指定メモリ照合 |
+| `tests/test.py cpu-decimal` | 40000 cases PASS | 2026-12-29。即値のADC/SBC。8/16bit、二進/十進、無効なBCDの桁を含む。A・P・PCを照合 |
 | 命令テーブル | 全256件一致 | 実装の基本cycle値と資料対応CSVを比較 |
-| `scripts/measure-cpu.ps1` | 各5試行が下限通過 | メイン再実行の中央値NOP3.462M、RAM算術・分岐3.232M論理cycle/秒。詳細はCPU_PERFORMANCE参照 |
-| `scripts/test.py phase-clock` | 34 checks PASS | 注入値による純粋な位相・占有区間モデル。実機値の検証ではない |
-| `scripts/test.py compat-clock` | 52 checks PASS | 互換時計、refresh要求/slow境界/伸長、event・写像・データ維持。結合後の既存CPU・bus・外部120件も再実行PASS |
-| `scripts/measure-compat-cpu.ps1` | 期待状態・指紋検査成功、各5試行 | メイン中央値ROM NOP2.932M、RAM算術2.697M論理cycles/s。モデル仮想時間比1.024/1.035。余裕と判定対象をCOMPAT_CPU_PERFORMANCEに記録 |
+| `tests/measure-cpu.ps1` | 各5試行が下限通過 | メイン再実行の中央値NOP3.462M、RAM算術・分岐3.232M論理cycle/秒。詳細はCPU_PERFORMANCE参照 |
+| `tests/test.py phase-clock` | 34 checks PASS | 注入値による純粋な位相・占有区間モデル。実機値の検証ではない |
+| `tests/test.py compat-clock` | 52 checks PASS | 互換時計、refresh要求/slow境界/伸長、event・写像・データ維持。結合後の既存CPU・bus・外部120件も再実行PASS |
+| `tests/measure-compat-cpu.ps1` | 期待状態・指紋検査成功、各5試行 | メイン中央値ROM NOP2.932M、RAM算術2.697M論理cycles/s。モデル仮想時間比1.024/1.035。余裕と判定対象をCOMPAT_CPU_PERFORMANCEに記録 |
 | 高速化後の同条件測定 | 全3負荷×5試行が固定280万を通過 | 中央値ROM NOP4.913M、RAM算術3.636M、旧版再測定2.994M/2.738M。native16も3.157M→3.953M |
 | CPU/時計最適化回帰 | 1310767 / 262965検査成功 | raw状態、全decode flags、時計境界・custom hook・例外制約を検証 |
 | `scripts/test-optimization.ps1`(2026-12-30に削除) | 36592行が旧版と一致 | 別プロセス・別source。16 MiB最終RAM指紋も一致。全中間メモリの完全比較ではない |
 
-旧外部120件は最終状態と指定メモリの照合。後続の `test-cpu-cycles.ps1`(今は`scripts/test.py cpu-vectors`に含む)では固定20ファイル400件で状態・指定メモリ・総cycle・有効転送位置を比較し、すべて一致した。trace28検査とWDC由来の手製期待列15群も成功した。既存CPU・bus・時計回帰を再実行し成功。emulationの強制bitは初期状態へCPU-NORMALIZEを適用し、期待値は変えない。比較範囲と限界は [CPU_CYCLE_VALIDATION.md](CPU_CYCLE_VALIDATION.md) に記録。
+旧外部120件は最終状態と指定メモリの照合。後続の `test-cpu-cycles.ps1`(今は`tests/test.py cpu-vectors`に含む)では固定20ファイル400件で状態・指定メモリ・総cycle・有効転送位置を比較し、すべて一致した。trace28検査とWDC由来の手製期待列15群も成功した。既存CPU・bus・時計回帰を再実行し成功。emulationの強制bitは初期状態へCPU-NORMALIZEを適用し、期待値は変えない。比較範囲と限界は [CPU_CYCLE_VALIDATION.md](CPU_CYCLE_VALIDATION.md) に記録。
 
 転送位置改善後の互換時計結合・trace off測定は各5試行。中央値RAM NOP4.796M、ROM NOP4.828M、RAM算術3.528M logical cycles/s、各最小4.779M、4.734M、3.394Mで固定280万を維持した。高速化の旧版比較は `-Candidate tmp/3150-baseline-ec315b3` で再現確認した。新たに修正した転送位置を旧版の誤った時刻へ合わせる比較には使わない。
 

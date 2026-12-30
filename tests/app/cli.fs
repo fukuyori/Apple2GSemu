@@ -1,4 +1,4 @@
-\ For scripts/test_app.py: only the command line of the player; shows what it was given. Before it: GS-APP-VERSION.
+\ For tests/test_app.py: only the command line of the player; shows what it was given. Before it: GS-APP-VERSION.
 INCLUDE src/app-cli.fs
 : SHOW ( option -- ) DUP GS-APP-GIVEN? IF DUP GS-APP-NAME TYPE ." =[" GS-APP-VALUE TYPE ." ]" CR ELSE DROP THEN ;
 : T-MAIN GS-APP-ARGUMENTS CASE

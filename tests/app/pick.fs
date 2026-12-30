@@ -1,4 +1,4 @@
-\ The player for scripts/test_app.py, with a main program that checks the list of start scripts.
+\ The player for tests/test_app.py, with a main program that checks the list of start scripts.
 ALSO GRAPHICS ALSO EXTENSION ALSO GS
 \ Tk runs the text of T_TCL in place of showing the window.
 : T-HIDE GS-PICK-SCRIPT GS-PICK-SCRIPT-LENGTH S" wm deiconify .pick" SEARCH 0= THROW DROP S" eval $::env(T_TCL)" ROT SWAP MOVE ;

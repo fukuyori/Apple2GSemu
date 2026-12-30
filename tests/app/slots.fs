@@ -1,4 +1,4 @@
-\ The player for scripts/test_app.py, with a main program that checks the five saved states.
+\ The player for tests/test_app.py, with a main program that checks the five saved states.
 \ T_DO is a list of steps: >role=path put in, <role out, number: so many pictures, w role=value write into the disk,
 \ ? show the disks, kUSAGE press a key and let it go, t the title, s what the guest is like.
 ALSO GRAPHICS ALSO EXTENSION ALSO GS

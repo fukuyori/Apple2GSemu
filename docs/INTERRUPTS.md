@@ -41,7 +41,7 @@ CPUのI flagは要求線の表示に影響しない。IE offでもpendingは立�
 ## 試験とROM
 
 ```powershell
-python3 scripts/test.py interrupts
+python3 tests/test.py interrupts
 ```
 
 **98 checks PASS**。VBL前後、IE offのpending、再enable、C047両clear、quarter境界、1Hzの有理数境界、VGC片側clear、全gate組合せ、SCC同時要求保持、AN3、counter scan ack、catch up、時刻逆行、予約slot保護を独立に検証した。IRQ出力とpendingの違いを別々に照合した。

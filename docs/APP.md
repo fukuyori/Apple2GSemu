@@ -147,12 +147,12 @@ ZIPはSigmaの`ZIP-OPEN`などを使わず、`src/app-files.fs`が一覧を読�
 ## 試験
 
 ```sh
-python3 scripts/test.py app-cli app-script app-pick app-pad app-save app-state app-slots app-disks app-disks-save app-load
-python3 scripts/test.py app-state app-slots app-disks app-load --disk <System 6のハードディスク> \
+python3 tests/test.py app-cli app-script app-pick app-pad app-save app-state app-slots app-disks app-disks-save app-load
+python3 tests/test.py app-state app-slots app-disks app-load --disk <System 6のハードディスク> \
  --floppy35 <2IMG> --second <2IMG> --floppy525 <dsk> --char-rom roms/344s0047.bin
 ```
 
-引数のない`scripts/test.py`にも、この10本が入る。`app-cli`と`app-pick`の他には私有のROMが要り、`app-pick`、`app-pad`、`app-disks`には`wish`が要る。ない時は飛ばす。どれも窓は開かず、保存先は`build/test/<名前>/`の中を使う。`--disk`などを付けると、検査が増える。256 byteのPRAMは`--pram`で指定でき、省くと空のものを使う。試験の本体は`scripts/test_app.py`、試験用の実行ファイルのソースは`tests/app/`にある。
+引数のない`tests/test.py`にも、この10本が入る。`app-cli`と`app-pick`の他には私有のROMが要り、`app-pick`、`app-pad`、`app-disks`には`wish`が要る。ない時は飛ばす。どれも窓は開かず、保存先は`build/test/<名前>/`の中を使う。`--disk`などを付けると、検査が増える。256 byteのPRAMは`--pram`で指定でき、省くと空のものを使う。試験の本体は`tests/test_app.py`、試験用の実行ファイルのソースは`tests/app/`にある。
 
 - `app-reset`: キーボードとマウスの割込みを使っている時にControl-Resetしても、ROMが起動し直すことを確かめる。System 6の`--disk`を付けると、FinderからResetして、同じ画面のFinderへ戻ることも確かめる。
 - `app-state`: 続けて動かした時と、保存して`--resume`で続けた時のメモリーが同じことを確かめる。`--disk`などを付けると、ディスクの転送中や、キーとボタンを押したままの保存も含む。

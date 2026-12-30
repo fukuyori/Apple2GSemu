@@ -20,10 +20,10 @@ HOST-RESETはlayout cacheとtokenを初期化しない。純粋pointer stateが�
 
 Sigma側mouse queueは64件で超過時に古いeventを破棄する。取得済みstateは最後のsnapshotで回復するが、その前にSigma側で失われた短いclickを復元することはできない。pollerを短いCPU区間ごとに呼ぶ条件はplayer接続時に測定する。
 
-`python3 scripts/test.py input-host-poll`はnative APIをmockに置き換える独立試験。native windowとguest操作の受入は別に行う。
+`python3 tests/test.py input-host-poll`はnative APIをmockに置き換える独立試験。native windowとguest操作の受入は別に行う。
 
 1276検査が成功し(2026-12-27、マウスの取り込みを含む)、入力指紋は前後一致した。API呼出順、短click、境界の破棄と復帰、64件ずつの継続、空き64/65の境界、左右modifier、非対応scan、focus解放、resetの非破壊性を確認した。
 
 3717の旧source反例は、同じclient1000×800の同じpointer400/300に対し、FIT-ASPECT矩形0/70/1000/659→整数fit矩形148/168/704/464となるvector。raw counter7のままimage座標281/161→252/132へ変わり、旧pollerはdx=-29/dy=-14という偽移動を生成した。私有`tmp/input-host-old-layout-repro.fs/.log`と旧source copyへ保存した。補正後の`tests/input-host-layout.fs`は各rect成分/raw counter/安定sample、FIT変化後のbaseline、続く実移動、HOST-RESETでのcacheとFIFO保持をwindow無しで検証する。native FIT変更の実操作は3713で別に確認する。
 
-`python3 scripts/test.py input-host-layout`は38検査PASS。pure sampleだけでなくpoll全経路で偽移動が消え、直後の実移動を配送できることを確認した。既存poll試験1188件も再実行してPASSし、両方の入力指紋が前後一致した。native wrapperのheadless問合せはwindowを開かずに呼べることも確認した。
+`python3 tests/test.py input-host-layout`は38検査PASS。pure sampleだけでなくpoll全経路で偽移動が消え、直後の実移動を配送できることを確認した。既存poll試験1188件も再実行してPASSし、両方の入力指紋が前後一致した。native wrapperのheadless問合せはwindowを開かずに呼べることも確認した。

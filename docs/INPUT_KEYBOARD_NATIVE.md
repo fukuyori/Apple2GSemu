@@ -56,7 +56,7 @@ releaseのlParamはbit30/31を立てる。Capsにはrepeat bit30付きの重複d
 ## runnerと安全境界
 
 ```powershell
-pwsh -NoProfile -File scripts/test-input-keyboard-native.ps1
+pwsh -NoProfile -File tests/test-input-keyboard-native.ps1
 ```
 
 このコマンドは実windowを開く。再実行はmainの再開案内に従う。

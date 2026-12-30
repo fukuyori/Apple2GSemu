@@ -1,9 +1,9 @@
 # ProDOS保存ファイルの読取り検証
 
-`scripts/prodos-read.ps1` は2IMGのスナップショットを読取り専用で検査する。ゲスト側の保存操作を代行せず、ファイルや割当情報の修復・注入も行わない。
+`tests/prodos-read.ps1` は2IMGのスナップショットを読取り専用で検査する。ゲスト側の保存操作を代行せず、ファイルや割当情報の修復・注入も行わない。
 
 ```powershell
-. ./scripts/prodos-read.ps1
+. ./tests/prodos-read.ps1
 $image = Open-ProDosImage -Path ./build/example/exported.2mg
 $manifest = Get-ProDosManifest -Image $image
 $file = Read-ProDosFile -Image $image -Path /VOLUME/LEMON.TEST
@@ -32,4 +32,4 @@ extended fork記述子とProDOS索引の照合には [CiderPress ProDOS.cpp](htt
 
 extendedのディレクトリエントリ側EOFは512とする。[CiderPress2 ProDOS_FileEntry.cs](https://github.com/fadden/CiderPress2/blob/3134148daf0436b1197085fa4fe7f255beb2e9de/DiskArc/FS/ProDOS_FileEntry.cs) の `EndOfFile` 説明とextended処理も、extended key blockの長さ512と明記する。実際の両フォークのEOFはkey block内の各記述子を使用する。旧CiderPressが読取り時にディレクトリ側EOFを使用しないことだけでは、その値の整合性を保証できないため、512以外は本試験の厳密ゲートで拒否する。
 
-独立試験は `pwsh -NoProfile -File scripts/test-prodos-read.ps1`。ゲストに装着しない合成画像のみを専用 `build/prodos-read-test-*` に作成し、疎ファイル、両フォーク、親子ディレクトリ、破損拒否、入力・実装の指紋保持を検査する。実媒体とゲスト操作の検証はこの合成試験と別に行う。
+独立試験は `pwsh -NoProfile -File tests/test-prodos-read.ps1`。ゲストに装着しない合成画像のみを専用 `build/prodos-read-test-*` に作成し、疎ファイル、両フォーク、親子ディレクトリ、破損拒否、入力・実装の指紋保持を検査する。実媒体とゲスト操作の検証はこの合成試験と別に行う。

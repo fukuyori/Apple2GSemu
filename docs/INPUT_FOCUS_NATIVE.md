@@ -47,7 +47,7 @@
 原因切り分けの次回採取には`-Run -HeldOnly`を使う。初期click→解放待ち→stage A→保持Hだけを実行し、成功時もその場で閉じる。sinkを生成せず窓を切り替えない。成功markerはINPUT-HELD-NATIVE-PASSであり、focus喪失/復帰の受入とは別。失敗時もHの個別状態を採取する。click後約5秒の見込み（実測前）、初期click待機は最大60秒、全体上限を120秒で実行する。
 
 ```powershell
-pwsh -NoProfile -File scripts/test-input-focus-native.ps1 -Run -HeldOnly -TimeoutSeconds 120
+pwsh -NoProfile -File tests/test-input-focus-native.ps1 -Run -HeldOnly -TimeoutSeconds 120
 ```
 
 試験概要を説明し、レモンの開始指示を受けて18:19:39に実行した。PID10780/HWND40113394で実foreground取得、初回clickのpress/release、解放の250ms連続安定、stage Aの空入力検査まで成功した。次の保持待機でREG2=$FCFFとhost left-button=1が2秒以内に同時成立せず、-4822で停止した。別窓へ切り替えるstage Lには進んでいない。入力指紋一致、専用child/window終了を確認し、ログを`build/input-focus-native-1819/`へ保存する。保持指示直後の実foregroundはSigma、native focus=true、capture=falseだった。既存ログにはREG2とbuttonの個別値が無く、停止条件のどちらが満たされなかったかは、このログから確定できない。
@@ -62,10 +62,10 @@ pwsh -NoProfile -File scripts/test-input-focus-native.ps1 -Run -HeldOnly -Timeou
 
 ```powershell
 # 既定はheadless compileだけ。windowを開かない。
-pwsh -NoProfile -File scripts/test-input-focus-native.ps1
+pwsh -NoProfile -File tests/test-input-focus-native.ps1
 
 # mainの開始通知後だけ実行する。
-pwsh -NoProfile -File scripts/test-input-focus-native.ps1 -Run
+pwsh -NoProfile -File tests/test-input-focus-native.ps1 -Run
 ```
 
 runnerは`Local\Apple2gsGuiAcceptance`を排他取得し、Sigma PID/class=`SigmaGraphicsWindow`と専用sinkのPID/class=`Apple2gsFocusSinkWindow`を各操作前に照合する。sinkはDefWindowProcを使う専用top-level classで、保持検査後にrunnerのSTA threadへ作り、非activate表示する。生成前後のcapture/focusも観測し、window生成による変化と切替要求を区別する。正常な`SetForegroundWindow`だけでfocusを移す。拒否時には、指定されたSigmaまたは「Apple2gs Focus Sink (test only)」を人がクリックする60秒の待機がある。全体にも有限timeoutがあり、終了時はown Sigmaとsinkだけを片付ける。

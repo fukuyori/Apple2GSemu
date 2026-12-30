@@ -1,6 +1,6 @@
 # 実ROM GUIのnative入力fixture
 
-3715。`tests/gui-os.fs`は定義のみを追加し、ロードでwindowを開かない。main所有の`scripts/test-gui-os.ps1`が私有snapshotへコピーし、`@@WORK@@`を専用work directoryへ置換して実行する。PATH上の`sigma`を使い、ROM/MCU/媒体原本は変更しない。
+3715。`tests/gui-os.fs`は定義のみを追加し、ロードでwindowを開かない。main所有の`tests/test-gui-os.ps1`が私有snapshotへコピーし、`@@WORK@@`を専用work directoryへ置換して実行する。PATH上の`sigma`を使い、ROM/MCU/媒体原本は変更しない。
 
 ## 実行方法と現在の結果
 
@@ -12,13 +12,13 @@
 
 ```powershell
 # Forth定義とC# helperだけをコンパイルする。
-pwsh -NoProfile -File scripts/test-gui-os.ps1
+pwsh -NoProfile -File tests/test-gui-os.ps1
 # 定義に加え、合成したPowerShell runnerの構文を検査する。windowやROM実行は開始しない。
-pwsh -NoProfile -File scripts/test-gui-os.ps1 -PrepareOnly
+pwsh -NoProfile -File tests/test-gui-os.ps1 -PrepareOnly
 # 実押下modeも画面無しで検査する。
-pwsh -NoProfile -File scripts/test-gui-os.ps1 -PrepareOnly -PhysicalMouse
+pwsh -NoProfile -File tests/test-gui-os.ps1 -PrepareOnly -PhysicalMouse
 # 3713/3714の受入後、クリック可能な時にmainが直列実行する。
-pwsh -NoProfile -File scripts/test-gui-os.ps1 -RunWindow -PhysicalMouse `
+pwsh -NoProfile -File tests/test-gui-os.ps1 -RunWindow -PhysicalMouse `
   -StorageImage 'disks/System Software 6.0.1 Harddisk (1989)(Apple).zip' `
   -Pram 'build/pram-probe-3635/PRAM-ROM01-tool-verified-20261223.bin'
 ```

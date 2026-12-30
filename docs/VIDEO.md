@@ -34,7 +34,7 @@ floating busはlegacy scannerからmainのslow RAMを読み、最初の5 HBL cyc
 
 画面を外から書き換えた場合は`GS-VIDEO-INVALIDATE`を呼ぶ。`GS-VIDEO-DRAW-CACHED`を直接呼んだ行は、次の描画で比較からやり直す。
 
-`GS-VIDEO-PER-CELL`をTRUEにすると、1 cellずつ描き、枠を1 slotずつ塗る従来処理になる。`scripts/test.py video-batch`は両方を同じ乱数操作で動かし、画面・枠・内部状態を照合する。
+`GS-VIDEO-PER-CELL`をTRUEにすると、1 cellずつ描き、枠を1 slotずつ塗る従来処理になる。`tests/test.py video-batch`は両方を同じ乱数操作で動かし、画面・枠・内部状態を照合する。
 
 ## 検証
 
@@ -42,19 +42,19 @@ floating busはlegacy scannerからmainのslow RAMを読み、最初の5 HBL cyc
 
 | runner | 結果 |
 | --- | --- |
-| scripts/test.py video-render | 323076検査。手製期待画素と境界、各mode、C021のRGB非影響 |
-| scripts/test.py video-timing | 50961検査。全行/cycle、scanner、counter、VBL、blank保持、I/O委譲、SHR例外 |
-| scripts/test.py video-order | 197検査。境界ちょうどに終わる書込み、同tickのslow/shadow/aux write前描画、switch readの変更前bus値、host監視範囲、例外 |
-| scripts/test.py video-cache | 7311592検査。全mode・状態変化でstateless画像と一致、依存byte、invalidate |
-| scripts/test.py video-static | 2915044検査。全frame tickのcursor、static skip、write/設定変更、FLASH16/32、複数frame |
-| scripts/test.py video-host | 26検査。synthetic画像をnative windowへ計5枚、描画待機、borderと縦複製、再open、自動close |
-| scripts/test.py video-integration | 10検査。実renderer画像をnative windowへ送信・描画待機し、色と行複製を確認 |
+| tests/test.py video-render | 323076検査。手製期待画素と境界、各mode、C021のRGB非影響 |
+| tests/test.py video-timing | 50961検査。全行/cycle、scanner、counter、VBL、blank保持、I/O委譲、SHR例外 |
+| tests/test.py video-order | 197検査。境界ちょうどに終わる書込み、同tickのslow/shadow/aux write前描画、switch readの変更前bus値、host監視範囲、例外 |
+| tests/test.py video-cache | 7311592検査。全mode・状態変化でstateless画像と一致、依存byte、invalidate |
+| tests/test.py video-static | 2915044検査。全frame tickのcursor、static skip、write/設定変更、FLASH16/32、複数frame |
+| tests/test.py video-host | 26検査。synthetic画像をnative windowへ計5枚、描画待機、borderと縦複製、再open、自動close |
+| tests/test.py video-integration | 10検査。実renderer画像をnative windowへ送信・描画待機し、色と行複製を確認 |
 
 `build/video-demo.png` の合成文字・LoRes・HiRes画像もメインで目視した。これはROM画面や物理モニター提示の検証ではない。CPU/bus/clock、MMU566、shadow395149、診断器26、外部400ケースも再実行成功。
 
 ## 結合性能
 
-`scripts/measure-compat-cpu.ps1 -Program tests/perf/video-cpu.fs -ReportName video-cpu-after-static`。同一Sigma、warmup除外後5試行、source指紋一致。CPUを最大512論理cycleの区間で進め、その都度rasterを処理する。SHOW・入力・音声・ROM・OSは含めない。
+`tests/measure-compat-cpu.ps1 -Program tests/perf/video-cpu.fs -ReportName video-cpu-after-static`。同一Sigma、warmup除外後5試行、source指紋一致。CPUを最大512論理cycleの区間で進め、その都度rasterを処理する。SHOW・入力・音声・ROM・OSは含めない。
 
 | 負荷 | 初回中央値 | static改善後中央値 | 最小値 | 仮想時間比の中央値/最小 |
 | --- | ---: | ---: | ---: | ---: |

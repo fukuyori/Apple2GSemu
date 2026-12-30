@@ -7,7 +7,7 @@
 ## ビルド方法
 
 ```powershell
-pwsh -NoProfile -File scripts/build-sigma-test.ps1
+pwsh -NoProfile -File tests/build-sigma-test.ps1
 ```
 
 参照先 `D:\home\source\zig\forthz` のソースを変更せず、生成物をこのリポジトリの `build/sigma-release`、ローカルキャッシュを `tmp/sigma-local-cache`、グローバルキャッシュを `tmp/sigma-global-cache` に置く。参照先の既存 `zig-out` やローカルキャッシュは出力先にしない。生成物とキャッシュはGit除外対象である。

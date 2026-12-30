@@ -33,7 +33,7 @@ EXPORT/IMPORTはcallerのfile handleを使う独自の合成形式であり、WO
 既存Sigmaを使用し、再buildしない。GUI・実ROM・OS・実媒体は使わない。
 
 ```
-python3 scripts/test.py iwm-flux floppy-track gcr synthetic-floppy
+python3 tests/test.py iwm-flux floppy-track gcr synthetic-floppy
 ```
 
 4試験、合計464063検査が成功。各runnerで入力hash一致・stderr空・専用Sigma終了を確認した。SigmaのSHA256は`46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82`。GCR形式の根拠・独立vectorは[GCR_REFERENCE.md](GCR_REFERENCE.md)。

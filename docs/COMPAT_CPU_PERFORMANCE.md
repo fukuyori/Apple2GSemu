@@ -17,7 +17,7 @@
 - 仮想秒は `GS-TICKS / (28636363 / 2)`。この周波数は[MAMEの参照モデル](https://github.com/mamedev/mame/blob/master/src/mame/apple/apple2gs.cpp)の公称値に基づき、実機実測値ではない。
 
 ```powershell
-./scripts/measure-compat-cpu.ps1
+./tests/measure-compat-cpu.ps1
 ```
 
 結果は `build/compat-cpu-performance.json`、各プロセスのstdout/stderrは `build/compat-cpu-performance/`。期待PC・レジスター・RAM値・論理サイクル数・データスタック空・PASS marker・終了コード・stderr・timeoutを検査する。
@@ -46,7 +46,7 @@ CPUの3負荷は仮想時間比の中央値が1以上だった。NOPの最小tri
 
 ## 同じsrcでの抽象時計との比較
 
-直後に既存の `scripts/measure-cpu.ps1` を同じHEAD・同じsrc・同じバイナリで5trial再実行した。初期化を除いた同じ命令列・読書きループの論理cycles/sを比較する。抽象時計のtick=1は物理時間へ換算しない。比較JSONは `build/cpu-performance.json`。
+直後に既存の `tests/measure-cpu.ps1` を同じHEAD・同じsrc・同じバイナリで5trial再実行した。初期化を除いた同じ命令列・読書きループの論理cycles/sを比較する。抽象時計のtick=1は物理時間へ換算しない。比較JSONは `build/cpu-performance.json`。
 
 | 負荷 | 抽象時計 中央値cycles/s | 互換時計 中央値cycles/s | 互換／抽象の速度比 | 同じ論理cyclesの時間増 |
 | --- | ---: | ---: | ---: | ---: |

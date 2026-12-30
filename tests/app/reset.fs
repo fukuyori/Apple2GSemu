@@ -1,4 +1,4 @@
-\ The player for scripts/test_app.py: Control-Reset at picture T_AT while the guest uses the interrupts of C027.
+\ The player for tests/test_app.py: Control-Reset at picture T_AT while the guest uses the interrupts of C027.
 : T-WORD ( a u -- n ) GETENV DUP 0= IF 2DROP 0 EXIT THEN 0 0 2SWAP >NUMBER 2DROP DROP ;
 VARIABLE T-PICTURE VARIABLE T-AT VARIABLE T-ENABLE VARIABLE T-AFTER
 : T-CHARACTER { x y -- char } GS-SLOW 1024 + y 7 AND 128 * + y 3 RSHIFT 40 * + x + C@ 127 AND DUP 32 < IF 64 + THEN ;

@@ -40,7 +40,7 @@ GS-VIDEO-TIMING-RESET GS-VIDEO-ATTACH
 0はこの例で明示した検証用秒値であり、通常起動の既定値ではない。RTCはvideoより先にattachして下流に置く。videoがC034のborderを更新してからRTCへ委譲する。chain構築後に下流deviceだけを再attachしない。
 
 ```powershell
-python3 scripts/test.py clock
+python3 tests/test.py clock
 ```
 
 **2987 checks PASS**。全256PRAM番地の手製transaction、基本alias、WP、秒byte読書き、32bit wrap、有理数の秒境界、完了時点のdata、reset中の時刻保持、busy・方向・command例外、MMU＋videoのborder共有を検証した。Sigma SHA256は`46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82`。
@@ -50,8 +50,8 @@ python3 scripts/test.py clock
 
 ## 通常ROM診断への接続（2026-12-23）
 
-`scripts/trace-rom.ps1`は既定でPCのローカル日時を一度取得する。UTCへの変換は行わず、1904-01-01からの暦上の秒差を整数で切り捨てて32bitへ丸め、`GS-MACHINE-RTC-POWER-ON`へ渡す。以後ホスト時刻をRTCへ再注入しない。経過は仮想tickだけで進める。
+`tests/trace-rom.ps1`は既定でPCのローカル日時を一度取得する。UTCへの変換は行わず、1904-01-01からの暦上の秒差を整数で切り捨てて32bitへ丸め、`GS-MACHINE-RTC-POWER-ON`へ渡す。以後ホスト時刻をRTCへ再注入しない。経過は仮想tickだけで進める。
 
-再現試験は`-RtcSeconds <uint32>`で固定秒を指定できる。`Get-Help ./scripts/trace-rom.ps1 -Parameter RtcSeconds`で説明を確認できる。診断の既定命令上限は100万。reportのrtc欄にsource、初期秒、取得日時とtimezone、終了時秒、転送総数と直近256転送を残す。固定秒指定時はhost取得日時をnullにする。
+再現試験は`-RtcSeconds <uint32>`で固定秒を指定できる。`Get-Help ./tests/trace-rom.ps1 -Parameter RtcSeconds`で説明を確認できる。診断の既定命令上限は100万。reportのrtc欄にsource、初期秒、取得日時とtimezone、終了時秒、転送総数と直近256転送を残す。固定秒指定時はhost取得日時をnullにする。
 
 通常起動と固定秒の反復実行は、いずれもROM43376命令後のADB E1:C026 readまで到達した。固定秒2回はCPU状態とRTC記録が一致。`-RtcSeconds 0`も固定値として受理され、PC日時へ置き換わらないことを確認した。RTC転送は8704件、逆のbit5解釈を使わずcommand/address/data列が成立した。機体結合43、診断器39、日時変換18検査も成功した。

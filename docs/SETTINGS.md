@@ -87,4 +87,4 @@ PAD 8D763708-C8047 E7E62C28...       # Thexder (1987)(Sierra).zip
 
 ## 試験
 
-`scripts/test.py app-save`(設定した時の保存、強制終了の後に残ること、壊れたファイル、2つの同時起動、番号がPRAMで変わらないこと)、`scripts/test.py app-pad`(割当てと画面)、`scripts/test.py input-keyboard`(Ctrl+F2とOption+F2)。`scripts/test_app.py`が保存先の環境変数を作業用のフォルダーへ変えるので、利用者の設定には触れない。
+`tests/test.py app-save`(設定した時の保存、強制終了の後に残ること、壊れたファイル、2つの同時起動、番号がPRAMで変わらないこと)、`tests/test.py app-pad`(割当てと画面)、`tests/test.py input-keyboard`(Ctrl+F2とOption+F2)。`tests/test_app.py`が保存先の環境変数を作業用のフォルダーへ変えるので、利用者の設定には触れない。

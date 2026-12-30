@@ -12,7 +12,7 @@ $outDir = Join-Path $root "build/$ReportName"
 New-Item -ItemType Directory -Force $outDir | Out-Null
 function Get-Fingerprints {
     $files = @(Get-ChildItem (Join-Path $root 'src') -Recurse -File -Filter '*.fs')
-    $files += Get-Item (Join-Path $root $Program), (Join-Path $root 'scripts/measure-compat-cpu.ps1')
+    $files += Get-Item (Join-Path $root $Program), (Join-Path $root 'tests/measure-compat-cpu.ps1')
     @($files | Sort-Object FullName | ForEach-Object {
         [ordered]@{ file=[IO.Path]::GetRelativePath($root,$_.FullName); sha256=(Get-FileHash -LiteralPath $_.FullName).Hash }
     })

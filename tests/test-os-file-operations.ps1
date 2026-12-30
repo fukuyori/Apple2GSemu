@@ -186,7 +186,7 @@ try {
   $guardList.Add((Get-OFFingerprint $Sigma))
   $snapshot=Join-Path $work 'project'
   $snapshotFiles=@(Get-ChildItem (Join-Path $repo 'src') -Recurse -File -Filter '*.fs'|ForEach-Object FullName)
-  $snapshotFiles+=@('run-player.ps1','trace-rom.ps1','player-state.ps1','player-floppy35.ps1','rtc-time.ps1','storage-media.ps1','prodos-read.ps1'|ForEach-Object{Join-Path $repo "scripts/$_"})
+  $snapshotFiles+=@('run-player.ps1','trace-rom.ps1','player-state.ps1','player-floppy35.ps1','rtc-time.ps1','storage-media.ps1','prodos-read.ps1'|ForEach-Object{Join-Path $repo "tests/$_"})
   $snapshotFiles+=Join-Path $repo 'tests/rom/diagnostic.fs'
   foreach($file in $snapshotFiles){
    $guardList.Add((Get-OFFingerprint $file))
@@ -195,7 +195,7 @@ try {
   }
   $guardList.Add((Get-OFFingerprint $PSCommandPath))
   $controller=Join-Path $work 'controller.ps1';$guardList.Add((Copy-OFNew $PSCommandPath $controller))
-  . (Join-Path $snapshot 'scripts/prodos-read.ps1')
+  . (Join-Path $snapshot 'tests/prodos-read.ps1')
   $hd=Open-ProDosImage -Path $assets.StorageImage
   $tools=Open-ProDosImage -Path $assets.ToolsImage
   $target=Open-ProDosImage -Path $assets.TargetImage
@@ -210,8 +210,8 @@ try {
    $guardList.Add((Get-OFFingerprint $manifestPath))
   }
   $plan=[pscustomobject]@{SchemaVersion=1;Work=$work;Repo=$repo;Sigma=$Sigma;Assets=$assets;MouseMotionPolicy='coalesced';
-   Runner=(Join-Path $snapshot 'scripts/run-player.ps1');Checker=(Join-Path $snapshot 'scripts/prodos-read.ps1');
-   StateHelper=(Join-Path $snapshot 'scripts/player-state.ps1');Controller=$controller;
+   Runner=(Join-Path $snapshot 'tests/run-player.ps1');Checker=(Join-Path $snapshot 'tests/prodos-read.ps1');
+   StateHelper=(Join-Path $snapshot 'tests/player-state.ps1');Controller=$controller;
    HdTeachPath=$hdTeach;DocumentPath=$document;Teach=$teach;Text='LEMON3119-SAVE-RESTART';
    TextAcceptedForms=@('ASCII 22 bytes','ASCII 22 bytes followed by one CR');TargetVolume=$target.Volume.Name}
   $planPath=Join-Path $work 'plan.json';Write-OFNewJson $planPath $plan;Set-OFReadOnly $planPath

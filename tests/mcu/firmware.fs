@@ -1,4 +1,4 @@
-\ Real, fingerprinted MCU firmware is preloaded by scripts/test.py mcu-firmware.
+\ Real, fingerprinted MCU firmware is preloaded by tests/test.py mcu-firmware.
 \ No firmware bytes are embedded in this fixture; no RAM values are patched.
 VARIABLE MF-CHECKS VARIABLE MF-RAM51-WRITES VARIABLE MF-READS
 VARIABLE MF-EXPECTED VARIABLE MF-START-CYCLES VARIABLE MF-ROM-QUERIES

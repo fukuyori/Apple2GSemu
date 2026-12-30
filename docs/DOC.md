@@ -16,15 +16,15 @@ core loaderは`src/doc.fs`を読み込むが、自動接続しない。MMU reset
 
 oscillatorの内部値は`GS-DOC-TIME`より遅れていることがある。変数を直接読む診断は、先に`GS-DOC-SYNC`を呼ぶ。`GS-DOC-REG@`と`GS-DOC-REG!`は自分で追いつく。`GS-DOC-RAM`を直接書いた場合は`GS-DOC-FORGET-ALL`で予測を捨てる。
 
-`GS-DOC-STEPWISE`をattach前にTRUEにすると、1 slotごとにeventを入れる従来処理になる。`scripts/test.py doc-batch`は両方を同じ乱数操作で動かし、IRQの全edgeの時刻、読取り値、RAM、最終状態を照合する。
+`GS-DOC-STEPWISE`をattach前にTRUEにすると、1 slotごとにeventを入れる従来処理になる。`tests/test.py doc-batch`は両方を同じ乱数操作で動かし、IRQの全edgeの時刻、読取り値、RAM、最終状態を照合する。
 
 ## 波形の合成
 
 2026-12-25。`GS-DOC-MIX-ON`(初期値FALSE)をTRUEにすると、声ごとの`(標本-128)×音量の段階`を`GS-DOC-MIX-BUFFER`へ加える。1区画は544 tick(32声の走査周期)、毎秒26,320区画、4,096区画の循環。区画の値は、その先頭時刻に出ている声の合計。読む側が値を取り出して0へ戻す。振幅変調(mode 2の奇数番の声)は、隣の声の音量として反映し、その声自身の音は加えない(2026-12-26に修正。以前は加算していた)。合成は、ゲストから見える状態を変えない。実際のゲームでも、消音の有無で割込みと状態が変わらないことを確かめた([VALIDATION.md](VALIDATION.md)、#3124)。
 
-`scripts/test.py doc-batch`は、まとめ処理と1スロットずつの処理で合成結果の全区画を照合し、合成の有無で状態が変わらないことも確かめる。どちらも同じ合成の考え方に基づくため、共通の誤りは見つけられない。
+`tests/test.py doc-batch`は、まとめ処理と1スロットずつの処理で合成結果の全区画を照合し、合成の有無で状態が変わらないことも確かめる。どちらも同じ合成の考え方に基づくため、共通の誤りは見つけられない。
 
-`scripts/test.py doc-mix`は、既知のregister列に対する合成結果を、訪問順と時刻から手で導いた期待値と照合する。音量の表は、式から計算した値とも照合する。対象は、1声、2声の合計、少ない声数、one-shot、0による終了、swap、sync、振幅変調(声数2種、隣の声が停止中、声31)。まとめ処理と1スロットずつの処理の両方で、一度に進めた場合と細かく進めた場合を調べる。
+`tests/test.py doc-mix`は、既知のregister列に対する合成結果を、訪問順と時刻から手で導いた期待値と照合する。音量の表は、式から計算した値とも照合する。対象は、1声、2声の合計、少ない声数、one-shot、0による終了、swap、sync、振幅変調(声数2種、隣の声が停止中、声31)。まとめ処理と1スロットずつの処理の両方で、一度に進めた場合と細かく進めた場合を調べる。
 
 音量の段階は、`GS-DOC-MEASURED! ( flag -- )`で切り替える(2026-12-26、tque3885)。
 
@@ -57,17 +57,17 @@ registerへの書込みの直後の枠では、pointerに関係なく同じregis
 
 重なった回数は`GS-DOC-GLU-COUNTS`に数え、診断の`doc.overlaps`へ出力する。根拠はMAMEの記述で、DOCGRADEの測定によると説明されている。CPUの1 cycle内の位相は再現していないため、境界の1〜数tickは実機と違う可能性がある。
 
-swapで奇数番から偶数番へ戻る時の1標本分の無音(Apple Technical Note 11)は再現し、`scripts/test.py doc-mix`で確かめている。analog filterと、長時間のregister減衰は再現していない。理由は[DOC_REFERENCE.md](DOC_REFERENCE.md#音源の細部の調査2026-12-26tque3886)。ROM診断はheadlessで、音が出たという検証にはしない。音の出力は[PLAYER.md](PLAYER.md)を参照。
+swapで奇数番から偶数番へ戻る時の1標本分の無音(Apple Technical Note 11)は再現し、`tests/test.py doc-mix`で確かめている。analog filterと、長時間のregister減衰は再現していない。理由は[DOC_REFERENCE.md](DOC_REFERENCE.md#音源の細部の調査2026-12-26tque3886)。ROM診断はheadlessで、音が出たという検証にはしない。音の出力は[PLAYER.md](PLAYER.md)を参照。
 
 ## 検証と診断
 
 ```powershell
-python3 scripts/test.py doc
-python3 scripts/test.py doc-batch
-python3 scripts/test.py doc-mix
-python3 scripts/test.py machine
-python3 scripts/test.py rom-diagnostic
-pwsh -NoProfile -File scripts/trace-rom.ps1 -Video -RtcSeconds 3880865506
+python3 tests/test.py doc
+python3 tests/test.py doc-batch
+python3 tests/test.py doc-mix
+python3 tests/test.py machine
+python3 tests/test.py rom-diagnostic
+pwsh -NoProfile -File tests/trace-rom.ps1 -Video -RtcSeconds 3880865506
 ```
 
 独立試験は異なる波形値でsample順序を区別し、oscillator数・slot周期・IRQ提示/解除の境界、遅延read、RAM wrap、mode、strict境界を観測値で照合する。機体試験は実DOC eventからIRQを発生させ、ack後にも別sourceが残ることを確認する。

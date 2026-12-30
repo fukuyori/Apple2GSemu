@@ -1,4 +1,4 @@
-"""The tests of the standalone player for scripts/test.py. No window is opened and no save of the user is touched.
+"""The tests of the standalone player for tests/test.py. No window is opened and no save of the user is touched.
 
 Each test builds an executable from the source of the player and a main program of tests/app/, starts it many
 times with files made here, and checks its text, its exit code and the files it leaves. LOCALAPPDATA, where the
@@ -1288,7 +1288,7 @@ def load(app):
     if disk and floppy35 and WINDOWS and shutil.which('pwsh'):
         options = {'--disk': disk, '--floppy35': floppy35, '--floppy525': floppy525, '--char-rom': char_rom}
         running = start('compare', {k: v for k, v in options.items() if v})
-        command = ['-NoProfile', '-File', join(ROOT, 'scripts', 'run-player.ps1'), '-Headless', '-NoPersistence', '-FastTicks', '238944',
+        command = ['-NoProfile', '-File', join(ROOT, 'tests', 'run-player.ps1'), '-Headless', '-NoPersistence', '-FastTicks', '238944',
                    '-WaitMilliseconds', '0', '-MaxSlices', str(pictures), '-RtcSeconds', str(seconds), '-Rom', app.rom,
                    '-McuRom', app.mcu_rom, '-Pram', pram, '-StorageImage', disk, '-Floppy35Image', floppy35, '-Sigma', app.sigma]
         command += (['-CharacterRom', char_rom] if char_rom else []) + (['-Floppy525Image', floppy525] if floppy525 else [])

@@ -19,8 +19,8 @@ NEXTは時刻、次にslot番号で比較する。同tickへcallbackが再登録
 `tests/timing-index.fs` は別名の全64slot走査モデルを参照し、各操作後の公開状態・callback順を比較する。固定期待値の境界群と3seed×2000操作を含み、同tick再登録、満杯、GS-NEVER、clock hook、取消・CLEAR、例外とstale NEXTを照合する。5,118,797検査が成功した。
 
 ```powershell
-python3 scripts/test.py timing-index
-python3 scripts/test.py --help
+python3 tests/test.py timing-index
+python3 tests/test.py --help
 ```
 
 実ROM/実MCU、同じHDD・SystemTools2・PRAM、固定RTC、Wait0、同じ3200万命令のheadless比較は、基準444.155秒、候補389.724秒。呼出し全体の単発比較であり、統計的な性能保証や実画面の操作感へ転用しない。

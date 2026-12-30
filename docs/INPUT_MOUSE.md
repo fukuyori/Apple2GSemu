@@ -8,7 +8,7 @@ device resetでgenerationが変わった時は、最新のphysicalbuttonだけ�
 
 `GS-INPUT-MOUSE-RESET`はbridgeの観測値だけを初期化し、deviceとhost FIFOを消さない。初回起動はhost RESET、MCU POWER-ON、bridge ATTACHの順。未接続または別backendがMCU hookを所有する時のDELIVERは-4804で停止する。
 
-`scripts/test.py input-mouse`は92検査に成功した(うち45件は下記のカーソルの一本化)。非対称dx/dy、press/release FIFO、満杯再試行、reset世代障壁、再同期中の満杯、baseline取り直し、MCU POWER-ON後の再接続を確認した。入力指紋は前後一致し、既存host状態の独立5181検査も成功した。OS操作の統合診断は3688以降で分けて行う。
+`tests/test.py input-mouse`は92検査に成功した(うち45件は下記のカーソルの一本化)。非対称dx/dy、press/release FIFO、満杯再試行、reset世代障壁、再同期中の満杯、baseline取り直し、MCU POWER-ON後の再接続を確認した。入力指紋は前後一致し、既存host状態の独立5181検査も成功した。OS操作の統合診断は3688以降で分けて行う。
 
 ## 集約方式の選択（3832）
 

@@ -1,4 +1,4 @@
-\ The player for scripts/test_app.py, with a main program that checks --resume.
+\ The player for tests/test_app.py, with a main program that checks --resume.
 \ T_MODE: 0 goes on without a save, 1 saves and ends, 2 goes on after BEGIN. T_UNTIL: go on in small steps until
 \ 1 a hard disk transfer or 2 a floppy transfer is under way. T_HOLD: hold two keys and the mouse button.
 ALSO EXTENSION ALSO GS

@@ -3,7 +3,7 @@
 2026-12-18、2026-12-23追記。tque 3175／3182。Monitor/BASIC起動完了とは別の、上限付きheadless実行である。
 
 ```powershell
-pwsh -NoProfile -File scripts/trace-rom.ps1 -Rom roms/ROM -Video -MaxInstructions 1000000 -TraceEntries 32
+pwsh -NoProfile -File tests/trace-rom.ps1 -Rom roms/ROM -Video -MaxInstructions 1000000 -TraceEntries 32
 ```
 
 選定したROM01のサイズ・SHA256を検査し、読み取り専用でロードする。SCCは機体の明示接続APIで初期化し、IRQをsourceごとにOR集約する。RTCはPCローカル日時を起動時に一度注入して接続し、その後は仮想tickだけで進める。再現試験は`-RtcSeconds <uint32>`で固定秒を指定できる。`-Video` はlegacy走査・floating busを接続し、windowは作成しない。省略時はvideo未接続。ROM・生成コード・ログ・結果JSONはGit登録しない。元ROM、Sigma、src、診断fixtureとrunner、生成コードの実行前後の指紋を照合する。
@@ -50,7 +50,7 @@ reportには`sccAttached=true`と初期端子policyも記録する。A CTS/DCD a
 
 ## 診断器の検証
 
-`scripts/test.py rom-diagnostic` で26検査成功。合成RAMプログラムを使い、命令上限、STP、WAI、bus例外、リングの周回、失敗命令開始PCと未実装I/Oのaddress/方向を独立に確認した。ROM実行結果の再現は上のコマンドで行う。
+`tests/test.py rom-diagnostic` で26検査成功。合成RAMプログラムを使い、命令上限、STP、WAI、bus例外、リングの周回、失敗命令開始PCと未実装I/Oのaddress/方向を独立に確認した。ROM実行結果の再現は上のコマンドで行う。
 
 
 ## RTC接続後の再実行（2026-12-23）
@@ -227,7 +227,7 @@ C025は全byteを示す。Command80/Option40/Caps04の判定が入力状態と�
 
 ## BASICとMonitorの操作試験
 
-2026-12-25、tque 3109。`python3 scripts/test.py monitor-basic`は、媒体なしで選定ROMを起動し、仮想ADBキーボードの打鍵だけで次を行い、画面の文字を照合する。窓は開かない。
+2026-12-25、tque 3109。`python3 tests/test.py monitor-basic`は、媒体なしで選定ROMを起動し、仮想ADBキーボードの打鍵だけで次を行い、画面の文字を照合する。窓は開かない。
 
 1. `Check startup device!`の画面からControl-ResetでBASICへ入る。
 2. `PRINT 6*7`の結果42と、プログラム`10 PRINT 123*1000`の実行結果123000を確認する。

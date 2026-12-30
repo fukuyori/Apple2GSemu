@@ -127,4 +127,4 @@ refreshの開始位置とMega IIとの位相は、手元の資料に値がない
 - 割込みの時刻とCPUの時計は変えていない。
 - 枠の色(`$C034`)も同じ時刻に直した。ソースを読む限り、MAMEは書込みと同じ周期の枠から新しい色にする。この実装は次の周期からで、1周期の差が残る。実機がないため、どちらが実機に近いかは確認できない。
 
-命令の比較は`scripts/test.py cpu-vectors`で行う([CPU_CYCLE_VALIDATION.md](CPU_CYCLE_VALIDATION.md))。
+命令の比較は`tests/test.py cpu-vectors`で行う([CPU_CYCLE_VALIDATION.md](CPU_CYCLE_VALIDATION.md))。

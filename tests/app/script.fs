@@ -1,4 +1,4 @@
-\ The player for scripts/test_app.py, with a main program that checks the start script.
+\ The player for tests/test_app.py, with a main program that checks the start script.
 \ T_DO: "show" prints the options and ends; a number runs so many pictures at most, until the script has ended.
 ALSO GRAPHICS ALSO EXTENSION ALSO GS
 : T-OPTION ( option -- ) DUP GS-APP-GIVEN? IF DUP GS-APP-NAME TYPE ." =[" GS-APP-VALUE TYPE ." ]" CR ELSE DROP THEN ;

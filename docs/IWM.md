@@ -31,10 +31,10 @@ odd readはcontrolを更新しread値を返すが、mode/dataへ0を書き込ま
 ## 検証
 
 ```powershell
-python3 scripts/test.py iwm-clock
-python3 scripts/test.py iwm
-python3 scripts/test.py machine
-pwsh -NoProfile -File scripts/trace-rom.ps1 -Video -RtcSeconds 3880865506 -MaxInstructions 3000000 -TimeoutSeconds 90
+python3 tests/test.py iwm-clock
+python3 tests/test.py iwm
+python3 tests/test.py machine
+pwsh -NoProfile -File tests/trace-rom.ps1 -Video -RtcSeconds 3880865506 -MaxInstructions 3000000 -TimeoutSeconds 90
 ```
 
 Q3独立20873、IWM独立375、機体82検査成功。同期A5のpulse585/699/867/979は長cycleとline境界を跨ぎ、asyncのpulse/underrunと別に検証する。TEST保持・通常mode復帰・実行時strict、no-flux read、delay境界、再enable、他event保持、C031/slotmotor/chainも含む。実媒体や実機IWMの測定を行ったという意味ではない。

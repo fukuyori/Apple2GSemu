@@ -17,7 +17,7 @@
 リポジトリのルートでPowerShell 7から実行する。
 
 ```powershell
-python3 scripts/test.py p0
+python3 tests/test.py p0
 ```
 
 `-Sigma` で別の実行ファイルを指定できる。各プロセスの既定タイムアウトは10秒、各TASK-WAITは2秒。出力はJSONで、バイナリ指紋と各試験の終了コード・成功マーカーを含む。タイムアウトはプロセスを停止して失敗にする。参照リポジトリは変更しない。

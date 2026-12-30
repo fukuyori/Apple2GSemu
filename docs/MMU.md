@@ -42,7 +42,7 @@ MMUの分類表とshadow転送先はページ単位でキャッシュする。so
 
 ## 自動検証
 
-`scripts/test.py mmu-bus`、`scripts/test.py mmu`、`scripts/test.py mmu-shadow` を、`--sigma ./build/sigma-release/bin/sigma.exe`にあたる指定で実行した。
+`tests/test.py mmu-bus`、`tests/test.py mmu`、`tests/test.py mmu-shadow` を、`--sigma ./build/sigma-release/bin/sigma.exe`にあたる指定で実行した。
 
 | 検査 | 結果 |
 | --- | --- |
@@ -58,7 +58,7 @@ vector選択は境界ABORTも試験するが、初期構成の外部ABORT生成�
 
 ## 速度
 
-同一最適化済みSigma、warmup除外後5試行。`scripts/measure-compat-cpu.ps1 -Program tests/perf/mmu-cpu.fs -ReportName mmu-cpu-after-cache` で再実行できる。
+同一最適化済みSigma、warmup除外後5試行。`tests/measure-compat-cpu.ps1 -Program tests/perf/mmu-cpu.fs -ReportName mmu-cpu-after-cache` で再実行できる。
 
 | MMU有効時 | 初回中央値 | キャッシュ化後中央値 | 改善後の最小値 |
 | --- | ---: | ---: | ---: |
@@ -72,4 +72,4 @@ vector選択は境界ABORTも試験するが、初期構成の外部ABORT生成�
 
 ## 配置表の保存
 
-切替えの設定ごとに、作成済みの配置表を32組まで保存する。同じ設定へ戻った時は、作り直さずに写す。`FALSE GS-MMU-MAPS-ON !`で毎回作り直す。全bank shadow(C036 bit4)の間は保存しない。照合は`scripts/test.py mmu-maps`、概要は[FAST_CPU.md](FAST_CPU.md)。
+切替えの設定ごとに、作成済みの配置表を32組まで保存する。同じ設定へ戻った時は、作り直さずに写す。`FALSE GS-MMU-MAPS-ON !`で毎回作り直す。全bank shadow(C036 bit4)の間は保存しない。照合は`tests/test.py mmu-maps`、概要は[FAST_CPU.md](FAST_CPU.md)。

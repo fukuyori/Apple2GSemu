@@ -1,4 +1,4 @@
-\ The player for scripts/test_app.py: a fixed number of pictures without a window, and its results as files in the
+\ The player for tests/test_app.py: a fixed number of pictures without a window, and its results as files in the
 \ folder of --state-dir. Before it: T-SECONDS and T-PICTURES, and T-DATES, which prints the seconds of some dates.
 CREATE T-NAME 1024 ALLOT VARIABLE T-LENGTH VARIABLE T-FILE
 : T-ADD ( address length -- ) DUP >R T-NAME T-LENGTH @ + SWAP MOVE R> T-LENGTH +! ;

@@ -1,4 +1,4 @@
-\ The player for scripts/test_app.py: keys typed from tests/monitor-basic.fs, one frame at a time, without a window.
+\ The player for tests/test_app.py: keys typed from tests/monitor-basic.fs, one frame at a time, without a window.
 INCLUDE tests/monitor-basic.fs
 : T-F1 { modifier -- asked? } \ F1 with Control (224) or Option (226), as the window gives them
  modifier TRUE GS-INPUT-KEYBOARD-EDGE 58 TRUE GS-INPUT-KEYBOARD-EDGE 58 FALSE GS-INPUT-KEYBOARD-EDGE modifier FALSE GS-INPUT-KEYBOARD-EDGE

@@ -1,4 +1,4 @@
-\ The player for scripts/test_app.py, with a main program that checks what is kept between runs.
+\ The player for tests/test_app.py, with a main program that checks what is kept between runs.
 \ T_VALUE: the byte to write into every medium and the settings. T_END: how the run ends.
 CREATE T-BUFFER 4096 ALLOT
 : T-SECTOR ( -- address ) 1500 GS-PF35-MEDIA @ GS-F35M-RECORD GS-F35M-SECTOR ;

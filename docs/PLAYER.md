@@ -10,7 +10,7 @@
 
 # 有限区間で動かす主ループ
 
-2026-12-24、3108、3765〜3768。CPU実行の間に入力・描画・終了要求を処理する。coreは`src/player.fs`、native接続は`src/player-native.fs`、実行は`scripts/run-player.ps1`。ロードや既定実行だけではROMもwindowも起動しない。
+2026-12-24、3108、3765〜3768。CPU実行の間に入力・描画・終了要求を処理する。coreは`src/player.fs`、native接続は`src/player-native.fs`、実行は`tests/run-player.ps1`。ロードや既定実行だけではROMもwindowも起動しない。
 
 ## 実行
 
@@ -18,14 +18,14 @@ PowerShellでrepo rootから実行する。Sigmaは既存の専用binaryを使�
 
 ```powershell
 # 私有snapshotの定義compileと合成PowerShell構文を検査する。
-pwsh -NoProfile -File scripts/run-player.ps1 -PrepareOnly
+pwsh -NoProfile -File tests/run-player.ps1 -PrepareOnly
 
 # 実ROMを短い有限区間だけ動かす。window無し。
-pwsh -NoProfile -File scripts/run-player.ps1 -Headless `
+pwsh -NoProfile -File tests/run-player.ps1 -Headless `
   -MaxSlices 10 -SliceSize 1000 -WaitMilliseconds 0 -TimeoutSeconds 30
 
 # 起動直後から窓を表示する。窓を閉じると終了する。
-pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
+pwsh -NoProfile -File tests/run-player.ps1 -RunWindow `
   -StorageImage 'disks/System Software 6.0.1 Harddisk (1989)(Apple).zip' `
   -Pram 'build/pram-probe-3635/PRAM-ROM01-tool-verified-20261223.bin' `
   -TimeoutSeconds 120
@@ -48,7 +48,7 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 `-Floppy35Image`で標準800KBのProDOS順2MGまたは1画像入りZIPをunit1へ接続する。StorageImageとPramを併用し、既定のblock起動を維持する。3.5媒体だけからの起動を選ぶ引数ではない。指定しなければ従来の未接続構成と保存キーを使う。
 
 ```powershell
-pwsh -NoProfile -File scripts/run-player.ps1 -Headless `
+pwsh -NoProfile -File tests/run-player.ps1 -Headless `
   -StorageImage 'disks/System Software 6.0.1 Harddisk (1989)(Apple).zip' `
   -Pram '<256byte PRAMのパス>' `
   -Floppy35Image 'disks/Apple II GS [TOSEC]/Apple IIGS - Applications (TOSEC-v2011-03-25_CM)/DiscQuest v1.2 (1993)(Sequential Systems).zip' `
@@ -117,7 +117,7 @@ runnerの既定は、`-RunWindow`では238944(1画面)、窓なしでは0。窓�
 
 音量は、MAMEが示すApple IIgsの測定値の曲線で扱い、最高有効の声を3倍にする。`-StraightSound`を付けると、2026-12-26より前の直線で1倍の音になる。違いは[DOC.md](DOC.md)を参照。
 
-結果の`sound`は、使った音量の扱い(`levels`、`straight`か`measured`)、error、音切れの回数、捨てたframe数、最大振幅、時計の合わせ直し回数、待ち行列の最小(`queuedMinimum`、書込み直前)と最大(`queuedMaximum`、書込み直後)。単位はframeで、26,320が1秒。一度も送っていなければnull。最小が0に近いほど音切れに近く、最大が大きいほど音が遅れている。F9で音を止めて再開しても、実行全体の値を残す。`display`は、飛ばした画像の数と最長の停止時間。`scripts/test.py player-pace`は、標本値、2種類の時間合わせ、音声が失敗した時の切替え、待ち行列の記録、閉じる処理の再試行を、窓なしで検査する。
+結果の`sound`は、使った音量の扱い(`levels`、`straight`か`measured`)、error、音切れの回数、捨てたframe数、最大振幅、時計の合わせ直し回数、待ち行列の最小(`queuedMinimum`、書込み直前)と最大(`queuedMaximum`、書込み直後)。単位はframeで、26,320が1秒。一度も送っていなければnull。最小が0に近いほど音切れに近く、最大が大きいほど音が遅れている。F9で音を止めて再開しても、実行全体の値を残す。`display`は、飛ばした画像の数と最長の停止時間。`tests/test.py player-pace`は、標本値、2種類の時間合わせ、音声が失敗した時の切替え、待ち行列の記録、閉じる処理の再試行を、窓なしで検査する。
 
 Sigmaが一度に受け取らなかったframeは、保持せずに捨てて数える。後から送ると音の遅れが増えるため。音声を閉じる処理は、失敗すると最大3回まで試す。1回の待ちは最大1秒。それでも失敗した時だけerrorに残し、先に別のerrorがあればそちらを残す。
 
@@ -135,5 +135,5 @@ snapshotの順序はcurrent24bitPC、命令開始PC、opcode、最後のaccess�
 - 3768の実画面受入：レモンの開始指示後、0ecf692で実行して成功。専用Sigmaの開始記録から約0.262秒でwindowを観測し、約5.927秒の最小化中にprocess CPU時間が3.719秒増加、同じhandleのwindowへ復帰した。close理由1、主/secondary/cleanup/detach error0、1812000 CPU steps、媒体READ113/WRITE0。入力・私有snapshot・媒体base/exportの指紋一致、stderr空、専用process終了を確認。証跡`build/player-5dfbed064cf44970bf24d02a92e29098/native-acceptance.json`と`native-observations.json`。観測は所有PID/classを照合する読取り専用Win32 APIとprocess CPU時間で、入力注入は使っていない。今回の最終PNGはSystem 6.0.1のWelcome表示であり、desktop到達の判定には使わない。
 
 ```
-python3 scripts/test.py player player-floppy35
+python3 tests/test.py player player-floppy35
 ```

@@ -44,7 +44,7 @@ ZIPをメモリ上で開き、2IMGヘッダのデータ範囲とProDOS順のブ�
 リポジトリのルートからPowerShellで実行する。
 
 ```powershell
-./scripts/inspect-assets.ps1
+./tests/inspect-assets.ps1
 ```
 
 JSONとしてROM指紋、媒体指紋、ヘッダとディレクトリ一覧を標準出力へ返す。ROMバイト列や媒体内容をファイルへ複製しない。ROM・ZIPの既定位置はGit除外された `roms/`、`disks/`。ローカル専用の結果を保存する場合は除外された `tmp/` を使う。

@@ -37,9 +37,9 @@
 ## 検証
 
 ```powershell
-python3 scripts/test.py cpu-fast mcu-fast mmu-maps
-pwsh -NoProfile -File scripts/run-player.ps1 -Headless -FastTicks 238944 -MaxSlices 60 -WaitMilliseconds 0
-pwsh -NoProfile -File scripts/run-player.ps1 -Headless -FastTicks 238944 -MaxSlices 60 -WaitMilliseconds 0 -ReferenceCore
+python3 tests/test.py cpu-fast mcu-fast mmu-maps
+pwsh -NoProfile -File tests/run-player.ps1 -Headless -FastTicks 238944 -MaxSlices 60 -WaitMilliseconds 0
+pwsh -NoProfile -File tests/run-player.ps1 -Headless -FastTicks 238944 -MaxSlices 60 -WaitMilliseconds 0 -ReferenceCore
 ```
 
 `disk-read-fast`は、ディスクのデータの近道(`N-DISK-R`)を、装置を順番に呼ぶ道と、従来のコアの両方と比べる。画面への書込みの近道は`shr-batch`が比べる。

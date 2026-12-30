@@ -1,4 +1,4 @@
-\ Comparison words for cpu-decimal of scripts/test_data.py: ADC and SBC with an immediate operand.
+\ Comparison words for cpu-decimal of tests/test_data.py: ADC and SBC with an immediate operand.
 INCLUDE src/apple2gs.fs ALSO GS DEFINITIONS DECIMAL
 VARIABLE T-CASES VARIABLE T-FAILED VARIABLE T-DECIMAL VARIABLE T-WIDE VARIABLE T-INVALID VARIABLE T-BAD
 : T-DIGITS? ( n -- flag ) FALSE SWAP 4 0 DO DUP 15 AND 9 > ROT OR SWAP 4 RSHIFT LOOP DROP ;

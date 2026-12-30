@@ -48,7 +48,7 @@ TX IEを立てるだけでは初回TX pendingを生成しない。初期モデ�
 
 基本SCCの表とCMOS/ESCC拡張の境界は今回照合した。software-IACK、RX/TX/SDLC/CRC、BRG/zero-countの時刻進行、SYNC/HUNT遷移は本モデルの機能対象に含めず、該当操作はstrict境界で扱う。設定WRを保持するだけでengine動作を実装済みとは扱わない。BREAKの両遷移捕捉の特例や、実機の端子・電気的IACK・reset期間の再現は今回の受入範囲外である。
 
-試験は `scripts/test.py scc`。pointer消費・共有、WR2/WR9、256個のbaud定数readback、RRalias、MIE/IE、external latch、priority/IUS、vector low/high、channel reset、strict操作、MMU chain/実bus入口を手製transactionで検査する。IRQ priorityはpending64通り×IUS64通りを、実装と異なる整数除算のoracleで確認する。vectorは実装のcode tableを期待値に使わず、手製のlow/high表を使う。2026-12-18に12924 checks PASS（Sigma SHA256 `3DB5BC44453C595850889D1D4B12E721B92787A10CE032785CDD4DAD743779EA`）。ROM起動の再実行、送受信、Zilog原本照合をこの結果へ含めない。
+試験は `tests/test.py scc`。pointer消費・共有、WR2/WR9、256個のbaud定数readback、RRalias、MIE/IE、external latch、priority/IUS、vector low/high、channel reset、strict操作、MMU chain/実bus入口を手製transactionで検査する。IRQ priorityはpending64通り×IUS64通りを、実装と異なる整数除算のoracleで確認する。vectorは実装のcode tableを期待値に使わず、手製のlow/high表を使う。2026-12-18に12924 checks PASS（Sigma SHA256 `3DB5BC44453C595850889D1D4B12E721B92787A10CE032785CDD4DAD743779EA`）。ROM起動の再実行、送受信、Zilog原本照合をこの結果へ含めない。
 
 上記12924検査は2026-12-18時点の旧契約の記録。2026-12-23は同じ最適化済みSigma SHA256 `46F3A203F252163F7CC81562CC7E7CCA529BB10A5241C2B5246F39A2D5F16C82` で**15765 checks PASS**。全256入力値のreset mask、channel/hardware差、WR9 D5、ACK→RR2B→IUS解除の再要求、software-IACK A/B strictを追加した。MMU566、ROM診断器26、CPU400ケース・不一致0も再確認した。
 
@@ -58,4 +58,4 @@ core loaderはSCCと`src/machine.fs`をロードするが、deviceを自動接�
 
 `GS-MACHINE-IRQ! ( asserted source-mask -- )`はsourceごとの要求をOR集約する。SCCは`GS-IRQ-SCC`のbitだけを更新し、他sourceの要求を消さない。`GS-MACHINE-ATTACH`はresetせずcallbackとchainを接続する。CPU power-onは入力IRQを消すため、その後に`GS-MACHINE-IRQ-SYNC`を呼ぶ。MMU reset後にchainを組み直し、下流deviceだけの再attachによる循環を避ける。
 
-`scripts/test.py machine`は36検査成功。MMU経由control転送、下流委譲、初期端子、IRQ source保持、masked WAI復帰、unmasked IRQ入口を検証した。ROM初期実行は [ROM_DIAGNOSTIC.md](ROM_DIAGNOSTIC.md) に記録する。
+`tests/test.py machine`は36検査成功。MMU経由control転送、下流委譲、初期端子、IRQ source保持、masked WAI復帰、unmasked IRQ入口を検証した。ROM初期実行は [ROM_DIAGNOSTIC.md](ROM_DIAGNOSTIC.md) に記録する。

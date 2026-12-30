@@ -33,8 +33,8 @@ mouse C024、keyCode commandのキーマップ変換、charset/layoutのwire fra
 ## 試験とROM実行
 
 ```powershell
-python3 scripts/test.py adb
-pwsh -NoProfile -File scripts/trace-rom.ps1 -Video -MaxInstructions 1000000 -TraceEntries 64
+python3 tests/test.py adb
+pwsh -NoProfile -File tests/trace-rom.ps1 -Video -MaxInstructions 1000000 -TraceEntries 64
 ```
 
 **8066 checks PASS**。全256mode、configの設定順・逆順応答、data ack、非I/O時のイベント・IRQ、全64full/IE組合せ、keyboard/strobe/modifier、reset/flush/abort境界、イベント取消し、switch/floating、strict command、MMU chainとSCC要求保持を独立に検証した。abortは応答列の破棄処理であり、任意の未完parameterを値01と区別せず横取りする機能にはしていない。

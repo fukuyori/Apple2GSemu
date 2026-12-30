@@ -4,19 +4,19 @@
 Needs only Python 3.8 and Forth Sigma in PATH. The tests of the standalone player (test_app.py) and those with
 the firmware also need the ROMs in roms/, some of them wish of Tcl/Tk; without these they are skipped.
 
-  python3 scripts/test.py                 all tests that open no window
-  python3 scripts/test.py cpu mmu         these tests
-  python3 scripts/test.py --list          the names
-  python3 scripts/test.py cpu-vectors cpu-decimal     65C816 test cases from the net, 70 MB, kept in build/
-  python3 scripts/test.py --window        also the tests that open a small window for a short time
-  python3 scripts/test.py app-state --disk HD.2mg --floppy35 A.2mg     more cases, with disks of your own
+  python3 tests/test.py                 all tests that open no window
+  python3 tests/test.py cpu mmu         these tests
+  python3 tests/test.py --list          the names
+  python3 tests/test.py cpu-vectors cpu-decimal     65C816 test cases from the net, 70 MB, kept in build/
+  python3 tests/test.py --window        also the tests that open a small window for a short time
+  python3 tests/test.py app-state --disk HD.2mg --floppy35 A.2mg     more cases, with disks of your own
 
 A test passes when each of its programs ends with exit code 0, prints its PASS line and writes nothing to stderr.
 The output is kept in build/test/NAME/. The run fails if a source file changes while it lasts.
 """
 import argparse, concurrent.futures, hashlib, json, math, os, re, shutil, struct, subprocess, sys, threading, time, traceback
 
-sys.dont_write_bytecode = True  # no __pycache__ in scripts/
+sys.dont_write_bytecode = True  # no __pycache__ in tests/
 import test_app, test_data
 from test_app import Failure, Skip
 from test_data import Program
@@ -243,7 +243,8 @@ def digest(path):
 
 def fingerprint(sigma):
     files = [sigma, os.path.join(ROOT, 'VERSION')]
-    files += [os.path.join(ROOT, 'scripts', n) for n in ('test.py', 'test_app.py', 'test_data.py', 'build-app.py', 'app-source.ps1')]
+    files += [os.path.join(ROOT, 'scripts', n) for n in ('build-app.py', 'app-source.ps1')]
+    files += [os.path.join(ROOT, 'tests', n) for n in ('test.py', 'test_app.py', 'test_data.py')]
     for top in ('src', 'tests'):
         for folder, _, names in os.walk(os.path.join(ROOT, top)):
             files += [os.path.join(folder, n) for n in names if n.endswith(('.fs', '.tcl'))]

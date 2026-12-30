@@ -28,7 +28,7 @@ rendererを呼ばなくてもSCB IRQが進むよう、次にIRQを要求するSC
 
 eventは、IRQを要求するSCBの時刻(なければその画面の最終行)にだけ入れる。それ以外の行の状態は遅れるため、変数を直接読む診断は先に`GS-SHR-CATCH-UP`を呼ぶ。`GS-SHR-SCB-FETCHES`と`GS-SHR-PIXEL-GROUPS`は読む前に自分で追いつく。
 
-`GS-SHR-STAGED`をTRUEにすると、1行ごとにeventを入れる従来処理になる。`scripts/test.py shr-batch`は両方を同じ乱数操作で動かし、IRQの時刻・読取り値・画面・内部状態を照合する。画面へ書くプログラムを高速コアで動かし、CPUの状態と時刻も照合する。
+`GS-SHR-STAGED`をTRUEにすると、1行ごとにeventを入れる従来処理になる。`tests/test.py shr-batch`は両方を同じ乱数操作で動かし、IRQの時刻・読取り値・画面・内部状態を照合する。画面へ書くプログラムを高速コアで動かし、CPUの状態と時刻も照合する。
 
 ## MMU・legacyとの接続
 
@@ -43,10 +43,10 @@ C02Aは16bit NEWVIDEO accessの上位byteとして、固定MAMEの`do_io`に合�
 ## 検証
 
 ```powershell
-python3 scripts/test.py shr
-python3 scripts/test.py shr-batch
-python3 scripts/test.py shr-independent
-python3 scripts/test.py shr-integration
+python3 tests/test.py shr
+python3 tests/test.py shr-batch
+python3 tests/test.py shr-independent
+python3 tests/test.py shr-integration
 ```
 
 作者1192、独立34814、MMU/shadow/IRQ/mode/legacy/C02A接続48検査が成功。legacy表示順181、時刻50958(#3877の後は接続58、独立34815、表示順197、時刻50961)、cache7311592、renderer323076、shadow395149も成功した。独立fixtureは一次仕様の固定値と採用モデルを区別し、全32768byteのphysical配置、同tick前後、partial fill、palette捕捉、IRQ/ack、表示199とVBL192、大skipを検査する。

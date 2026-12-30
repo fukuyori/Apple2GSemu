@@ -1,4 +1,4 @@
-\ The player for scripts/test_app.py, with a main program that checks changing the disks.
+\ The player for tests/test_app.py, with a main program that checks changing the disks.
 \ T_DO is a list of steps: >role=path put in, <role out, number: so many pictures, w role=value write into the disk,
 \ ? show, b try the change of the 3.5-inch disk during a write,
 \ e the guest puts the 3.5-inch disk out, T the disk window. Every run ends with a save, unless --no-save.

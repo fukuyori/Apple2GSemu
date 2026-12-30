@@ -42,5 +42,5 @@
 - `src/app-pad.fs`が、1画面ごとに状態を読み、変わったキーだけを`GS-ADB-KEYBOARD-SCAN!`へ送る。キーボードで同じキーを押している間は離さない。
 - 標準配置でない機器の軸は、動かすまで-32768と読めるので、それまで無視する(Sigmaの`GRAPHICS_AND_SOUND.ja.md`による)。
 - `src/app-pad-window.tcl`が、割当ての画面を受け持つ。ファイルは`src/app-settings.fs`が書く。
-- 試験は`scripts/test.py app-pad`。ボタンの状態は模擬で、窓は表示しない。
+- 試験は`tests/test.py app-pad`。ボタンの状態は模擬で、窓は表示しない。
 - 1枚のディスクに複数の名前の設定を持つ機能は、PC8001emuと違い、入れていない。

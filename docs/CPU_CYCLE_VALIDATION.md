@@ -22,7 +22,7 @@ cycle列は `[address, value, outputs]`。outputsの各位置はVDA、VPA、VPB�
 
 callbackは診断用であり、スタック効果を守って戻る観測処理を渡す。callback自体のthrowは伝播し、その時点で完了したread/write副作用を巻き戻さない。GS-BUS-CLEAR/RESETはcallbackを解除する。時計の選択はcallbackを解除しない。通常はtraceをoffにして使う。
 
-`tests/cpu/cycle-vectors/trace.fs`(`python3 scripts/test.py bus-trace`)は28検査で、off時の動作、byteと方向・cycle/tick、PEEK/POKE非記録、ROMの無視write、I/O副作用後の通知、I/O/未mapの例外、callback例外時の非rollback、reset時の解除、空スタックを確認した。
+`tests/cpu/cycle-vectors/trace.fs`(`python3 tests/test.py bus-trace`)は28検査で、off時の動作、byteと方向・cycle/tick、PEEK/POKE非記録、ROMの無視write、I/O副作用後の通知、I/O/未mapの例外、callback例外時の非rollback、reset時の解除、空スタックを確認した。
 
 ## 比較手順
 
@@ -35,12 +35,12 @@ emulationのS高byteなど物理的に強制される状態には実行前のCPU
 ### 全命令の比較
 
 ```
-python3 scripts/test.py cpu-vectors
+python3 tests/test.py cpu-vectors
 ```
 
 256命令×2モードの全512ファイルから先頭20例ずつ、計10,240例を比べる。236,265回の読み書きがすべて一致した(2026-12-27)。初回だけ同じrevisionから先頭部分を取得し(約50 MB)、`build/cpu-vectors/`に置く。取得した内容はSHA256で固定し、リポジトリには入れない。ネットから取得するので、名前を指定した時だけ動く。
 
-試験データと数え方が違う3命令は、スクリプトの中で期待値を明示して変えている。WDMは予約の2 byte目を読むこと、WAIとSTPは停止後の1周期を数えないこと。無効な周期の端子の値と、高速版のCPUは対象にしていない。高速版は`scripts/test.py cpu-fast`が標準版との一致を確かめる。
+試験データと数え方が違う3命令は、スクリプトの中で期待値を明示して変えている。WDMは予約の2 byte目を読むこと、WAIとSTPは停止後の1周期を数えないこと。無効な周期の端子の値と、高速版のCPUは対象にしていない。高速版は`tests/test.py cpu-fast`が標準版との一致を確かめる。
 
 ## 調査経過
 

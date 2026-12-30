@@ -16,9 +16,9 @@ Sigmaのnativeマウス入力と表示倍率を検査する。
 .PARAMETER TimeoutSeconds
 全体の制限秒数。既定120秒。
 .EXAMPLE
-./scripts/test-input-mouse-native.ps1 -CoordinatesOnly
+./tests/test-input-mouse-native.ps1 -CoordinatesOnly
 .EXAMPLE
-./scripts/test-input-mouse-native.ps1 -RunWindow -CoordinatesOnly -TimeoutSeconds 120
+./tests/test-input-mouse-native.ps1 -RunWindow -CoordinatesOnly -TimeoutSeconds 120
 #>
 
 [CmdletBinding()]

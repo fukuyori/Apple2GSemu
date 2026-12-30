@@ -18,9 +18,9 @@ focus解放/復帰は3714で実押下により検証した。次の座標・倍�
 
 ```powershell
 # windowを開かず追加分岐をcompile
-pwsh -NoProfile -File scripts/test-input-mouse-native.ps1 -CoordinatesOnly
+pwsh -NoProfile -File tests/test-input-mouse-native.ps1 -CoordinatesOnly
 # レモンの開始指示後だけ実行
-pwsh -NoProfile -File scripts/test-input-mouse-native.ps1 -RunWindow -CoordinatesOnly -TimeoutSeconds 120
+pwsh -NoProfile -File tests/test-input-mouse-native.ps1 -RunWindow -CoordinatesOnly -TimeoutSeconds 120
 ```
 
 手順は「Sigma上部のタイトル文字付近を一度clickして離す。その位置にcursorを置いたまま操作せず待つ」。windowの大きさ/fitは自動変更する。click後約10秒の見込み、全体上限2分、終了時に閉じmainが結果を報告。「停止」で中断。固定座標messageの前後にread-only cursor位置を検査し、実cursorが描画領域へ入れば混在を避けるため中断する。global pointer操作、fakefocus、他window操作は行わない。
@@ -35,14 +35,14 @@ pwsh -NoProfile -File scripts/test-input-mouse-native.ps1 -RunWindow -Coordinate
 
 17:23のnative実行では、専用PID16520/HWND33558724が実foregroundと一致せず、60秒待機後に座標message送信前で停止した。専用子processは終了済み。座標変換シナリオの結果を得るには、表示直後に専用Sigmaをクリックできるタイミングで再開する。停止理由とcoordinateObservations=nullは`build/input-mouse-native/failure.json`に保存している。
 
-`tests/input-mouse-native.fs` と `scripts/test-input-mouse-native.ps1` を用意した。defaultのcompile-onlyは成功し、全入力fingerprintが一致した。**実windowの開始はmainが他のGUI試験と順番を調整して通知するまで行わない。** compile-onlyの成功をnative座標受入の成功には数えない。
+`tests/input-mouse-native.fs` と `tests/test-input-mouse-native.ps1` を用意した。defaultのcompile-onlyは成功し、全入力fingerprintが一致した。**実windowの開始はmainが他のGUI試験と順番を調整して通知するまで行わない。** compile-onlyの成功をnative座標受入の成功には数えない。
 
 ```powershell
 # 実windowを開かない構文・定義の検査
-pwsh -NoProfile -File scripts/test-input-mouse-native.ps1
+pwsh -NoProfile -File tests/test-input-mouse-native.ps1
 
 # mainの開始案内後にだけ実行する
-pwsh -NoProfile -File scripts/test-input-mouse-native.ps1 -RunWindow
+pwsh -NoProfile -File tests/test-input-mouse-native.ps1 -RunWindow
 ```
 
 ## Sigma sourceの照合

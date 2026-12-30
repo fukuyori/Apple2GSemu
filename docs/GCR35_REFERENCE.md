@@ -91,7 +91,7 @@ geometry/BUILD/header encodeの引数不正は-4940。decoderは不正入力をf
 手計算のzero/FF/末尾bit vector、tag→data境界をまたぐramp先頭20symbol、256種類のuniform、703箇所の不正symbolによるdestination不変、全1600LBA、zoneの固定物理順、固定headerを検査する。trackは全zone両head、prologueのindex跨ぎ、1cell長の変化、metadata/sector spare/checksum/epilogue/重複の拒否を含む。
 
 ```
-python3 scripts/test.py gcr35
+python3 tests/test.py gcr35
 ```
 
 mainがsource固定後に直列実行し、642306検査が成功した。入力指紋一致、stderr空、専用process終了を確認。証跡は`build/gcr35-f540919ab4294448881d92fc8d3bfbd9/result.json`。実媒体とIWMとの結合は別の受入で扱う。

@@ -1,4 +1,4 @@
-"""The tests of scripts/test.py that need data first: disk images made here, and test cases of the 65C816 from the net.
+"""The tests of tests/test.py that need data first: disk images made here, and test cases of the 65C816 from the net.
 
 A function gets the folder of its test and the options. It returns its programs, or these and a function that
 checks what they left. No file of the user is written: the tests work with copies.

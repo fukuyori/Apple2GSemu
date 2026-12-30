@@ -14,18 +14,18 @@ legacy102検査は`build/player-state-test-cb60681fa2ad4973a9a936ce2b0bc7c2/resu
 
 ```powershell
 # 同じ元媒体・seed PRAMの組合せでは、前回の正常保存を自動で使う。
-pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
+pwsh -NoProfile -File tests/run-player.ps1 -RunWindow `
   -StorageImage 'disks/System Software 6.0.1 Harddisk (1989)(Apple).zip' `
   -Pram 'build/pram-probe-3635/PRAM-ROM01-tool-verified-20261223.bin'
 
 # 保存先を指定する。相対指定はrepo rootから解釈する。
-pwsh -NoProfile -File scripts/run-player.ps1 -Headless `
+pwsh -NoProfile -File tests/run-player.ps1 -Headless `
   -StorageImage 'disks/System Software 6.0.1 Harddisk (1989)(Apple).zip' `
   -Pram 'build/pram-probe-3635/PRAM-ROM01-tool-verified-20261223.bin' `
   -StateDirectory data/my-player-state -MaxSlices 10
 
 # 保存先を読まず、元の入力から起動する。既存の世代は変更しない。
-pwsh -NoProfile -File scripts/run-player.ps1 -Headless -NoPersistence `
+pwsh -NoProfile -File tests/run-player.ps1 -Headless -NoPersistence `
   -StorageImage 'disks/System Software 6.0.1 Harddisk (1989)(Apple).zip' `
   -Pram 'build/pram-probe-3635/PRAM-ROM01-tool-verified-20261223.bin' `
   -MaxSlices 10
@@ -68,7 +68,7 @@ data/player-state/<identity>/
 
 ## APIと結果
 
-`scripts/player-state.ps1`はsource identity、open/read/publish/closeのhelperを定義する。playerはhelperも私有copyから実行し、元helperとcopyの指紋を残す。store lockは読込みから実行・保存の完了まで保持する。
+`tests/player-state.ps1`はsource identity、open/read/publish/closeのhelperを定義する。playerはhelperも私有copyから実行し、元helperとcopyの指紋を残す。store lockは読込みから実行・保存の完了まで保持する。
 
 `run-player.ps1`の結果には`persistence.enabled / directory / loadedGeneration / savedGeneration / saved / pramOutput`を追加した。私有PRAM入力の元path・copy・指紋は`execution-inputs.json`に記録する。
 
@@ -80,9 +80,9 @@ data/player-state/<identity>/
 - 3772のnative受入も成功。レモンの開始指示後、cab7705で窓を2回開き、双方ともclose理由1・主/追加/cleanup/detach error0で正常保存した。1回目の`generation-205c239d98ed4d55b5438a304bcef63c`を2回目が読み込み、`generation-dfea2e8baac149db8de64b4228f76cfc`を保存。PRAMと媒体の実入力hash、旧世代payload保持、元入力とsource指紋を照合した。CPU stepsは725000/986000。証跡`build/player-persistence-native-12735e71dc3848a3842c0e04189b203a/result.json`と各runのreport。通常のdata保存先は使わず、試験専用storeで実行した。ゲストOS上のファイル作成・設定変更の操作受入は3119で扱う。
 
 ```powershell
-pwsh -NoProfile -File scripts/test-player-state.ps1
-python3 scripts/test.py player-storage-drain
-pwsh -NoProfile -File scripts/test-player-persistence.ps1
+pwsh -NoProfile -File tests/test-player-state.ps1
+python3 tests/test.py player-storage-drain
+pwsh -NoProfile -File tests/test-player-persistence.ps1
 # 既定は準備のみ。窓を2回開く受入は開始指示後に-RunWindowを付ける。
-pwsh -NoProfile -File scripts/test-player-persistence-native.ps1
+pwsh -NoProfile -File tests/test-player-persistence-native.ps1
 ```

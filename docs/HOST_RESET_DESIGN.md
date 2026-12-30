@@ -68,10 +68,10 @@ C027のenableは、2026-12-30に保持からclearへ改めた(#4291)。Finderが
 
 ## 検証結果
 
-- 合成試験：`scripts/test.py host-reset`、136869検査成功(2026-12-30)。証跡`build/host-reset-3da688c696ff47848921b7adb7e21def/result.json`。前後指紋一致・専用process終了を確認。
-- 実firmware：`scripts/test.py host-reset-firmware`、25検査成功。通常GLU経由のresetSysからassert/release各1回、board reset/CPU reset各1回、実ROM vector read2byteを確認。MCU RAM/portへの試験値注入なし。両ROMと入力指紋を保持。証跡`build/host-reset-firmware-e8227bb6dc074e4e963e3de8d8d1e0fa/result.json`。
+- 合成試験：`tests/test.py host-reset`、136869検査成功(2026-12-30)。証跡`build/host-reset-3da688c696ff47848921b7adb7e21def/result.json`。前後指紋一致・専用process終了を確認。
+- 実firmware：`tests/test.py host-reset-firmware`、25検査成功。通常GLU経由のresetSysからassert/release各1回、board reset/CPU reset各1回、実ROM vector read2byteを確認。MCU RAM/portへの試験値注入なし。両ROMと入力指紋を保持。証跡`build/host-reset-firmware-e8227bb6dc074e4e963e3de8d8d1e0fa/result.json`。
 - この実firmware試験はOSを起動せず、reset経路だけを実行する。画面の手動操作やSigma再ビルドは必要ない。
 
 ```
-python3 scripts/test.py host-reset host-reset-firmware
+python3 tests/test.py host-reset host-reset-firmware
 ```

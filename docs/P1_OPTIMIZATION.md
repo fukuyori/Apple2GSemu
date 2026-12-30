@@ -44,12 +44,12 @@ emulation負荷だけへの最適化になっていないことも確認した�
 ## 再実行
 
 ```powershell
-scripts/test.py cpu
-scripts/test.py compat-clock
-./scripts/measure-compat-cpu.ps1
+tests/test.py cpu
+tests/test.py compat-clock
+./tests/measure-compat-cpu.ps1
 ```
 
-旧版との比較に使った`scripts/test-optimization.ps1`と`tests/optimization/`は、役目を終えたので2026-12-30に削除した(#4300)。`120eec6`までの履歴に残る。今のCPUと時計は、`python3 scripts/test.py cpu cpu-fast cpu-vectors compat-clock`で確かめる。
+旧版との比較に使った`scripts/test-optimization.ps1`と`tests/optimization/`は、役目を終えたので2026-12-30に削除した(#4300)。`120eec6`までの履歴に残る。今のCPUと時計は、`python3 tests/test.py cpu cpu-fast cpu-vectors compat-clock`で確かめる。
 
 次は、当時の比較をやり直す時の手順。独立比較には基準snapshotと速度改善直後のsnapshotが必要。後続のcycle配置修正とは分けて3151を再現する。新規checkoutでは、Git管理ファイルだけを展開する。
 
@@ -61,4 +61,4 @@ git archive --format=zip --output=tmp/3150-baseline-ec315b3.zip ec315b3
 Expand-Archive tmp/3150-baseline-ec315b3.zip tmp/3150-baseline-ec315b3
 ```
 
-CPU/時計単独比較は、このsnapshotを別ディレクトリへ展開し、CPUだけなら `src/cpu/cpu.fs`、時計だけなら `src/compat-clock.fs` を改善版に置き換える。それぞれのsnapshot内の `scripts/measure-compat-cpu.ps1` へ同じSigma実行ファイルの絶対パスを指定する。ルート相対のINCLUDEが各版のsourceを読むことを確認する。
+CPU/時計単独比較は、このsnapshotを別ディレクトリへ展開し、CPUだけなら `src/cpu/cpu.fs`、時計だけなら `src/compat-clock.fs` を改善版に置き換える。それぞれのsnapshot内の `tests/measure-compat-cpu.ps1` へ同じSigma実行ファイルの絶対パスを指定する。ルート相対のINCLUDEが各版のsourceを読むことを確認する。
