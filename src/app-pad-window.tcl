@@ -93,9 +93,19 @@ proc ::gspad::saved {done} {
     lset targets [.pad.target current] 1 $sent
     leave
 }
+# macOS does not put one of two topmost windows before the other: the disk window is an ordinary one while this one is open.
+proc ::gspad::front {open} {
+    if {[tk windowingsystem] ne "aqua"} {return}
+    wm attributes .disks -topmost [expr {!$open}]
+    if {!$open} {raise .disks; return}
+    update idletasks
+    raise .pad
+    after 100 {if {[winfo exists .pad]} {raise .pad; focus -force .pad.list}}
+}
 proc ::gspad::leave {} {
     grab release .pad
     destroy .pad
+    front 0
     sigma_event p0
 }
 proc ::gspad::sample {mask buttons axes hats mapped name} {
@@ -185,6 +195,7 @@ proc ::gspad::start {} {
     offer
     .pad.target current [expr {max(0, [using])}]
     choose
+    front 1
     catch {grab .pad}
     focus .pad.list
     sigma_event p1
