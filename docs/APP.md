@@ -11,42 +11,52 @@
 | 起動スクリプト | `src/app-script.fs` | 実装済み(#4056)。[START_SCRIPT.md](START_SCRIPT.md) |
 | ゲームパッド | `src/app-pad.fs`、`src/app-pad-window.tcl` | 実装済み(#4057)。[GAMEPAD.md](GAMEPAD.md) |
 | 起動と終了 | `src/app.fs` | 実装済み |
-| 作成スクリプト | `scripts/build-app.ps1`、`scripts/build-app.py` | 実装済み(#3920、#4285) |
+| 作成スクリプト | `scripts/build-release.ps1`(Windows)、`scripts/build-release.sh`(Linux、macOS) | 実装済み(#3920、#4285) |
 
 2026-12-26にレモンが窓で受け入れた。System 6の起動、音、文字と色、Finderでのフォルダー作成、F12と閉じるボタンでの終了、保存と次回への引継ぎ、二重起動の拒否を確認した。同じ日に、`$C01E`の修正後の版で、3.5インチのArkanoid IIが窓で動作することもレモンが確認した。5.25インチは、窓なしの比較だけ。
 
 ## 作り方と使い方
 
 ```powershell
-pwsh -NoProfile -File scripts/build-app.ps1
-build/app/apple2gs.exe --rom roms/ROM --mcu-rom roms/341s0345.bin --pram <256byteのPRAM> `
+pwsh -NoProfile -File scripts/build-release.ps1
+build/release/apple2gs.exe --rom roms/ROM --mcu-rom roms/341s0345.bin --pram <256byteのPRAM> `
   --char-rom roms/344s0047.bin --disk <2IMGかZIP>
 ```
 
-`build/app/apple2gs.exe`ができる。ROMとディスクは含まない。署名はなく、配布物ではない。
+`build/release/apple2gs.exe`ができ、Sigmaの`SDL3.dll`も隣に写す。ROMとディスクは含まない。署名はなく、配布物ではない。署名済みのものがあっても上書きする。
 
-PowerShellを使わない時は`python3 scripts/build-app.py`(#4285)。Windows以外では`build/app/apple2gs`ができる。ファイルと外す語の一覧は`app-source.ps1`から読むので、変える時は`app-source.ps1`だけを直す。組み立てたソースが`build-app.ps1`のものと1 byteも違わないことを、2026-12-29に確かめた。`--source-only FILE`は、そのソースを書き出して終わる。
+LinuxとmacOSでは`./scripts/build-release.sh`を使い、`build/app/apple2gs`ができる。BashとPerlで動く。macOSのものは、`build/app/bin`と`build/app/lib`へのリンクになる(理由は「macOSのpkg」)。ファイルと外す語の一覧は`app-source.ps1`から読むので、変える時は`app-source.ps1`だけを直す。組み立てたソースが`build-release.ps1`のものと1 byteも違わないことを、2026-12-30に確かめた。`--source-only PATH`は、そのソースを書き出して終わる。
 
 ## リリース用の作成
 
+ビルドは`build-release`だけが行う。ほかのスクリプトは、できているものを包むだけで、なければ止まる。署名付きの作成はレモンだけが行う。
+
+| | Windows | Linux | macOS |
+|---|---|---|---|
+| 1. ビルド | `build-release.ps1` | `build-release.sh` | `build-release.sh` |
+| 2. インストール用 | `build-installer.ps1 -Sign` | `build-linux-packages.sh` | `build-macos.sh`、`notarize-macos.sh` |
+| 3. ZIP | `build-zip.ps1 -Sign` | `build-zip.sh` | `build-zip.sh --sign` |
+
+### Windowsの実行ファイルとZIP
+
 ```powershell
-pwsh -NoProfile -File scripts/build-release.ps1              # 署名なし。確認用
-pwsh -NoProfile -File scripts/build-release.ps1 -Sign -Zip   # 配布用。レモンだけが実行する
-pwsh -NoProfile -File scripts/build-release.ps1 -ListZip     # ZIPに入れるファイルの一覧だけを表示
+pwsh -NoProfile -File scripts/build-release.ps1     # build/release/apple2gs.exeを作る。署名はしない
+pwsh -NoProfile -File scripts/build-zip.ps1 -Sign   # 実行ファイルに署名し、apple2gs-<版>-windows-x64.zipを作る
 ```
 
-- `build/release/apple2gs.exe`と、`-Zip`の時は`apple2gs-<版>-windows-x64.zip`を作る。`-Zip`には`-Sign`が必要。
+- 署名は`build-zip.ps1`と`build-installer.ps1`の`-Sign`で行う。先に動かした方が`build/release/apple2gs.exe`に署名し、後の方はそれをそのまま使うので、両方に同じ実行ファイルが入る。
+- 実行ファイルに署名がない時、ZIPの名前は`-unsigned.zip`で終わる。確認用で、配布しない。
 - 版は`VERSION`から読み、ファイルのプロパティにも入れる。Sigmaの私有の複製から署名を外して版の情報を入れ、その複製で実行ファイルを作る。インストール済みのSigmaは変更しない。
 - 署名には、証明書の名前を入れた環境変数`CODESIGN_CERT`と、Windows SDKの`signtool.exe`を使う。時刻印も付け、署名と時刻印が有効なことを確かめる。
 - ZIPには、実行ファイル、ゲームパッドの読取りに使う`SDL3.dll`(Sigmaに付属するものをそのまま使う。署名はしない)、`packaging/README.txt`、`LICENSE`、`licenses`、Sigmaのライセンス表示を入れる。一覧は`scripts/release-parts.ps1`にあり、インストーラーと共通。ROMとディスクは入れない。
 - コンソール窓は残す。窓のタイトルはSigmaに固定で書かれているため、変えていない。
-- 2026-12-26にレモンが`-Sign -Zip`で実行し、成功した。ZIPを展開した実行ファイルで、署名と時刻印が有効なこと、版の表示、エラー表示を確認した。ただし、この時のファイルは`$C01E`と二重起動の修正前なので配布しない。
+- 2026-12-26にレモンが当時の`-Sign -Zip`で実行し、成功した。ZIPを展開した実行ファイルで、署名と時刻印が有効なこと、版の表示、エラー表示を確認した。ただし、この時のファイルは`$C01E`と二重起動の修正前なので配布しない。
 
 ### インストーラー
 
 ```powershell
-pwsh -NoProfile -File scripts/build-installer.ps1 -Sign -Zip   # 配布用。実行ファイル、ZIP、インストーラーを作る。レモンだけが実行する
-pwsh -NoProfile -File scripts/build-installer.ps1 -Check       # 設定の検査だけ。何も作らない
+pwsh -NoProfile -File scripts/build-installer.ps1 -Sign    # 配布用。ビルド済みの実行ファイルからインストーラーを作る
+pwsh -NoProfile -File scripts/build-installer.ps1 -Check   # 設定の検査だけ。何も作らない
 ```
 
 - Inno Setup 6を使う。設定は`installer/apple2gs.iss`。`-Sign`で、実行ファイル、インストーラー、アンインストーラーに署名する。
@@ -54,34 +64,38 @@ pwsh -NoProfile -File scripts/build-installer.ps1 -Check       # 設定の検査
 - スタートメニューには、起動スクリプトの一覧、使い方、アンインストールを置く。
 - アンインストールしても、`%LOCALAPPDATA%\Apple2gs`の保存は残る。
 - 動作中のエミュレーターを自動では閉じない。閉じると保存されないためである。
-- 2026-12-26にレモンが`-Sign -Zip`で作成した。実行ファイルとインストーラーの署名と時刻印、版、ZIPの中身を確認した。
+- 2026-12-26にレモンが当時の`-Sign -Zip`で作成した。実行ファイルとインストーラーの署名と時刻印、版、ZIPの中身を確認した。
 
 ### Linuxのdeb
 
 ```sh
-python3 scripts/build-deb.py    # Linuxで実行する。dist/apple2gs_<版>_amd64.debを作る
+./scripts/build-release.sh          # build/app/apple2gsを作る
+./scripts/build-linux-packages.sh   # dist/apple2gs-<版>-linux-amd64.debを作る
+./scripts/build-zip.sh              # dist/apple2gs-<版>-linux-amd64.zipを作る。zipコマンドが必要
 ```
 
-- 必要なものは、Python、PATHにあるSigma、`dpkg-deb`。PowerShellは使わない。
-- `build-app.py`で実行ファイルを作り、`/usr/bin/apple2gs`に入れる。文書は`/usr/share/doc/apple2gs`に入れる(`LICENSE`、`packaging/README-linux.txt`、`licenses`、Sigmaのライセンス表示)。ROMとディスクは入れない。
+- Linuxで実行する。必要なものは、PATHにあるSigma、Perl、`dpkg-deb`。PowerShellとPythonは使わない。
+- 実行ファイルは`/usr/bin/apple2gs`に入れる。文書は`/usr/share/doc/apple2gs`に入れる(`LICENSE`、`packaging/README-linux.txt`、`licenses`、Sigmaのライセンス表示)。ROMとディスクは入れない。
 - 版は`VERSION`から読み、実行ファイルの`-V`と一致しなければ止まる。
-- Sigmaのライセンス表示は、Sigmaのdebの文書か、Sigmaの実行ファイルのフォルダーから取る。見つからない時は`--notices`で指定する。
+- Sigmaのライセンス表示は、Sigmaのdebの文書か、Sigmaの実行ファイルのフォルダーから取る。見つからない時は止まる。
 - 音(`libpulse0`か`libasound2`)と、ディスクの画面(`tk`)は推奨、ゲームパッド(`libsdl3-0`)は提案のパッケージにした。なくても起動はする。
-- debそのものには署名しない。
-- 2026-12-30にUbuntu 26.04で試しに作った。中身、所有者と権限、取り出した実行ファイルの`-V`と`--help`、`apt-get install --simulate`に問題はなかった。
+- debとZIPには署名しない。
+- 2026-12-30にUbuntuで試しに作った。中身、所有者と権限、取り出した実行ファイルの`-V`と`--help`、`apt-get install --simulate`に問題はなかった。
 
 ### macOSのpkg
 
 ```sh
-scripts/build-macos.sh       # 署名付きのdist/apple2gs-<版>-macos-arm64.pkgを作る。レモンだけが実行する
-scripts/notarize-macos.sh    # そのpkgに公証を付ける。レモンだけが実行する
+scripts/build-release.sh      # build/app/binとbuild/app/libを作る
+scripts/build-macos.sh        # 署名付きのdist/apple2gs-<版>-macos-arm64.pkgを作る。レモンだけが実行する
+scripts/notarize-macos.sh     # そのpkgに公証を付ける。レモンだけが実行する
+scripts/build-zip.sh --sign   # dist/apple2gs-<版>-macos-arm64.zipを作る。中のSigmaの署名を確かめ、そのまま使う
 ```
 
-- AppleシリコンのMacで実行する。どちらもシェルスクリプトで、オプションはない。必要なものは、PATHにある署名済みのSigma、Xcodeのコマンドラインツール、キーチェーンの「Developer ID Installer」の証明書。公証には`xcrun notarytool store-credentials`で登録したプロファイルも使う。
+- AppleシリコンのMacで実行する。`build-macos.sh`と`notarize-macos.sh`にオプションはない。必要なものは、PATHにある署名済みのSigma、Xcodeのコマンドラインツール、キーチェーンの「Developer ID Installer」の証明書。公証には`xcrun notarytool store-credentials`で登録したプロファイルも使う。
 - `SAVESYS`の実行ファイルには正しい署名ができない(#4430)。中身がMach-Oの後ろに付くためで、署名し直すと中身が消える。そのため、署名済みのSigmaをそのまま入れ、エミュレーターのソースを横に置く。`/usr/local/bin/apple2gs`は、両方をつないで起動する短いスクリプト。
 - 入れる場所は、`/usr/local/bin/apple2gs`、`/usr/local/lib/apple2gs`(Sigma、ソース、画面のTclファイル)、`/usr/local/share/doc/apple2gs`(`packaging/README-macos.txt`、`LICENSE`、`licenses`、Sigmaのライセンス表示)。ROMとディスクは入れない。
 - 起動のたびにソースを読む。M5で0.03秒。`--resume`とF1の保存は、ソースとSigmaの内容から計算した番号が同じ時だけ使える。
-- `build-macos.sh`は、ソースの一覧を`scripts/app-source.ps1`から読む。Pythonは使わない。公証はしない。
+- `build-macos.sh`はビルドも公証もしない。ZIPには公証の結果を付けられないので、Gatekeeperの判定まで済んだ形で配るのはpkgだけになる。
 - `notarize-macos.sh`は、`dist/apple2gs-<版>-macos-arm64.pkg`(署名済み)を公証へ送り、結果をpkgに付け、Gatekeeperの判定を確かめる。ビルドと署名はしない。公証済みなら送らずに確かめるだけ。プロファイルは`notarytool`、`sigma`、`notary`の順に探す。
 - 2026-12-30にM5(macOS 27.2.1)で署名なしのpkgを作った。中身、Sigmaの署名、`-V`、`--help`、誤った指定の終了コード、System 6の起動と保存、`--resume`(続けて動かした場合と状態が一致)に問題はなかった。
 

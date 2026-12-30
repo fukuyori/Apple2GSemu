@@ -1,5 +1,5 @@
 #requires -Version 7.0
-# Shared by build-release.ps1 and build-installer.ps1: the files of a package, and signing. Defines functions only.
+# Shared by build-zip.ps1 and build-installer.ps1: the files of a package, and signing. Defines functions only.
 
 # Name in the package, and file. The executable holds the Sigma runtime, so its notices go along.
 # SDL3.dll is the unchanged file that comes with Sigma; the executable reads gamepads with it, from its own folder.
@@ -29,4 +29,20 @@ function Assert-Signature([string]$Path) {
  $signature=Get-AuthenticodeSignature -LiteralPath $Path
  if($signature.Status-ne'Valid'){throw "The signature is not valid: $Path, $($signature.StatusMessage)"}
  if(-not$signature.TimeStamperCertificate){throw "The signature has no timestamp: $Path"}
+}
+# The executable of build-release.ps1. The packages do not build it. With a sign tool it is signed in its place, once
+# for all the packages.
+function Get-ReleaseProgram([string]$Root,[string]$Version,[string]$SignTool) {
+ $program=Join-Path $Root 'build/release/apple2gs.exe'
+ if(-not(Test-Path -LiteralPath $program -PathType Leaf)){throw 'build/release/apple2gs.exe was not found. Build it first: scripts/build-release.ps1'}
+ $shown=(& $program '-V'|Out-String).Trim()
+ if($LASTEXITCODE-or-not$shown.EndsWith(" $Version")){throw "The executable is not version ${Version}: $shown. Build it again: scripts/build-release.ps1"}
+ if($SignTool){
+  if((Get-AuthenticodeSignature -LiteralPath $program).Status-ne'Valid'){
+   & $SignTool sign @(Get-SignArguments) $program|Out-Host
+   if($LASTEXITCODE){throw 'Signing the executable failed.'}
+  }
+  Assert-Signature $program
+ }
+ $program
 }

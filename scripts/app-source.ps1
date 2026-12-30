@@ -1,5 +1,5 @@
 #requires -Version 7.0
-# The Forth source of the standalone player, for build-app.ps1 and its tests. Defines functions only.
+# The Forth source of the standalone player, for build-release.ps1, build-release.sh and the tests. Defines functions only.
 function Get-PlayerAppVersion([string]$Root) {
     $version=[IO.File]::ReadAllText((Join-Path $Root 'VERSION')).Trim()
     if($version-notmatch'^\d+\.\d+\.\d+$'){throw 'VERSION must hold one version number, such as 0.1.0.'}

@@ -4,30 +4,21 @@
 Build the Windows release executable, with the version in its file properties.
 .DESCRIPTION
 Writes build/release/apple2gs.exe. The version comes from the VERSION file. The installed Sigma is only
-read: the file properties go into a private copy of it, and that copy saves the player.
-.PARAMETER Sign
-Sign the executable. CODESIGN_CERT is the subject of the certificate; CODESIGN_TIMESTAMP_URL is optional.
-.PARAMETER Zip
-Also write build/release/apple2gs-VERSION-windows-x64.zip. Requires Sign.
-.PARAMETER ListZip
-Show what the ZIP would hold, without building anything.
+read: the file properties go into a private copy of it, and that copy saves the player. The executable holds
+no ROM and no disk. One that is in use is not replaced.
+The SDL3.dll of Sigma is put beside it: without that file no gamepad is found.
+This script only builds. build-zip.ps1 and build-installer.ps1 sign the executable and make the packages.
 #>
 [CmdletBinding()]
-param([switch]$Sign,[switch]$Zip,[switch]$ListZip,[string]$Sigma='sigma')
+param([string]$Sigma='sigma')
 $ErrorActionPreference='Stop'
 if(-not$IsWindows){throw 'This script builds the Windows release.'}
-if($Zip-and-not$Sign){throw 'A package for others must be signed: use -Zip together with -Sign.'}
 $root=Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'app-source.ps1')
-. (Join-Path $PSScriptRoot 'release-parts.ps1')
 $version=Get-PlayerAppVersion $root
 $source=(Get-Command $Sigma -ErrorAction Stop).Source
 $release=Join-Path $root 'build/release'
 $program=Join-Path $release 'apple2gs.exe'
-
-if($ListZip){Get-PackageFiles $root $source $program|ConvertTo-Json;return}
-
-$signTool=if($Sign){Get-SignTool}else{$null}
 
 # A copy without its signature: the copy is changed, so the signature would be wrong.
 function Copy-Unsigned([string]$From,[string]$To) {
@@ -72,36 +63,40 @@ public static class PlayerResource {
 }
 '@}
 
-$work=Join-Path $root ('build/release-'+[guid]::NewGuid().ToString('N'))
+$relative='build/release-'+[guid]::NewGuid().ToString('N')
+$work=Join-Path $root $relative
 [void][IO.Directory]::CreateDirectory($work)
 try{
  $private=Join-Path $work 'sigma.exe'
  Copy-Unsigned $source $private
  [PlayerResource]::SetVersion($private,(New-VersionResource @{ProductName='Apple IIgs Emulator';FileDescription='Apple IIgs Emulator'
   ProductVersion=$version;FileVersion=$version;OriginalFilename='apple2gs.exe';InternalName='apple2gs'}))
- $made=(& (Join-Path $PSScriptRoot 'build-app.ps1') -Output (Join-Path $work 'apple2gs.exe') -Sigma $private|Out-String)|ConvertFrom-Json
- if($Sign){
-  & $signTool sign @(Get-SignArguments) $made.file|Out-Host
-  if($LASTEXITCODE){throw 'Signing the executable failed.'}
-  Assert-Signature $made.file
- }
+ $new=Join-Path $work 'apple2gs.exe'
+ $head=New-PlayerAppSource $root $relative
+ [IO.File]::WriteAllText((Join-Path $work 'build.fs'),"$head`n' GS-APP-MAIN APP-ENTRY!`nSAVESYS $relative/apple2gs.exe`nBYE`n")
+ $info=[Diagnostics.ProcessStartInfo]::new();$info.FileName=$private;$info.WorkingDirectory=$root;$info.UseShellExecute=$false
+ $info.CreateNoWindow=$true;$info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true
+ # The executable starts with the memory size it was saved with.
+ $info.ArgumentList.Add('-m256M');$info.ArgumentList.Add("$relative/build.fs")
+ $process=[Diagnostics.Process]::new();$process.StartInfo=$info
+ try{
+  [void]$process.Start();$out=$process.StandardOutput.ReadToEndAsync();$err=$process.StandardError.ReadToEndAsync()
+  if(-not$process.WaitForExit(60000)){$process.Kill($true);$process.WaitForExit();throw 'Building the player timed out.'}
+  if($process.ExitCode-ne0-or-not(Test-Path -LiteralPath $new)){throw "Building the player failed.`n$($out.GetAwaiter().GetResult())$($err.GetAwaiter().GetResult())"}
+ }finally{$process.Dispose()}
  # The finished file must still start, and must say the same version in both places.
- $shown=(& $made.file '-V'|Out-String).Trim()
+ $shown=(& $new '-V'|Out-String).Trim()
  if($LASTEXITCODE-or-not$shown.EndsWith(" $version")){throw "The executable does not start or shows another version: $shown"}
- $information=(Get-Item -LiteralPath $made.file).VersionInfo
+ $information=(Get-Item -LiteralPath $new).VersionInfo
  if($information.FileVersion-ne$version-or$information.ProductVersion-ne$version){throw "The file properties show another version: $($information.FileVersion)"}
  [void][IO.Directory]::CreateDirectory($release)
- [IO.File]::Move($made.file,$program,$true)
+ [IO.File]::Move($new,$program,$true)
+ # A copy that is the same may be in use, so it is left alone.
+ $sdl=Join-Path (Split-Path -Parent $source) 'SDL3.dll';$beside=Join-Path $release 'SDL3.dll'
+ if((Test-Path -LiteralPath $sdl)-and-not((Test-Path -LiteralPath $beside)-and(Get-FileHash -LiteralPath $sdl).Hash-eq(Get-FileHash -LiteralPath $beside).Hash)){
+  Copy-Item -LiteralPath $sdl -Destination $beside -Force
+ }
 }finally{Remove-Item -LiteralPath $work -Recurse -Force}
 
-$package=$null
-if($Zip){
- $package=Join-Path $release "apple2gs-$version-windows-x64.zip";$part="$package.part"
- if(Test-Path -LiteralPath $part){Remove-Item -LiteralPath $part}
- $files=Get-PackageFiles $root $source $program
- $archive=[IO.Compression.ZipFile]::Open($part,'Create')
- try{foreach($name in $files.Keys){[void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,$files[$name],$name)}}finally{$archive.Dispose()}
- [IO.File]::Move($part,$package,$true)
-}
-[ordered]@{success=$true;version=$version;signed=[bool]$Sign;file=$program;bytes=(Get-Item -LiteralPath $program).Length
- sha256=(Get-FileHash -LiteralPath $program).Hash;package=$package}|ConvertTo-Json
+[ordered]@{success=$true;version=$version;file=$program;bytes=(Get-Item -LiteralPath $program).Length
+ sha256=(Get-FileHash -LiteralPath $program).Hash}|ConvertTo-Json

@@ -243,7 +243,7 @@ def digest(path):
 
 def fingerprint(sigma):
     files = [sigma, os.path.join(ROOT, 'VERSION')]
-    files += [os.path.join(ROOT, 'scripts', n) for n in ('build-app.py', 'app-source.ps1')]
+    files += [os.path.join(ROOT, 'scripts', n) for n in ('build-release.ps1' if os.name == 'nt' else 'build-release.sh', 'app-source.ps1')]
     files += [os.path.join(ROOT, 'tests', n) for n in ('test.py', 'test_app.py', 'test_data.py')]
     for top in ('src', 'tests'):
         for folder, _, names in os.walk(os.path.join(ROOT, top)):

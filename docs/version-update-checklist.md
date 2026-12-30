@@ -13,14 +13,15 @@
 | `CHANGELOG.md` | 作成済み | 利用者に影響する変更。リリースする時に日付を入れる |
 | `docs/USER_GUIDE.md` | 作成済み | 指定、操作、制限。`--help`と一致させる |
 | `src/app-cli.fs` | 作成済み | `-V`とヘルプの表示。版は作成時に`VERSION`から埋め込むので、ここには書かない |
-| `scripts/build-release.ps1` | 作成済み | 版は`VERSION`から読むので、変更は不要 |
+| `scripts/build-release.ps1`、`scripts/build-release.sh` | 作成済み | 版は`VERSION`から読むので、変更は不要 |
 | `packaging/README.txt` | 作成済み | 使い方、操作、制限。版は書かない |
 | `packaging/README-linux.txt` | 作成済み | 使い方、操作、制限(Linux用)。版は書かない。`packaging/README.txt`を変えた時は合わせる |
-| `scripts/build-deb.py` | 作成済み | 版は`VERSION`から読むので、変更は不要 |
+| `scripts/build-linux-packages.sh` | 作成済み | 版は`VERSION`から読むので、変更は不要 |
 | `packaging/README-macos.txt` | 作成済み | 使い方、操作、制限、削除の方法(macOS用)。版は書かない。`packaging/README.txt`を変えた時は合わせる |
 | `scripts/build-macos.sh` | 作成済み | 版は`VERSION`から読むので、変更は不要 |
 | `scripts/notarize-macos.sh` | 作成済み | 版は`VERSION`から読むので、変更は不要 |
 | `.github/workflows/release.yml` | 作成済み | 版は`VERSION`とタグから読むので、変更は不要 |
+| `scripts/build-zip.ps1`、`scripts/build-zip.sh` | 作成済み | 版は`VERSION`から読むので、変更は不要 |
 | `scripts/build-installer.ps1` | 作成済み | 版は`VERSION`から読むので、変更は不要 |
 | `installer/apple2gs.iss` | 作成済み | 版はスクリプトから渡すので、変更は不要。`AppId`は変えない |
 | `docs/SPECIFICATION.md` | 作成済み（対象構成・実装契約） | 対応機能と対象ROM・Sigma版 |

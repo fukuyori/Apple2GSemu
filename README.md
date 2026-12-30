@@ -52,14 +52,14 @@ F12か、窓の閉じるボタンで、保存して終了します。ほかの�
 
 ## ソースから作る
 
-Forth Sigma 0.15.9以降と、PowerShell 7かPython 3が必要です。どちらでも同じものができます。
+Forth Sigma 0.15.9以降と、WindowsではPowerShell 7、LinuxとmacOSではBashとPerlが必要です。
 
 ```powershell
-pwsh -NoProfile -File scripts/build-app.ps1   # build/app/apple2gs.exe
+pwsh -NoProfile -File scripts/build-release.ps1   # Windows。build/release/apple2gs.exeができる
 ```
 
 ```sh
-python3 scripts/build-app.py                  # Windows以外ではbuild/app/apple2gs
+./scripts/build-release.sh                       # LinuxとmacOS。build/app/apple2gsができる
 ```
 
 macOSとLinuxでの動作は、確認の途中です。

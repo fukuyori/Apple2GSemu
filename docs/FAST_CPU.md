@@ -12,7 +12,7 @@
 
 入口は`GS-CPU-RUN-TO ( tick -- )`。指定時刻に達するまで命令単位で進む。基板のresetが必要な時と、WAI・STPなどでcycleが進まない時は早く戻る。event処理の中からは呼ばない。
 
-`src/cpu/fast.fs`と`src/mcu/fast.fs`の`BEGIN generated`から`END generated`までは生成部分で、直接編集しない。`scripts/gen-cpu-fast.py`、`scripts/gen-mcu-fast.py`を変更して実行する。`--check`を付けると、書き換えずに一致だけを確かめる。
+`src/cpu/fast.fs`と`src/mcu/fast.fs`の`BEGIN generated`から`END generated`までは生成部分で、直接編集しない。`scripts/gen-cpu-fast.sh`、`scripts/gen-mcu-fast.sh`(BashとPerl)を変更して実行する。`--check`を付けると、書き換えずに一致だけを確かめる。
 
 ## 従来のコアが処理するもの
 

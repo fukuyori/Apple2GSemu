@@ -40,7 +40,8 @@ jobs:
       - name: Build
         run: |
           set -euo pipefail
-          python3 scripts/build-deb.py
+          ./scripts/build-release.sh
+          ./scripts/build-linux-packages.sh
           cd dist
           for package in *.deb; do sha256sum "$package" > "$package.sha256"; done
           dpkg-deb --info ./*.deb

@@ -4,7 +4,7 @@ Each test builds an executable from the source of the player and a main program 
 times with files made here, and checks its text, its exit code and the files it leaves. LOCALAPPDATA, where the
 player keeps its settings and saves, is a folder of the test in every run.
 """
-import datetime, hashlib, importlib.util, json, os, random, re, shutil, struct, subprocess, sys, threading, time, zipfile, zlib
+import datetime, hashlib, json, os, random, re, shutil, struct, subprocess, sys, tempfile, threading, time, zipfile, zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WINDOWS = os.name == 'nt'
@@ -32,19 +32,24 @@ def test(name, *needs):
 # Windows for changing disks and for the keys run hidden in Tk for some seconds, and locks are taken by the clock.
 ALONE = ('app-disks', 'app-pad', 'app-save')
 
-spec = importlib.util.spec_from_file_location('build_app', join(ROOT, 'scripts', 'build-app.py'))
-build_app = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(build_app)
 source, source_lock = [], threading.Lock()
 
 
 def player_source():
     with source_lock:
         if not source:
-            try:
-                source.append(build_app.player_source()[0])
-            except SystemExit as why:
-                raise Failure(str(why))
+            # The scripts that build the player also make its source: PowerShell on Windows, Bash elsewhere.
+            with tempfile.TemporaryDirectory(dir=join(ROOT, 'build')) as folder:
+                path = join(folder, 'parts.fs')
+                if WINDOWS:
+                    command = ['pwsh', '-NoProfile', '-Command', "$ErrorActionPreference='Stop'; . ./scripts/app-source.ps1; "
+                               f"New-PlayerAppSource $PWD.Path 'build/{os.path.basename(folder)}'"]
+                else:
+                    command = ['bash', 'scripts/build-release.sh', '--source-only', path]
+                made = subprocess.run(command, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+                if made.returncode or not os.path.isfile(path):
+                    raise Failure('the source of the player was not made: ' + made.stdout.decode('utf-8', 'replace'))
+                source.append(read_text(path))
         return source[0]
 
 

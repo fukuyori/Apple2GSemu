@@ -1,2 +1,4 @@
 # Built into the player as they are: with CRLF the windows do not open.
 *.tcl text eol=lf
+# Bash does not run them with CRLF.
+*.sh text eol=lf
