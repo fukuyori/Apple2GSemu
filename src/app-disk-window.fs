@@ -1,4 +1,4 @@
-\ The disk window of the standalone player (Ctrl+F1): Tcl/Tk through Sigma, as in FM7emu by the same author.
+\ The disk window of the standalone player (Ctrl+F1, on macOS Option+F1): Tcl/Tk through Sigma, as in FM7emu by the same author.
 \ Include in GS after app-pad.fs and player-native.fs. Tk only shows and asks; every decision is made here.
 BASE @ DECIMAL
 ALSO GRAPHICS ALSO EXTENSION ALSO GS DEFINITIONS

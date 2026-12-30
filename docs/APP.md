@@ -98,7 +98,7 @@ pwsh -NoProfile -File scripts/build-installer.ps1 -Check       # 設定の検査
 
 ## 起動中のディスクの入替え
 
-Ctrl+F1で画面を開く。2026-12-27、#3980。操作は[利用の手引き](USER_GUIDE.md#ディスクを入れ替える)、決めた経緯は[DISK_SWAP_PLAN.md](DISK_SWAP_PLAN.md)。
+Ctrl+F1(macOSはOption+F1)で画面を開く。2026-12-27、#3980。操作は[利用の手引き](USER_GUIDE.md#ディスクを入れ替える)、決めた経緯は[DISK_SWAP_PLAN.md](DISK_SWAP_PLAN.md)。
 
 - **画面:** `src/app-disk-window.tcl`を作成時に実行ファイルへ埋め込み、SigmaのTcl/Tk連携で`wish`へ送る。Tkは表示と選択だけを行い、検査と判断は`src/app-disk-window.fs`が行う。閉じるたびに`wish`を終わらせる。
 - **交換:** `src/app-disks.fs`の`GS-DISK-CHANGE`を、入力を見るたびに呼ぶ。取り出してから180画面分(約3秒)は空にする。空の時間がないと、System 6のFinderは交換に気付かない。空の間に見に来ないソフトのために、3.5インチのドライブは「ディスクが替わった」信号を、ゲストが確認するまで残す(#3989)。書込み中は取り出さない。ドライブが回っている時は、約3秒まで止まるのを待つ。

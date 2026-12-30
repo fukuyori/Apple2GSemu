@@ -74,7 +74,7 @@ PAD 8D763708-C8047 E7E62C28...       # Thexder (1987)(Sierra).zip
 | 操作 | Windows・Linux | macOS |
 |---|---|---|
 | IIgsの設定画面(Desk Accessories) | Ctrl+F2 | Option+F2 |
-| ディスクとゲームパッドの画面 | Ctrl+F1 | Ctrl+F1 |
+| ディスクとゲームパッドの画面 | Ctrl+F1 | Option+F1 |
 
 - エミュレーターの中でControl+Command+Escを送り、離した時に実際の修飾キーの状態へ戻す。macOSでOptionを外す処理は、Option+F11と同じ方法を使う。
 - macOSはこのPCで確かめられない(#3881)。

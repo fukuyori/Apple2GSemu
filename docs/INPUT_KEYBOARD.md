@@ -12,7 +12,7 @@ kind3の再同期では、32byteのphysical held snapshotを取り、純粋state
 
 ## PCのキーの割当て
 
-2026-12-25、レモンの決定。細部は別途詰める。
+2026-12-25、レモンの決定。2026-12-30に細部を決めた(#4282): LinuxはWindowsと同じにする。macOSでは、WindowsのCtrlをOptionに入れ替える。
 
 | 操作 | Windows・Linux | macOS |
 | --- | --- | --- |
@@ -21,16 +21,16 @@ kind3の再同期では、32byteのphysical held snapshotを取り、純粋state
 | 早送りの切替え | F9 | F9 |
 | マウスの取り込みと解除の切替え | F8 | F8 |
 | 状態の保存、スロットの+1、-1、復元 | F1、F2、F3、F4 | F1、F2、F3、F4 |
-| ディスクの入替えの画面 | Ctrl+F1 | Ctrl+F1 |
+| ディスクの入替えの画面 | Ctrl+F1 | Option+F1 |
 | IIgsの設定画面(Desk Accessories) | Ctrl+F2 | Option+F2 |
 | Command | 左Alt、Windowsキー | Command |
 | Option | 右Alt | Option |
 
-Linuxでは、SigmaがWindowsキーを受け取らない。F11とF12はIIgsへ送らず、F11は修飾キーがない時は何もしない。Commandも押していればControl-Command-Resetになる。macOSでは、Optionをいったん離してControlを押した状態にしてからResetを送り、F11を離した時に実際の修飾キーの状態へ戻す。focusを失った時はResetも離す。
+Linuxでは、SigmaがWindowsキーを受け取らない。F11とF12はIIgsへ送らず、F11は修飾キーがない時は何もしない。CommandやOptionも押していても、IIgsはControl-Resetとして扱う(下の「Resetと一緒に押すキー」)。macOSでは、Optionをいったん離してControlを押した状態にしてからResetを送り、F11を離した時に実際の修飾キーの状態へ戻す。focusを失った時はResetも離す。
 
 F8は押すたびに`GS-INPUT-KEYBOARD-CAPTURE`を立て、`src/player-native.fs`が取り込みを切り替えて戻す(2026-12-27、レモンの決定)。押し続けても1回だけで、IIgsへは送らない。focusを失うと、まだ済んでいない切替えは取り消す。内容は[INPUT_MOUSE.md](INPUT_MOUSE.md)。
 
-Ctrl+F1は`GS-INPUT-KEYBOARD-DISKS`を立てる。画面を開くのは単体の実行ファイルだけで、`run-player.ps1`では何も起きない。IIgsのキーボードにF1はなく、F1だけを押しても何も送らない。
+Ctrl+F1(macOSはOption+F1)は`GS-INPUT-KEYBOARD-DISKS`を立てる。画面を開くのは単体の実行ファイルだけで、`run-player.ps1`では何も起きない。IIgsのキーボードにF1はなく、F1だけを押しても何も送らない。
 
 Ctrl+F2(macOSはOption+F2)は、IIgsへControl+Command+Escを送る(#3883)。F2を離した時に、実際の修飾キーの状態へ戻す。F2だけでは何も送らない。
 
@@ -42,4 +42,14 @@ F12は`GS-INPUT-KEYBOARD-QUIT`を立て、窓を閉じた時と同じ正常終�
 
 AVAILABLE、SEEN、FOCUSED、KIND、SCAN、BITMAP、EVENTS、RESYNCS、RELEASESは観測用。EVENTSはstateへ渡したnative press/release数であり、wire packet数ではない。不正なevent kindは-4808。native Caps LEDとの同期や、未広告の拡張keyを勝手に追加する機能はない。
 
-`scripts/test.py input-keyboard`は3,083検査に成功した(2026-12-28)。設定画面の呼出し、Reset・終了・左Altの割当て、snapshot/queue clear、短tap、左右GUI/Alt、Caps、各満杯retry、bitmap保持、focus解放、64件継続、availability、reset非破壊性を検証し、入力指紋は前後一致した。native windowからの取込みとOS操作は別に受け入れる。
+`scripts/test.py input-keyboard`は3,164検査に成功した(2026-12-30)。設定画面の呼出し、Reset・終了・左Altの割当て、snapshot/queue clear、短tap、左右GUI/Alt、Caps、各満杯retry、bitmap保持、focus解放、64件継続、availability、reset非破壊性を検証し、入力指紋は前後一致した。native windowからの取込みとOS操作は別に受け入れる。
+
+## Resetと一緒に押すキー
+
+2026-12-30、#4328。レモンの決定で、動作はこのままにする。
+
+Control-Command-Reset(再起動)、Control-Option-Reset(Control Panelや50/60 Hzを選ぶメニュー)、Control-Command-Option-Reset(自己診断)は、どれも普通のControl-Resetになる。Windows、Linux、macOSで共通。
+
+- **原因:** Resetを離した後、ROMの指示でキーボード用マイコンが初期化され、CommandとOptionの線を下げる。ROMはその後でC061とC062を読むので、押し続けていても、押されていないと判断する。実機でどう伝わるかは調べていない。
+- **代わりの方法:** 再起動はF12で終了して起動し直す。Control PanelはCtrl+F2(macOSはOption+F2)で開く。
+- **試作の結果:** Resetの間と直後だけ`GS-ADB-SWITCHES`で押下を伝えると、再起動とメニューが動いた。自己診断は始まるが、SCCのデータの番地を使うところでエラー-4580になる。
