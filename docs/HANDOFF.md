@@ -135,12 +135,11 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 | 4280 | macOSでの動作 |
 | 4281 | Linuxでの動作 |
 
-LinuxとMacのエージェントに、2026-12-29に確認を頼んだ。作成と速度の測定は終わり、残りはレモンの操作が必要。i7は、実機の速度に追いついていない(#4292)。結果は[VALIDATION.md](VALIDATION.md)と[PLAYER_SPEED.md](PLAYER_SPEED.md)。クローンしたリポジトリで行う。依頼書、ROM、ディスクは`D:\syncthing\apple2gs-test\`にあり、結果もそこに届く。LinuxではPowerShellを使わず(レモンの指示)、`scripts/build-app.py`で作る(#4285)。窓を開かない自動試験はPowerShell 7のスクリプトで、LinuxとMacでは行っていない。Pythonへ移す(#4296)。
+LinuxとMacのエージェントに、2026-12-29に確認を頼んだ。作成と速度の測定は終わり、残りはレモンの操作が必要。i7は、実機の速度に追いついていない。2026-12-30に高速化し、残りの方法は効果が小さいので#4292は終えた。結果は[VALIDATION.md](VALIDATION.md)と[PLAYER_SPEED.md](PLAYER_SPEED.md)。クローンしたリポジトリで行う。依頼書、ROM、ディスクは`D:\syncthing\apple2gs-test\`にあり、結果もそこに届く。LinuxではPowerShellを使わず(レモンの指示)、`scripts/build-app.py`で作る(#4285)。窓を開かない自動試験はPowerShell 7のスクリプトで、LinuxとMacでは行っていない。Pythonへ移す(#4296)。
 
 **このPCで進められるもの**
 
-- i7をさらに速くする方法を調べる(4292)。原因と、2026-12-30の高速化の結果は[PLAYER_SPEED.md](PLAYER_SPEED.md)。速度の測定は、レモンの合図の後に行う。
-- 音の途切れの回数を3機種で取り直す(4344)。次の速度測定の時に行う。
+- 音の途切れの回数をWindowsとMacで取り直す(4344)。Linuxは済み。速度の測定は、レモンの合図の後に行う。
 
 Windows 11以外のWindowsでの確認は省略。4173は4280と4281の親で、4150と4160はその上の親。4160の備考に、変更しないと決めた行の場所がある。
 
