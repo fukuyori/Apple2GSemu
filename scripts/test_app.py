@@ -1046,7 +1046,7 @@ after 700 {::t-write [llength $::gspad::targets] [.pad.target get] [.pad.list se
 after 900 {.disks.pad invoke; .pad.target current 0; ::gspad::choose; ::t-write [.pad.note cget -text]
  .pad.e.jkli invoke; CODES
  .pad.e.keypad invoke; CODES
- .pad.e.joystick invoke; CODES [.pad.list set 33 key]
+ .pad.e.joystick invoke; CODES [.pad.list set 33 key] [.pad.list set 0 key] [.pad.list set 1 key]
  .pad.e.arrows invoke; CODES; .pad.b.save invoke}
 after 1100 {.disks.pad invoke; ::t-write [.pad.target get] [.pad.b.remove instate disabled]; .pad.target current 1; ::gspad::choose; .pad.b.remove invoke}
 after 1300 {.disks.pad invoke; ::t-write {*}[.pad.target cget -values]; .pad.b.cancel invoke}
@@ -1067,10 +1067,11 @@ after 1500 {.disks.close invoke}
     shows(hard_keys, ['6 map 6'], 'the hard disk alone has its keys')
     shows(short, ['map 0'], 'a line cut short')
     shows(window, ['44 map 231', '231 map 231'], 'the keys saved in the window are used at once')
+    names = 'Command|Option' if sys.platform == 'darwin' else 'Command（左Alt）|Option（右Alt）'
     said, own = read_text(texts).replace('\r', '').strip().split('\n'), '起動ディスク: a.dsk'
     app.check(said == ['2|すべてのディスク（使用中）|2|ボタン 3|なし', '43|0', 'この対象には、まだ設定がありません。',
                        '231|230|44|40|0|12|15|14|13|13|15|12|14', '231|230|44|40|0|96|94|90|92|92|94|96|90',
-                       '231|230|44|40|0|240|241|242|243|243|241|240|242|ジョイスティック→', '231|230|44|40|0|82|79|81|80|80|79|82|81',
+                       f'231|230|44|40|0|240|241|242|243|243|241|240|242|ジョイスティック→|{names}', '231|230|44|40|0|82|79|81|80|80|79|82|81',
                        f'{own}（使用中）|0', f'{own}（使用中）|すべてのディスク'], f'what the window says: {said}')
     file = read_text(settings('window'))
     line = bytes([231, 230, 44, 40] + [0] * 28 + [82, 79, 81, 80, 80, 79, 82, 81]).hex().upper()

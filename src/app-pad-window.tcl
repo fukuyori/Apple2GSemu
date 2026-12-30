@@ -7,7 +7,9 @@ namespace eval ::gspad {
     variable parts {}
     for {set i 1} {$i <= 32} {incr i} {lappend parts "ボタン $i"}
     lappend parts 十字キー↑ 十字キー→ 十字キー↓ 十字キー← スティック← スティック→ スティック↑ スティック↓
-    variable keys [dict create なし 0 ↑ 82 ↓ 81 ← 80 → 79 スペース 44 Return 40 Command 231 Option 230 Control 224 Shift 225 Esc 41 Tab 43 Delete 42 \
+    # Command and Option are on other keys of a PC keyboard: name those too.
+    if {[tk windowingsystem] eq "aqua"} {variable command Command option Option} else {variable command Command（左Alt） option Option（右Alt）}
+    variable keys [dict create なし 0 ↑ 82 ↓ 81 ← 80 → 79 スペース 44 Return 40 $command 231 $option 230 Control 224 Shift 225 Esc 41 Tab 43 Delete 42 \
         ジョイスティック↑ 240 ジョイスティック→ 241 ジョイスティック↓ 242 ジョイスティック← 243]
     set code 4
     foreach key {A B C D E F G H I J K L M N O P Q R S T U V W X Y Z 1 2 3 4 5 6 7 8 9 0} {dict set keys $key $code; incr code}

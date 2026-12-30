@@ -135,7 +135,7 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 | 4280 | macOSでの動作 |
 | 4281 | Linuxでの動作 |
 
-LinuxとMacのエージェントに、2026-12-29に確認を頼んだ。作成と速度の測定は終わり、残りはレモンの操作が必要。i7は、実機の速度に追いついていない。2026-12-30に高速化し、残りの方法は効果が小さいので#4292は終えた。結果は[VALIDATION.md](VALIDATION.md)と[PLAYER_SPEED.md](PLAYER_SPEED.md)。クローンしたリポジトリで行う。依頼書、ROM、ディスクは`D:\syncthing\apple2gs-test\`にあり、結果もそこに届く。LinuxではPowerShellを使わず(レモンの指示)、`scripts/build-app.py`で作る(#4285)。窓を開かない自動試験はPowerShell 7のスクリプトで、LinuxとMacでは行っていない。Pythonへ移す(#4296)。
+LinuxとMacのエージェントに、2026-12-29に確認を頼んだ。作成と速度の測定は終わった。Macの窓での動作は、2026-12-30にレモンが操作して全項目に合格した(4280)。Linuxも、ゲームパッド以外の10項目に合格した。ゲームパッドは、一覧に「Command（左Alt）」「Option（右Alt）」と出るように直した後の確認が残っている(4281)。i7は、実機の速度に追いついていない。2026-12-30に高速化し、残りの方法は効果が小さいので#4292は終えた。結果は[VALIDATION.md](VALIDATION.md)と[PLAYER_SPEED.md](PLAYER_SPEED.md)。クローンしたリポジトリで行う。依頼書、ROM、ディスクは`D:\syncthing\apple2gs-test\`にあり、結果もそこに届く。LinuxではPowerShellを使わず(レモンの指示)、`scripts/build-app.py`で作る(#4285)。窓を開かない自動試験はPowerShell 7のスクリプトで、LinuxとMacでは行っていない。Pythonへ移す(#4296)。
 
 **このPCで進められるもの**
 
