@@ -29,7 +29,7 @@
 - 2026-12-30、98本: Windows 11(Ryzen 7 7700)ですべて合格(276秒)。`cpu-vectors`(10,240例)と`cpu-decimal`(40,000例)にも合格。
 - 2026-12-30、`120eec6`: Linux(i7-8700K)で98本すべて合格(383秒)。`cpu-decimal`も合格。macOS(M5)では`cpu-fast`を除く97本がすべて合格(208秒)。`cpu-vectors`は、Linuxで初めてデータを取得した時に、MVNとMVPの取得量が足りず不合格になった。取得量を増やし、WindowsとLinux(`aad6a11`)でデータを取り直して10,240例に合格した。
 - 2026-12-30、macOSのキーと窓(M5): 単体の実行ファイルでOptionとの組合せが効かなかったので直した(`2b66072`)。ゲームパッドの窓がディスクの画面の後ろに隠れていたので直した(`3c48eae`)。どちらも、レモンがMacで操作して合格。Windowsの98本は`2b66072`の内容で合格(285秒)し、`3c48eae`は関係する`app-pad`、`app-disks`、`app-cli`だけを実行した。
-- 2026-12-30、Finderの表示後のReset(#4291): 直した後、Windowsで窓を開かない99本に合格(287秒)。加えた`app-reset`は、System 6の媒体でも合格(FinderからResetして、同じ画面のFinderへ戻る)。直す前のソースでは、同じ試験の条件で止まることを確かめた。
+- 2026-12-30、Finderの表示後のReset(#4291): 直した後、Windowsで窓を開かない99本に合格(287秒)。加えた`app-reset`は、System 6の媒体でも合格(FinderからResetして、同じ画面のFinderへ戻る)。直す前のソースでは、同じ試験の条件で止まることを確かめた。`86ebe25`では、macOS(Apple M5)とLinux(i7-8700K)でも`app-reset`(System 6の媒体付き)、`host-reset`、`host-reset-firmware`に合格。
 
 - 全試験95本: ジョイスティックの応答(#3927)を入れた内容で合格。最初の実行では93本が合格し、`mmu`と`empty-slot-io`の2本は、C064とC070〜C071が装置へ渡るか停止するという以前の動作を期待していたため失敗した。期待値を新しい仕様に直し、この2本を再実行して合格した。`video-host`と`video-integration`は小さな窓を短時間開く。
 - `test-app`(109検査)、`test-app-save`(81検査): 同じ内容で合格。`test-app-cli`は95本に含む。
