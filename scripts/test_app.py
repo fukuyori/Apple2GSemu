@@ -4,7 +4,7 @@ Each test builds an executable from the source of the player and a main program 
 times with files made here, and checks its text, its exit code and the files it leaves. LOCALAPPDATA, where the
 player keeps its settings and saves, is a folder of the test in every run.
 """
-import datetime, hashlib, importlib.util, json, os, random, re, shutil, struct, subprocess, threading, time, zipfile, zlib
+import datetime, hashlib, importlib.util, json, os, random, re, shutil, struct, subprocess, sys, threading, time, zipfile, zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WINDOWS = os.name == 'nt'
@@ -332,6 +332,8 @@ def monitor_basic(app):
     for core, program in [(core, app.start(app.machine, {'T_REFERENCE': core})) for core in ('', '1')]:
         text = program.wait().text
         app.check(program.exit == 0 and found(text, 'END') == ['1 0'], f'The player did not end by itself.\n{text[-1500:]}')
+        keys = '0 -1' if sys.platform == 'darwin' else '-1 0'
+        app.check(found(text, 'F1') == [keys], f"The disk window with Control+F1 and Option+F1: {found(text, 'F1')}")
         screens, step = {}, -1
         for line in text.split('\n'):
             if line.startswith('MB-STEP '):

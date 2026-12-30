@@ -38,7 +38,7 @@ F1〜F4は、修飾キーを一つも押していない時だけ、`GS-INPUT-KEY
 
 F9は押すたびに`GS-INPUT-KEYBOARD-TURBO`を切り替える。押し続けても1回だけで、focusを失っても選択は残る。早送り中は、`src/player-native.fs`が待ち時間と音をなくし、画面の表示を4回に1回へ減らす。右上の枠に▶▶を描く。戻すと、音と時刻合わせをその時点からやり直す。起動時は必ず実機の速度で始まる。2026-12-25の測定では、System 6の起動約84秒分が窓で46.5秒(約1.8倍)だった。倍率はPCの性能と場面で変わる。
 
-F12は`GS-INPUT-KEYBOARD-QUIT`を立て、窓を閉じた時と同じ正常終了になる。macOSかどうかは呼出し側が`GS-INPUT-KEYBOARD-MAC`へ設定する(既定FALSE、runnerは自動設定)。左Altの割当ては`GS-ADB-KEYBOARD-ALT-COMMAND!`で変える(単体の既定はOption、窓ではmacOS以外でCommand)。
+F12は`GS-INPUT-KEYBOARD-QUIT`を立て、窓を閉じた時と同じ正常終了になる。macOSかどうかは呼出し側が`GS-INPUT-KEYBOARD-MAC`へ設定する(既定FALSE)。単体の実行ファイルは`GS-APP-POWER-ON`が`HOST-OS`で調べて設定し、`run-player.ps1`は自動で設定する。左Altの割当ては`GS-ADB-KEYBOARD-ALT-COMMAND!`で変える(単体の既定はOption、窓ではmacOS以外でCommand)。
 
 AVAILABLE、SEEN、FOCUSED、KIND、SCAN、BITMAP、EVENTS、RESYNCS、RELEASESは観測用。EVENTSはstateへ渡したnative press/release数であり、wire packet数ではない。不正なevent kindは-4808。native Caps LEDとの同期や、未広告の拡張keyを勝手に追加する機能はない。
 
