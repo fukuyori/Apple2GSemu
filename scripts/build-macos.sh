@@ -1,20 +1,21 @@
 #!/bin/bash
-# Make the signed macOS installer package from the result of build-release.sh, on a Mac with Apple silicon.
-# It builds nothing, takes no options and does not notarize; scripts/notarize-macos.sh does that afterwards.
+# Make the signed macOS installer package from the result of build-release.sh, on a Mac with Apple silicon, and
+# notarize it with notarize-macos.sh. It does not build the program and takes no options.
 #
 #   scripts/build-release.sh
 #   scripts/build-macos.sh
-#   scripts/notarize-macos.sh
+#
+# If only the notarization fails, the signed package stays in dist; run scripts/notarize-macos.sh to try it again.
 #
 # Needs the signed Forth Sigma in PATH, its license files in /usr/local/share/doc/sigma, the command line tools of
-# Xcode and a "Developer ID Installer" identity in the keychain.
+# Xcode, a "Developer ID Installer" identity in the keychain and the profile that notarize-macos.sh describes.
 #
 # The package holds the executable of Sigma as it is, with its own signature, and the source of the player:
 #   /usr/local/bin/apple2gs          a shell script that starts the two
 #   /usr/local/lib/apple2gs          sigma, apple2gs.fs and the Tcl files of the windows
 #   /usr/local/share/doc/apple2gs    README.txt, LICENSE.txt and the notices in licenses
 #
-# Output: dist/apple2gs-VERSION-macos-arm64.pkg (signed)
+# Output: dist/apple2gs-VERSION-macos-arm64.pkg (signed, notarized, stapled)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -58,5 +59,7 @@ pkgbuild --root "$root" --identifier io.github.fukuyori.apple2gs --version "$ver
 pkgutil --check-signature "$work/$name"
 mkdir -p dist
 mv -f "$work/$name" "dist/$name"
-shasum -a 256 "dist/$name"
-echo "Next: scripts/notarize-macos.sh"
+
+# ── 3. The notarization ──────────────────────────────────────────────────
+scripts/notarize-macos.sh ||
+  fail "dist/$name is signed but its notarization was not completed. To try again: scripts/notarize-macos.sh"

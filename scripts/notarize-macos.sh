@@ -3,6 +3,7 @@
 #
 #   scripts/notarize-macos.sh
 #
+# build-macos.sh runs it at its end. Run it alone to try the notarization again.
 # Works on dist/apple2gs-VERSION-macos-arm64.pkg, with the version of the file VERSION, and prints its SHA-256.
 # Needs the command line tools of Xcode and a keychain profile, stored once with
 #   xcrun notarytool store-credentials notarytool --apple-id ID --team-id TEAM

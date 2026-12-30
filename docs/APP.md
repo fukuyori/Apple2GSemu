@@ -34,7 +34,7 @@ LinuxとmacOSでは`./scripts/build-release.sh`を使い、`build/app/apple2gs`�
 | | Windows | Linux | macOS |
 |---|---|---|---|
 | 1. ビルド | `build-release.ps1` | `build-release.sh` | `build-release.sh` |
-| 2. インストール用 | `build-installer.ps1 -Sign` | `build-linux-packages.sh` | `build-macos.sh`、`notarize-macos.sh` |
+| 2. インストール用 | `build-installer.ps1 -Sign` | `build-linux-packages.sh` | `build-macos.sh`(公証まで行う) |
 | 3. ZIP | `build-zip.ps1 -Sign` | `build-zip.sh` | `build-zip.sh --sign` |
 
 ### Windowsの実行ファイルとZIP
@@ -86,8 +86,7 @@ pwsh -NoProfile -File scripts/build-installer.ps1 -Check   # 設定の検査だ�
 
 ```sh
 scripts/build-release.sh      # build/app/binとbuild/app/libを作る
-scripts/build-macos.sh        # 署名付きのdist/apple2gs-<版>-macos-arm64.pkgを作る。レモンだけが実行する
-scripts/notarize-macos.sh     # そのpkgに公証を付ける。レモンだけが実行する
+scripts/build-macos.sh        # 署名と公証の付いたdist/apple2gs-<版>-macos-arm64.pkgを作る。レモンだけが実行する
 scripts/build-zip.sh --sign   # dist/apple2gs-<版>-macos-arm64.zipを作る。中のSigmaの署名を確かめ、そのまま使う
 ```
 
@@ -95,7 +94,7 @@ scripts/build-zip.sh --sign   # dist/apple2gs-<版>-macos-arm64.zipを作る。�
 - `SAVESYS`の実行ファイルには正しい署名ができない(#4430)。中身がMach-Oの後ろに付くためで、署名し直すと中身が消える。そのため、署名済みのSigmaをそのまま入れ、エミュレーターのソースを横に置く。`/usr/local/bin/apple2gs`は、両方をつないで起動する短いスクリプト。
 - 入れる場所は、`/usr/local/bin/apple2gs`、`/usr/local/lib/apple2gs`(Sigma、ソース、画面のTclファイル)、`/usr/local/share/doc/apple2gs`(`packaging/README-macos.txt`、`LICENSE`、`licenses`、Sigmaのライセンス表示)。ROMとディスクは入れない。
 - 起動のたびにソースを読む。M5で0.03秒。`--resume`とF1の保存は、ソースとSigmaの内容から計算した番号が同じ時だけ使える。
-- `build-macos.sh`はビルドも公証もしない。ZIPには公証の結果を付けられないので、Gatekeeperの判定まで済んだ形で配るのはpkgだけになる。
+- `build-macos.sh`はビルドをしない。pkgに署名した後、`notarize-macos.sh`を呼んで公証まで行う。公証だけが失敗した時は、署名済みのpkgが`dist`に残るので、`scripts/notarize-macos.sh`だけをやり直す(レモンだけが実行する)。ZIPには公証の結果を付けられないので、Gatekeeperの判定まで済んだ形で配るのはpkgだけになる。
 - `notarize-macos.sh`は、`dist/apple2gs-<版>-macos-arm64.pkg`(署名済み)を公証へ送り、結果をpkgに付け、Gatekeeperの判定を確かめる。ビルドと署名はしない。公証済みなら送らずに確かめるだけ。プロファイルは`notarytool`、`sigma`、`notary`の順に探す。
 - 2026-12-30にM5(macOS 27.2.1)で署名なしのpkgを作った。中身、Sigmaの署名、`-V`、`--help`、誤った指定の終了コード、System 6の起動と保存、`--resume`(続けて動かした場合と状態が一致)に問題はなかった。
 
