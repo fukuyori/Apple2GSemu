@@ -63,6 +63,12 @@ apple2gs --rom ROM --mcu-rom 341s0345.bin --floppy525 prodos.dsk
 apple2gs --rom ROM --mcu-rom 341s0345.bin --disk harddisk.2mg --resume
 ```
 
+ROMやディスクの指定と、起動した後のキー入力は、テキストファイル(起動スクリプト、`.boot`)に書いておけます。書き方は[起動スクリプト](docs/START_SCRIPT.md)、見本は[examples](examples)にあります。
+
+```sh
+apple2gs --script game.boot
+```
+
 F12か、窓の閉じるボタンで、保存して終了します。ほかの指定、キー操作、保存の仕組みは[利用の手引き](docs/USER_GUIDE.md)を参照してください。指定の一覧は`apple2gs --help`でも表示できます。
 
 ## ソースから作る
@@ -77,6 +83,31 @@ pwsh -NoProfile -File scripts/build-release.ps1   # Windows。build/release/appl
 ./scripts/build-release.sh                       # LinuxとmacOS。build/app/apple2gsができる
 ```
 
+### Sigmaから起動する
+
+実行ファイルを作らずに、まとめたソースをSigmaで動かすこともできます。リポジトリのフォルダーで実行します。
+
+最初と、ソースを変えた時に、ソースを1つのファイルにまとめます(WindowsではGit Bashを使います)。
+
+```sh
+mkdir -p build/app
+./scripts/build-release.sh --source-only build/app/apple2gs.fs
+printf 'GS-APP-MAIN\nBYE\n' >> build/app/apple2gs.fs
+```
+
+起動します。ファイル名の後ろには、`apple2gs`と同じ指定を書けます。
+
+```sh
+sigma -m256M build/app/apple2gs.fs --rom ROM --mcu-rom 341s0345.bin --disk harddisk.2mg
+
+# 起動スクリプトを使う
+sigma -m256M build/app/apple2gs.fs --script examples/basic.boot
+```
+
+- `-m256M`は、使うメモリーの大きさです。Sigmaの既定(32 MiB)では、System 6のハードディスクなどが入りません。
+- `--resume`と、F1で保存した状態は使えません。ディスクと設定は保存され、`apple2gs`と共通です。
+- 起動スクリプトは`--script`で指定します。書き方は[起動スクリプト](docs/START_SCRIPT.md)にあります。
+
 ### 自動試験
 
 ```sh
@@ -89,6 +120,7 @@ python3 tests/test.py cpu mmu  # 名前を指定して動かす。一覧は--lis
 ## 文書
 
 - [利用の手引き](docs/USER_GUIDE.md)
+- [起動スクリプトの書き方](docs/START_SCRIPT.md)
 - [変更履歴](CHANGELOG.md)
 - [文書の一覧](docs/README.md): 設計、部品ごとの説明、検証記録
 
