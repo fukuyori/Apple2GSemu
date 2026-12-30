@@ -46,11 +46,12 @@ emulation負荷だけへの最適化になっていないことも確認した�
 ```powershell
 scripts/test.py cpu
 scripts/test.py compat-clock
-./scripts/test-optimization.ps1 -Candidate tmp/3150-baseline-ec315b3
 ./scripts/measure-compat-cpu.ps1
 ```
 
-独立比較には基準snapshotと速度改善直後のsnapshotが必要。後続のcycle配置修正とは分けて3151を再現する。新規checkoutでは、Git管理ファイルだけを展開する。
+旧版との比較に使った`scripts/test-optimization.ps1`と`tests/optimization/`は、役目を終えたので2026-12-30に削除した(#4300)。`120eec6`までの履歴に残る。今のCPUと時計は、`python3 scripts/test.py cpu cpu-fast cpu-vectors compat-clock`で確かめる。
+
+次は、当時の比較をやり直す時の手順。独立比較には基準snapshotと速度改善直後のsnapshotが必要。後続のcycle配置修正とは分けて3151を再現する。新規checkoutでは、Git管理ファイルだけを展開する。
 
 ```powershell
 New-Item -ItemType Directory -Force tmp

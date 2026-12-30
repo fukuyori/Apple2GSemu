@@ -16,11 +16,18 @@
 
 ### 自動試験
 
-`python3 scripts/test.py`で、窓を開かない試験98本を動かす(#4296)。小さな窓を開く3本は`--window`で加わる。Python 3とSigmaだけで動く。65C816を公開の試験データと比べる`cpu-vectors`と`cpu-decimal`は、ネットからデータを取得するので、名前を指定した時だけ動く。実行ファイルを動かす試験(`app-*`の10本と`monitor-basic`)と、MCUのROMを使う`mcu-firmware`と`host-reset-firmware`には、ROMが要る。一部には`wish`も要り、ない時は飛ばす。それまでの`scripts/test-<名前>.ps1`のうち102本は、検査数が同じことを2026-12-29と30に確かめてから削除した。過去の記録にある`test-<名前>`は、`scripts/test.py <名前>`にあたる。ただし、`test-app`は`app-load`、`test-app-disks`は`app-disks`と`app-disks-save`、`test-cpu-cycles`は`cpu-vectors`と`bus-trace`である。結果は`build/test/`に残る。`run-player.ps1`と付属のスクリプトの試験、Windowsの窓を操作する試験など15本は、まだPowerShellのスクリプトで動かす。
+`python3 scripts/test.py`で、窓を開かない試験98本を動かす(#4296)。小さな窓を開く3本は`--window`で加わる。Python 3とSigmaだけで動く。65C816を公開の試験データと比べる`cpu-vectors`と`cpu-decimal`は、ネットからデータを取得するので、名前を指定した時だけ動く。実行ファイルを動かす試験(`app-*`の10本と`monitor-basic`)と、MCUのROMを使う`mcu-firmware`と`host-reset-firmware`には、ROMが要る。一部には`wish`も要り、ない時は飛ばす。それまでの`scripts/test-<名前>.ps1`のうち102本は、検査数が同じことを2026-12-29と30に確かめてから削除した。過去の記録にある`test-<名前>`は、`scripts/test.py <名前>`にあたる。ただし、`test-app`は`app-load`、`test-app-disks`は`app-disks`と`app-disks-save`、`test-cpu-cycles`は`cpu-vectors`と`bus-trace`である。結果は`build/test/`に残る。次の14本は、PowerShellのスクリプトのまま残す(#4300)。
+
+| 残す試験(`scripts/test-<名前>.ps1`) | 理由 |
+|---|---|
+| `player-state`、`player-state-floppy35`、`player-persistence`、`player-floppy525`、`prodos-read`、`rtc-time`、`storage-media` | 開発用の`run-player.ps1`と付属のスクリプトそのものを確かめる。窓は開かない |
+| `gui-os`、`input-button-native`、`input-focus-native`、`input-keyboard-native`、`input-mouse-native`、`os-file-operations`、`player-persistence-native` | Windowsの窓を使う。多くは人の操作が要る。入力や窓の処理を変えた時に、開始の指示を受けてから動かす |
+
 
 - 2026-12-29、67本(実行ファイルの試験を除く): Linux(i7-8700K)で67本すべて合格(164秒)。macOS(M5)では`cpu-fast`を除く66本が合格(85秒)。
 - 2026-12-30、77本(`7a2f482`): Linux(i7-8700K)で76本が合格(248秒)。macOS(M5)では`app-*`の10本だけを動かし、9本が合格(52秒)。どちらも`app-load`が不合格で、`--rom`にフォルダーを指定した時の文がWindowsと違うため。断る動作は正しく、試験の期待値を直した。
 - 2026-12-30、98本: Windows 11(Ryzen 7 7700)ですべて合格(276秒)。`cpu-vectors`(10,240例)と`cpu-decimal`(40,000例)にも合格。
+- 2026-12-30、`120eec6`: Linux(i7-8700K)で98本すべて合格(383秒)。`cpu-decimal`も合格。macOS(M5)では`cpu-fast`を除く97本がすべて合格(208秒)。`cpu-vectors`は、Linuxで初めてデータを取得した時に、MVNとMVPの取得量が足りず不合格になった。取得量を増やし、Windowsでデータを取り直して10,240例に合格した。
 
 - 全試験95本: ジョイスティックの応答(#3927)を入れた内容で合格。最初の実行では93本が合格し、`mmu`と`empty-slot-io`の2本は、C064とC070〜C071が装置へ渡るか停止するという以前の動作を期待していたため失敗した。期待値を新しい仕様に直し、この2本を再実行して合格した。`video-host`と`video-integration`は小さな窓を短時間開く。
 - `test-app`(109検査)、`test-app-save`(81検査): 同じ内容で合格。`test-app-cli`は95本に含む。
@@ -83,7 +90,7 @@
 | `scripts/test.py bus` | 35 checks PASS | RAM/ROM/I/O/alias、境界、抽象時間、イベント。同時刻はslot順 |
 | `scripts/test.py cpu` semantics | 4211 assertions PASS | 代表状態・境界、RESET保持、IRQ系、全256 opcodeのE/native M/X各組smoke |
 | 同 arithmetic | 1168576 assertions PASS | 8bit ADC/SBC全入力、有効BCD全入力を独立整数oracleと照合 |
-| `tests/cpu/external.ps1` | 120 cases PASS | SingleStepTests/65816の固定revision、6ファイル各20件。16bit/無効BCD代表を含むstate・指定メモリ照合 |
+| `tests/cpu/external.ps1`(今は`scripts/test.py cpu-vectors`に含む) | 120 cases PASS | SingleStepTests/65816の固定revision、6ファイル各20件。16bit/無効BCD代表を含むstate・指定メモリ照合 |
 | `scripts/test.py cpu-decimal` | 40000 cases PASS | 2026-12-29。即値のADC/SBC。8/16bit、二進/十進、無効なBCDの桁を含む。A・P・PCを照合 |
 | 命令テーブル | 全256件一致 | 実装の基本cycle値と資料対応CSVを比較 |
 | `scripts/measure-cpu.ps1` | 各5試行が下限通過 | メイン再実行の中央値NOP3.462M、RAM算術・分岐3.232M論理cycle/秒。詳細はCPU_PERFORMANCE参照 |
@@ -92,7 +99,7 @@
 | `scripts/measure-compat-cpu.ps1` | 期待状態・指紋検査成功、各5試行 | メイン中央値ROM NOP2.932M、RAM算術2.697M論理cycles/s。モデル仮想時間比1.024/1.035。余裕と判定対象をCOMPAT_CPU_PERFORMANCEに記録 |
 | 高速化後の同条件測定 | 全3負荷×5試行が固定280万を通過 | 中央値ROM NOP4.913M、RAM算術3.636M、旧版再測定2.994M/2.738M。native16も3.157M→3.953M |
 | CPU/時計最適化回帰 | 1310767 / 262965検査成功 | raw状態、全decode flags、時計境界・custom hook・例外制約を検証 |
-| `scripts/test-optimization.ps1` | 36592行が旧版と一致 | 別プロセス・別source。16 MiB最終RAM指紋も一致。全中間メモリの完全比較ではない |
+| `scripts/test-optimization.ps1`(2026-12-30に削除) | 36592行が旧版と一致 | 別プロセス・別source。16 MiB最終RAM指紋も一致。全中間メモリの完全比較ではない |
 
 旧外部120件は最終状態と指定メモリの照合。後続の `test-cpu-cycles.ps1`(今は`scripts/test.py cpu-vectors`に含む)では固定20ファイル400件で状態・指定メモリ・総cycle・有効転送位置を比較し、すべて一致した。trace28検査とWDC由来の手製期待列15群も成功した。既存CPU・bus・時計回帰を再実行し成功。emulationの強制bitは初期状態へCPU-NORMALIZEを適用し、期待値は変えない。比較範囲と限界は [CPU_CYCLE_VALIDATION.md](CPU_CYCLE_VALIDATION.md) に記録。
 

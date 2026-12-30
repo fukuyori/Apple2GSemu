@@ -20,7 +20,7 @@ IIgsの1画面は16.7ミリ秒で、この間に65C816、MCU、音源、画面�
 | 65C816 | 命令とレジスター幅ごとの専用の語、メモリの直接読み書き | `FALSE N.ON !` | `cpu-fast` | 下記、[FAST_CPU.md](FAST_CPU.md) |
 | MCU | CPUから見える次のアクセスの直前まで先行 | `FALSE M.ON !` | `mcu-fast` | 下記、[FAST_CPU.md](FAST_CPU.md) |
 | メモリ配置 | 設定ごとの配置表を32組まで保存 | `FALSE GS-MMU-MAPS-ON !` | `mmu-maps` | [MMU.md](MMU.md) |
-| 時計と命令の準備 | よくある条件を先に処理し、汎用の経路を避ける | なし | `test-optimization` | [P1_OPTIMIZATION.md](P1_OPTIMIZATION.md) |
+| 時計と命令の準備 | よくある条件を先に処理し、汎用の経路を避ける | なし | `cpu`、`compat-clock` | [P1_OPTIMIZATION.md](P1_OPTIMIZATION.md) |
 | イベント | 使用中の枠だけを調べる索引。24枠以上は全走査 | なし | `timing-index` | [EVENT_TIMING_PERFORMANCE.md](EVENT_TIMING_PERFORMANCE.md) |
 | 音源 | 変化のない区間は、最後の値を直接計算 | `TRUE GS-DOC-STEPWISE !`(接続の前) | `doc-batch` | [DOC.md](DOC.md) |
 | Super Hi-Res | 行単位で取得と描画。同じ行は描き直さない | `TRUE GS-SHR-STAGED !` | `shr-batch` | [SHR.md](SHR.md) |

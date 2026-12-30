@@ -12,8 +12,8 @@
 
 ## 独立した外部ベクトル
 
-`./tests/cpu/external.ps1` は [SingleStepTests/65816](https://github.com/SingleStepTests/65816) のMITライセンス（Thomas Harte et al）を確認したうえで、固定revision `307c63f5673c8c6b861c52f71ddb89212a227480` の6ファイル（69.n、e9.n、b2.e、b2.n、22.e、fc.e）から各20件を実行する。外部ベクトル・ライセンス・取得manifest・生成Forth・ログはGit除外された `build/cpu-external/` に置き、配布しない。再実行にはGitHubへのアクセスが必要。
+`python3 scripts/test.py cpu-vectors`は、[SingleStepTests/65816](https://github.com/SingleStepTests/65816)(MIT、Thomas Harte et al)の固定revision `307c63f5673c8c6b861c52f71ddb89212a227480` から、256命令×2モードの全512ファイルの先頭20例ずつ、計10,240例を比べる。全レジスター、指定されたメモリ、総cycle数、有効な転送の位置を照合する。データはGit対象外の`build/cpu-vectors/data`に置き、配布しない。初回だけGitHubへの接続が要る。詳細は[CPU_CYCLE_VALIDATION.md](../../docs/CPU_CYCLE_VALIDATION.md)。
 
 `python3 scripts/test.py cpu-decimal`は、同じ固定revisionの`69.e`、`69.n`、`e9.e`、`e9.n`(即値のADCとSBC)の全40,000例を比べる。うち十進は19,970例、その中で16bitは5,022例、無効な桁を含むものは17,450例。A、P、PCがすべて一致した(2026-12-29、#4166)。データは`build/cpu-vectors/full`に取得し、SHA256で固定する。
 
-`external.ps1`では、全レジスターと指定されたメモリを照合し、計120件で一致した。sampleには16bit ADC/SBCと無効BCD桁のケースも含むが、その全組合せを網羅した結果ではない。emulationのS高byteなど物理的に強制されるビットは実行前にCPU-NORMALIZEを適用する。外部の期待値は変更しない。命令の全バス時系列とサイクル配列はこの試験では比較しない。
+emulationのS高byteなど物理的に強制されるビットは、実行前にCPU-NORMALIZEを適用する。以前の`external.ps1`の120例は`cpu-vectors`にすべて含まれるので、2026-12-30に削除した(#4300)。

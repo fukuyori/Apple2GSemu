@@ -376,9 +376,8 @@ def keep(path, data):
 
 def fetch_first(path, name):
     """The first 20 cases, one in each line. MVN and MVP run up to 65536 bytes a case, so more of their files is read."""
-    move = name[:2] in ('44', '54')
-    lines = fetch(name, 1 << 20 if move else 1 << 16).decode('utf-8').split('\n')[:-1][:20]
-    if not move and len(lines) != 20:
+    lines = fetch(name, 1 << 22 if name[:2] in ('44', '54') else 1 << 16).decode('utf-8').split('\n')[:-1][:20]
+    if len(lines) != 20:
         raise Failure(f'Too few cases: {name}')
     keep(path, '\n'.join(line.strip().lstrip('[').rstrip(',') for line in lines))
 

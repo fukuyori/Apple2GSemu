@@ -7,7 +7,7 @@ the firmware also need the ROMs in roms/, some of them wish of Tcl/Tk; without t
   python3 scripts/test.py                 all tests that open no window
   python3 scripts/test.py cpu mmu         these tests
   python3 scripts/test.py --list          the names
-  python3 scripts/test.py cpu-vectors cpu-decimal     65C816 test cases from the net, 32 MB, kept in build/
+  python3 scripts/test.py cpu-vectors cpu-decimal     65C816 test cases from the net, 70 MB, kept in build/
   python3 scripts/test.py --window        also the tests that open a small window for a short time
   python3 scripts/test.py app-state --disk HD.2mg --floppy35 A.2mg     more cases, with disks of your own
 
