@@ -72,7 +72,7 @@ for name, marker, path, memory in (
 WINDOW = ('video-host', 'video-integration', 'video-rgb-host-native')  # these open a window
 ALONE = WINDOW + ('player-pace',) + test_app.ALONE  # these depend on real time, so nothing else runs beside them
 # The longest ones start first, so that the end does not wait for them.
-LONG = ('app-slots', 'floppy35-read', 'floppy525', 'monitor-basic', 'mcu-fast', 'video-batch', 'shr-batch', 'cpu-fast', 'doc-batch', 'storage-firmware', 'mmu-maps', 'c02c-read')
+LONG = ('disk-read-fast', 'app-slots', 'floppy35-read', 'floppy525', 'monitor-basic', 'mcu-fast', 'video-batch', 'shr-batch', 'cpu-fast', 'doc-batch', 'storage-firmware', 'mmu-maps', 'c02c-read')
 
 
 def test(name):

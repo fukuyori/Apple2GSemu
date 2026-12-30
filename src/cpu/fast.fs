@@ -83,14 +83,30 @@ VARIABLE N.CI
   THEN
  THEN
  1 N.SLOW +! N-REQ> n class N-TICKS N-RESYNC ;
+: N-CX-BUS? ( -- flag )
+ GS-IO-READ-XT @ DUP ['] GS-EMPTY-ROM-IO@ = IF DROP GS-EMPTY-ROM-SAVED-READ-XT @ THEN
+ DUP ['] GS-UNPOP-IO@ = IF DROP GS-UNPOP-SAVED-READ-XT @ THEN ['] GS-MMU-IO@ = ;
 : N-OPLAST ( -- ) N.IP @ 1- C@ GS-BUS-LAST-DATA ! ;
-: BUS-R ( a -- b ) 1 N.SLOW +! N-REQ> GS-BUS-C@ -1 GS-CYCLES +! N-RESYNC ;
+: N-DISK-R { a | goal -- byte true | false } \ C0EC while a disk is being read, without the way through the devices
+ \ Such a read changes only the time, the disk controller's data and the last byte on the bus. Everything else goes the usual way:
+ \ another state of the controller, an event before the end, a trace, slow or card code, or another device in front of the video.
+ a 65535 AND 49388 <> IF FALSE EXIT THEN
+ GS-IWM-CONTROL @ 208 AND 16 = GS-IWM-ACTIVE @ 1 = AND GS-IWM-RW @ 1 = AND GS-IWM-EVENT-SLOT @ 0< AND
+ GS-IWM-DELAY-UNTIL @ GS-NEVER = AND GS-BUS-TRACE-XT @ 0= AND N.CI @ 0= AND N.CLS @ 2 <> AND
+ GS-PAGE-CLASS a 8 RSHIFT + C@ 2 = AND GS-IWM-ATTACHED @ 0<> AND
+ GS-MMU-DEVICE-READ-XT @ ['] GS-VIDEO-IO@ = AND N-CX-BUS? AND 0= IF FALSE EXIT THEN
+ GS-TICKS @ GS-CC-SLOW TO goal goal N.E5 @ < 0= IF FALSE EXIT THEN
+ GS-TICKS @ 1+ 50 / 1+ 50 * 1- DUP N.R ! N.E5 @ MIN N.H ! goal GS-TICKS ! goal GS-IWM-RUN-TO
+ GS-IWM-MODE @ 2 AND IF GS-IWM-DATA @ 128 AND IF GS-IWM-LAST-CYCLE @ 14 + GS-IWM-ASYNC-UPDATE ! THEN THEN
+ GS-IWM-DATA @ DUP GS-BUS-LAST-DATA ! TRUE ;
+: BUS-R ( a -- b ) DUP N-DISK-R IF NIP EXIT THEN 1 N.SLOW +! N-REQ> GS-BUS-C@ -1 GS-CYCLES +! N-RESYNC ;
 : N-SHR-W { b a | goal line -- done? } \ a pixel shadowed to Super Hi-Res whose line the beam does not fetch before this write
  GS-SHR-ENABLED @ 0= GS-SHR-STAGED @ OR GS-SHR-UPDATING @ OR GS-BUS-TRACE-XT @ OR N.CI @ OR N.CLS @ 2 = OR
  a 65535 AND 40192 >= OR IF FALSE EXIT THEN
  GS-TICKS @ GS-CC-SLOW TO goal goal N.E5 @ < 0= IF FALSE EXIT THEN
- a 65535 AND 8192 - 160 / TO line
- GS-SHR-FRAME @ line GS-SHR-LINE @ < IF 1+ THEN GS-VIDEO-FRAME-TICKS * 14606 + line 912 * + goal > 0= IF FALSE EXIT THEN
+ GS-SHR-FRAME @ GS-VIDEO-FRAME-TICKS * GS-SHR-LINE @ 912 * + 14606 + goal > 0= IF \ the next line of the beam comes later: so do all others
+  a 65535 AND 8192 - 160 / TO line
+  GS-SHR-FRAME @ line GS-SHR-LINE @ < IF 1+ THEN GS-VIDEO-FRAME-TICKS * 14606 + line 912 * + goal > 0= IF FALSE EXIT THEN THEN
  GS-TICKS @ 1+ 50 / 1+ 50 * 1- DUP N.R ! N.E5 @ MIN N.H ! goal GS-TICKS !
  b 255 AND GS-BUS-LAST-DATA ! b a 8 RSHIFT CELLS GS-WRITE-PAGES + @ a 255 AND + C! b a GS-MMU-CACHED-SHADOW C! TRUE ;
 : BUS-W ( b a -- )
@@ -125,9 +141,6 @@ VARIABLE N.CI
 : N-IN ( -- ) TRUE N.IN ! >N-P GS-PC @ N.IP ! 0 N.BASE ! 0 N.END ! 0 N.BEG ! GS-DBR @ 16 LSHIFT N.DBR ! N-RESYNC ;
 : N-STEP-OLD ( -- ) 1 N.OLD +! N-OUT CPU-STEP N-IN ;
 : OP-OLD ( ip -- ) DROP N-STEP-OLD ;
-: N-CX-BUS? ( -- flag )
- GS-IO-READ-XT @ DUP ['] GS-EMPTY-ROM-IO@ = IF DROP GS-EMPTY-ROM-SAVED-READ-XT @ THEN
- DUP ['] GS-UNPOP-IO@ = IF DROP GS-UNPOP-SAVED-READ-XT @ THEN ['] GS-MMU-IO@ = ;
 : N-CX? { pc -- flag } \ card ROM of slot 7 readable without a state change
  GS-PBR @ pc 50944 53247 WITHIN 0= OR IF FALSE EXIT THEN
  pc GS-MMU-INTERNAL-ROM? GS-SLOT-C800-OWNER @ 7 <> OR GS-MMU-STATE @ 1 AND OR GS-SLOT-SAVED-NOTIFY-XT @ OR IF FALSE EXIT THEN

@@ -168,6 +168,15 @@ def floppy35_read(work, options):
             for part in range(5)], lambda output: folder.unchanged()
 
 
+@test('disk-read-fast')
+def disk_read_fast(work, options):
+    """Guest code that polls a turning disk: the short way of the fast core, the way through the devices, the reference core."""
+    folder = Folder(work)
+    text = path_words(DR_MEDIA_PATH=folder.new('synthetic.2mg', image(noise(3847, 819200))), DR_525_PATH=folder.new('synthetic.dsk', noise(3893, 143360)))
+    return [Program('DISK-READ-FAST-PASS', part=f'part{seed}', memory='256M', text=f'{text}: DR-SEED {seed} ;\n: DR-CASES {options.cases or 12} ;\nINCLUDE tests/disk-read-fast.fs\n')
+            for seed in range(1, 5)], lambda output: folder.unchanged()
+
+
 def check_raw(folder, name):
     data = folder.read(name)
     if len(data) < 24 or data[:8] != b'GSFT1LE\0':
