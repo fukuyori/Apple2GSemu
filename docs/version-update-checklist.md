@@ -18,7 +18,8 @@
 | `packaging/README-linux.txt` | 作成済み | 使い方、操作、制限(Linux用)。版は書かない。`packaging/README.txt`を変えた時は合わせる |
 | `scripts/build-deb.py` | 作成済み | 版は`VERSION`から読むので、変更は不要 |
 | `packaging/README-macos.txt` | 作成済み | 使い方、操作、制限、削除の方法(macOS用)。版は書かない。`packaging/README.txt`を変えた時は合わせる |
-| `scripts/build-pkg.py` | 作成済み | 版は`VERSION`から読むので、変更は不要 |
+| `scripts/build-macos.sh` | 作成済み | 版は`VERSION`から読むので、変更は不要 |
+| `scripts/notarize-macos.sh` | 作成済み | 版は`VERSION`から読むので、変更は不要 |
 | `.github/workflows/release.yml` | 作成済み | 版は`VERSION`とタグから読むので、変更は不要 |
 | `scripts/build-installer.ps1` | 作成済み | 版は`VERSION`から読むので、変更は不要 |
 | `installer/apple2gs.iss` | 作成済み | 版はスクリプトから渡すので、変更は不要。`AppId`は変えない |
