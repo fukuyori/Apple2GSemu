@@ -70,6 +70,16 @@ python3 scripts/build-deb.py    # Linuxで実行する。dist/apple2gs_<版>_amd
 - debそのものには署名しない。
 - 2026-12-30にUbuntu 26.04で試しに作った。中身、所有者と権限、取り出した実行ファイルの`-V`と`--help`、`apt-get install --simulate`に問題はなかった。
 
+### GitHubでのリリース登録
+
+`.github/workflows/release.yml`が、Linuxのdebだけを自動で登録する。
+
+- `v<版>`のタグをプッシュすると、debを作り、debとSHA-256を付けたリリースの下書きを作る。タグと`VERSION`が一致しなければ止まる。
+- Windows版とmacOS版は、手動で下書きに追加してから公開する。
+- Actionsの画面から手動で実行した時は、debを作って実行結果に残すだけで、リリースは作らない。
+- Sigmaは、公開されている最新のdebを使う。
+- ROMが必要な試験はCIではできない。タグを付ける前に手元で行う。
+
 ## 起動の順序
 
 入口は`GS-APP-MAIN`。引数がない時は、`src/app-pick.fs`が[起動スクリプトの一覧](START_SCRIPT.md#一覧から選ぶ)を開く。選んだスクリプトは、自分自身をもう1つ起動して動かし、その出力をコンソールへ流す。終了コードが0でなければ、出力を理由として一覧に戻る。

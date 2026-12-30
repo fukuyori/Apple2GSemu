@@ -1,0 +1,80 @@
+# Builds the Debian package for Linux x86_64. A vVERSION tag also makes a draft of the GitHub Release with it.
+# The signed packages for Windows and macOS are made by hand and added to the draft before it is published.
+# Started by hand, it only builds the package and keeps it with the run.
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deb:
+    name: Build the Debian package
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check that the tag matches VERSION
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version="$(tr -d '\r\n' < VERSION)"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "The tag $GITHUB_REF_NAME does not match VERSION ($version)." >&2
+            exit 1
+          fi
+      - name: Install the latest Forth Sigma
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          folder="$RUNNER_TEMP/sigma"
+          gh release download --repo fukuyori/ForthSigma --pattern 'sigma_*_amd64.deb*' --dir "$folder"
+          cd "$folder"
+          sha256sum --check ./*.sha256
+          sudo apt-get install --yes ./sigma_*_amd64.deb
+          dpkg-query --show sigma
+      - name: Build
+        run: |
+          set -euo pipefail
+          python3 scripts/build-deb.py
+          cd dist
+          for package in *.deb; do sha256sum "$package" > "$package.sha256"; done
+          dpkg-deb --info ./*.deb
+          dpkg-deb --contents ./*.deb
+      - name: Install the package and run it
+        run: |
+          set -euo pipefail
+          sudo apt-get install --yes --no-install-recommends ./dist/*.deb
+          test "$(apple2gs -V)" = "Apple IIgs Emulator $(tr -d '\r\n' < VERSION)"
+          apple2gs --help
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apple2gs-deb
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Make the draft release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: deb
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: apple2gs-deb
+          path: release-assets
+      - name: Add the package to a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          gh release create "$RELEASE_TAG" release-assets/* --draft --verify-tag \
+            --title "Apple IIgs Emulator $RELEASE_TAG" --generate-notes
