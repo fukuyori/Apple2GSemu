@@ -32,7 +32,7 @@
 - 2026-12-30、ディスクの読取りと画面への書込みの高速化(#4292): Windowsで窓を開かない100本に合格(265秒)。加えた`disk-read-fast`は、乱数で作ったプログラムでC0ECを読み、近道、装置を順番に呼ぶ道、従来のコアの結果と時刻を比べる(24,492検査)。わざと入れた6つの間違いは、`disk-read-fast`と`shr-batch`がすべて見つけた。System 6の起動から3.5インチのコピーまで(9,200画面)と、Super Mario Bros.(4,060画面)で、終わりのメモリー、画面、CPU、ディスク制御の状態が変更前と一致した。
 - 2026-12-30、Finderの表示後のReset(#4291): 直した後、Windowsで窓を開かない99本に合格(287秒)。加えた`app-reset`は、System 6の媒体でも合格(FinderからResetして、同じ画面のFinderへ戻る)。直す前のソースでは、同じ試験の条件で止まることを確かめた。`86ebe25`では、macOS(Apple M5)とLinux(i7-8700K)でも`app-reset`(System 6の媒体付き)、`host-reset`、`host-reset-firmware`に合格。
 - 2026-12-30、macOSの窓での動作(#4280、`86d9da8`、Apple M5): レモンが操作して、11項目すべて合格。System 6の画面、マウス、文字入力、動かしたままの3.5インチの挿入と取出し、Option+F11でのReset、閉じるボタンでの保存、`--resume`、マリオの操作、音、ゲームパッド。
-- 2026-12-30、Linuxの窓での動作(#4281、`86d9da8`、i7-8700K、GNOMEのWayland): レモンが操作して、macOSと同じ項目のうち、ゲームパッド以外の10項目に合格。音も問題なし。ゲームパッドの一覧では、CommandとOptionが左Altと右Altのことだと分からなかったので、WindowsとLinuxでは「Command（左Alt）」「Option（右Alt）」と表示するようにした。直した後、Windowsで`app-pad`、`app-disks`、`app-cli`に合格。
+- 2026-12-30、Linuxの窓での動作(#4281、`86d9da8`、i7-8700K、GNOMEのWayland): レモンが操作して、macOSと同じ項目のうち、ゲームパッド以外の10項目に合格。音も問題なし。ゲームパッドの一覧では、CommandとOptionが左Altと右Altのことだと分からなかったので、WindowsとLinuxでは「Command（左Alt）」「Option（右Alt）」と表示するようにした。直した後、Windowsで`app-pad`、`app-disks`、`app-cli`に合格。`1196bf8`では、Linuxで`app-pad`に合格し、レモンがボタンにCommandとOptionを割り当ててマリオを操作して合格した。
 
 - 全試験95本: ジョイスティックの応答(#3927)を入れた内容で合格。最初の実行では93本が合格し、`mmu`と`empty-slot-io`の2本は、C064とC070〜C071が装置へ渡るか停止するという以前の動作を期待していたため失敗した。期待値を新しい仕様に直し、この2本を再実行して合格した。`video-host`と`video-integration`は小さな窓を短時間開く。
 - `test-app`(109検査)、`test-app-save`(81検査): 同じ内容で合格。`test-app-cli`は95本に含む。
@@ -65,7 +65,7 @@
 
 - インストール、アンインストール、アンインストーラーの署名
 - 署名付きの実行ファイルでの窓
-- Linuxでの、ゲームパッドのボタンの割当て(#4281)。Windows 11以外のWindowsでの確認は省略
+- Windows 11以外のWindowsでの動作。確認は省略
 - Tetrisのディスクから直接起動した時の停止が、実機でも起きるか(原因は[HANDOFF.md](HANDOFF.md))
 - 他の処理を止めた状態での速度([PLAYER_SPEED.md](PLAYER_SPEED.md)は仮の値)
 - 実機との直接の比較。資料と、MAMEなどの参照実装との照合だけ

@@ -128,20 +128,18 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 
 速度の測定(2026-12-29): 操作中、窓の表示、コピー中とも実機と同じ速さを保つ(#4170)。PCの速さが変わる主な条件は、同じコアの共用とWindowsの省電力の扱い(#4171)。[PLAYER_SPEED.md](PLAYER_SPEED.md)
 
-**別の環境が必要なもの**
+**MacとLinuxでの確認(2026-12-30に終了)**
 
-| tque | 内容 |
-|---|---|
-| 4280 | macOSでの動作 |
-| 4281 | Linuxでの動作 |
+レモンがMac(#4280)とLinux(#4281)の窓で操作し、どちらも11項目すべてに合格した。i7(Linux)は、実機の速度に追いついていない。2026-12-30に高速化し、残りの方法は効果が小さいので#4292は終えた。結果は[VALIDATION.md](VALIDATION.md)と[PLAYER_SPEED.md](PLAYER_SPEED.md)。
 
-LinuxとMacのエージェントに、2026-12-29に確認を頼んだ。作成と速度の測定は終わった。Macの窓での動作は、2026-12-30にレモンが操作して全項目に合格した(4280)。Linuxも、ゲームパッド以外の10項目に合格した。ゲームパッドは、一覧に「Command（左Alt）」「Option（右Alt）」と出るように直した後の確認が残っている(4281)。i7は、実機の速度に追いついていない。2026-12-30に高速化し、残りの方法は効果が小さいので#4292は終えた。結果は[VALIDATION.md](VALIDATION.md)と[PLAYER_SPEED.md](PLAYER_SPEED.md)。クローンしたリポジトリで行う。依頼書、ROM、ディスクは`D:\syncthing\apple2gs-test\`にあり、結果もそこに届く。LinuxではPowerShellを使わず(レモンの指示)、`scripts/build-app.py`で作る(#4285)。窓を開かない自動試験はPowerShell 7のスクリプトで、LinuxとMacでは行っていない。Pythonへ移す(#4296)。
+どちらもクローンしたリポジトリで動かす。依頼書、手順、ROM、ディスク、結果は`D:\syncthing\apple2gs-test\`にある。LinuxではPowerShellを使わず(レモンの指示)、`scripts/build-app.py`で作る(#4285)。窓を開かない自動試験は`python3 scripts/test.py`で、3機種とも同じものを使う(#4296)。
 
-**このPCで進められるもの**
+**残っているもの**
 
+- Macで`cpu-fast`の試験だけを動かす(4297)。レモンがMacの画面で指示する。
 - 音の途切れの回数をWindowsとMacで取り直す(4344)。Linuxは済み。速度の測定は、レモンの合図の後に行う。
 
-Windows 11以外のWindowsでの確認は省略。4173は4280と4281の親で、4150と4160はその上の親。4160の備考に、変更しないと決めた行の場所がある。
+Windows 11以外のWindowsでの確認は省略。4160の備考に、変更しないと決めた行の場所がある。
 
 `--resume`の時計は、続けた直後にFinderで新しいフォルダーを作り、左Alt+Iで作成日時を見ると確かめられる。
 
