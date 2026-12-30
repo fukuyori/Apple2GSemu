@@ -130,6 +130,7 @@ python3 scripts/test.py app-state app-slots app-disks app-load --disk <System 6�
 
 引数のない`scripts/test.py`にも、この10本が入る。`app-cli`と`app-pick`の他には私有のROMが要り、`app-pick`、`app-pad`、`app-disks`には`wish`が要る。ない時は飛ばす。どれも窓は開かず、保存先は`build/test/<名前>/`の中を使う。`--disk`などを付けると、検査が増える。256 byteのPRAMは`--pram`で指定でき、省くと空のものを使う。試験の本体は`scripts/test_app.py`、試験用の実行ファイルのソースは`tests/app/`にある。
 
+- `app-reset`: キーボードとマウスの割込みを使っている時にControl-Resetしても、ROMが起動し直すことを確かめる。System 6の`--disk`を付けると、FinderからResetして、同じ画面のFinderへ戻ることも確かめる。
 - `app-state`: 続けて動かした時と、保存して`--resume`で続けた時のメモリーが同じことを確かめる。`--disk`などを付けると、ディスクの転送中や、キーとボタンを押したままの保存も含む。
 - `app-slots`: F1の後とF4の後で、CPU、メモリー、画面、ディスクが同じことを、同じ実行、後の実行、ディスクを替えた後で確かめる。
 - `app-disks`、`app-disks-save`: 交換の時間、書込みの引継ぎ、使えないファイル、保存、`--resume`、壊れた保存を確かめる。Tkの画面は隠したまま動かす。`--disk`、`--floppy35`、`--second`を付けると、System 6が新しいディスクを読むことも確かめる。

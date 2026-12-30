@@ -77,7 +77,10 @@ VARIABLE GS-MACHINE-CARD-RESET-XT
  FALSE GS-MMU-HIRES !
  65 $C029 GS-MMU-IO!
  \ Mask board/VGC requests without restarting periodic events or clearing
- \ their pending bits. SCC/ADB/DOC source state and enables are preserved.
+ \ their pending bits. SCC/DOC source state and enables are preserved.
  0 GS-INT-ENABLE ! 0 GS-VGC-ENABLE ! GS-INT-IRQ-UPDATE
+ \ The enables of C027 (keyboard, data, mouse) too, the full bits stay: the ROM starts again
+ \ without clearing them, and an interrupt of the mouse before its handlers are set ends in the Monitor.
+ GS-ADB-STATUS @ 84 INVERT AND GS-ADB-STATUS ! GS-ADB-IRQ-UPDATE
  GS-MACHINE-CARD-RESET-XT @ ?DUP IF EXECUTE THEN
  GS-MACHINE-IRQ-SYNC ;

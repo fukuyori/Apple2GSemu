@@ -52,6 +52,15 @@ AVAILABLE、SEEN、FOCUSED、KIND、SCAN、BITMAP、EVENTS、RESYNCS、RELEASES�
 - **macOSが使う:** Command+Tab、Command+Space。IIgsには届かない。
 - **何も起きない:** Command+Q。終了はF12か窓の閉じるボタン。
 
+## Linuxでの確認
+
+2026-12-30、Ubuntu 26.04.1(GNOME、Wayland)のキーボードで、レモンが確かめた(#4284)。
+
+- **効く:** F1〜F4、F8、F9、F12、Ctrl+F1、Ctrl+F2、Ctrl+F11、左Alt+O、左Alt+N、左Alt+W。
+- **Linuxが使う:** Alt+Tab、Alt+Space。IIgsには届かない。
+- **Alt+F4:** 保存して終わる。
+- Ctrl+Alt+F11は、仮想端末の切替えと重なるので試していない。
+
 ## Resetと一緒に押すキー
 
 2026-12-30、#4328。レモンの決定で、動作はこのままにする。

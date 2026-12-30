@@ -348,6 +348,28 @@ def monitor_basic(app):
             app.check(good, f"{what} ({'older' if core else 'fast'} core), step {step}:\n" + '\n'.join(screens.get(step, [])))
 
 
+@test('app-reset', 'rom')
+def reset(app):
+    """Control-Reset while the guest uses the interrupts of keyboard and mouse: the ROM must start again. With --disk of
+    System 6 also from the Finder, which must come back with the same picture; --pictures says when it is there (4300)."""
+    app.built(app.build('reset'))
+    disk, at = app.file(app.options.disk), app.options.pictures or 4300
+    runs = [app.start(app.machine, {'T_AT': '400', 'T_ENABLE': enable, 'T_AFTER': '600'}) for enable in ('0', '84')]
+    if disk:
+        runs.append(app.start([*app.machine, '--disk', disk], {'T_AT': str(at), 'T_ENABLE': '0', 'T_AFTER': str(at - 1)}))
+    for number, program in enumerate(runs):
+        text = program.wait().text
+        app.check(program.exit == 0 and found(text, 'END') == ['0 0'], f'run {number} did not end by itself.\n{text[-1500:]}')
+        shows = [line.split() for line in found(text, 'SHOW')]
+        app.check(len(shows) == 2, f'run {number}: {shows}')
+        if number < 2:
+            prompts = [part.count('\n| ]') for part in text.split('SHOW ')[1:]]
+            app.check(prompts == [0, 1], f'BASIC after the reset, run {number}: {prompts}\n{text}')
+            app.check(number == 0 or (shows[0][1] == '84' and shows[1][1] != '84'), f'the interrupts of C027: {shows}')
+        else:
+            app.check(shows[0][2] == shows[1][2] == '128' and shows[0][3] == shows[1][3], f'the Finder comes back: {shows}')
+
+
 @test('app-script', 'rom')
 def script(app):
     """The start script: settings, mistakes, and commands run by the real ROM."""

@@ -43,7 +43,11 @@
 6. 明示接続した仮想slot7はcontrollerの転送・FIFOをresetし、mounted mediaとCOWを保持する。完了済み書込みを取り消さない。実行中転送の取消しとevent slotの所有照合は独立試験で検証する。未接続のカードへresetを送らない。
 7. IWM、DOC、RTC通信中状態等は、P2.5によるreset対象だという根拠を追加確認できるまで、電源投入時初期化で代用しない。
 
-IRQはboard/VGC enableのみclearし、pending・周期phaseとSCC/ADB/DOCのsourceを保持する。`GS-INT-RESET`は呼ばない。MAMEのscr_w(0)はPAGE2解除、res_w(0)はHIRES解除であり、TEXT/MIXED/80COL/ALTCHAR/DHIRESを初期化する処理にはしていない。
+IRQはboard/VGCのenableと、C027(キーボード、データ、マウス)のenableをclearする。pending・周期phase、C027のfull、SCC/DOCのsourceは保持する。
+
+C027のenableは、2026-12-30に保持からclearへ改めた(#4291)。Finderがマウスの割込みを有効にした後でResetすると、起動し直す途中のROMに割込みが入り、担当が見つからずMonitor(FF65)へ飛んで、ビープ音の処理を繰り返していた。ROMはこのenableを自分で消さずに割込みを許可する。実機のResetで消えるという記載は、読めた資料には見つからなかった(実機でも消えると推測)。
+
+`GS-INT-RESET`は呼ばない。MAMEのscr_w(0)はPAGE2解除、res_w(0)はHIRES解除であり、TEXT/MIXED/80COL/ALTCHAR/DHIRESを初期化する処理にはしていない。
 
 ## 境界と診断の契約
 
@@ -64,7 +68,7 @@ IRQはboard/VGC enableのみclearし、pending・周期phaseとSCC/ADB/DOCのsou
 
 ## 検証結果
 
-- 合成試験：`scripts/test.py host-reset`、136866検査成功。証跡`build/host-reset-3da688c696ff47848921b7adb7e21def/result.json`。前後指紋一致・専用process終了を確認。
+- 合成試験：`scripts/test.py host-reset`、136869検査成功(2026-12-30)。証跡`build/host-reset-3da688c696ff47848921b7adb7e21def/result.json`。前後指紋一致・専用process終了を確認。
 - 実firmware：`scripts/test.py host-reset-firmware`、25検査成功。通常GLU経由のresetSysからassert/release各1回、board reset/CPU reset各1回、実ROM vector read2byteを確認。MCU RAM/portへの試験値注入なし。両ROMと入力指紋を保持。証跡`build/host-reset-firmware-e8227bb6dc074e4e963e3de8d8d1e0fa/result.json`。
 - この実firmware試験はOSを起動せず、reset経路だけを実行する。画面の手動操作やSigma再ビルドは必要ない。
 
