@@ -44,6 +44,14 @@ AVAILABLE、SEEN、FOCUSED、KIND、SCAN、BITMAP、EVENTS、RESYNCS、RELEASES�
 
 `scripts/test.py input-keyboard`は3,164検査に成功した(2026-12-30)。設定画面の呼出し、Reset・終了・左Altの割当て、snapshot/queue clear、短tap、左右GUI/Alt、Caps、各満杯retry、bitmap保持、focus解放、64件継続、availability、reset非破壊性を検証し、入力指紋は前後一致した。native windowからの取込みとOS操作は別に受け入れる。
 
+## macOSでの確認
+
+2026-12-30、Mac(M5、macOS 27.2.1)のキーボードで、レモンが確かめた(#4283)。
+
+- **効く:** F1〜F4、F8、F9、F12、Option+F1、Option+F2、Option+F11、Command+O、Command+N、Command+W。
+- **macOSが使う:** Command+Tab、Command+Space。IIgsには届かない。
+- **何も起きない:** Command+Q。終了はF12か窓の閉じるボタン。
+
 ## Resetと一緒に押すキー
 
 2026-12-30、#4328。レモンの決定で、動作はこのままにする。

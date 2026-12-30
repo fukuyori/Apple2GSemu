@@ -93,7 +93,7 @@ proc ::gspad::saved {done} {
     lset targets [.pad.target current] 1 $sent
     leave
 }
-# macOS does not put one of two topmost windows before the other: the disk window is an ordinary one while this one is open.
+# On macOS -topmost has no effect on this window (Tk 9.1), so the disk window, which is topmost, would hide it: that one is ordinary while this is open.
 proc ::gspad::front {open} {
     if {[tk windowingsystem] ne "aqua"} {return}
     wm attributes .disks -topmost [expr {!$open}]
