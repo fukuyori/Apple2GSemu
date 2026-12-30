@@ -134,9 +134,7 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 
 どちらもクローンしたリポジトリで動かす。依頼書、手順、ROM、ディスク、結果は`D:\syncthing\apple2gs-test\`にある。LinuxではPowerShellを使わず(レモンの指示)、`scripts/build-app.py`で作る(#4285)。窓を開かない自動試験は`python3 scripts/test.py`で、3機種とも同じものを使う(#4296)。
 
-**残っているもの**
-
-- 音の途切れの回数をWindowsとMacで取り直す(4344)。Linuxは済み。速度の測定は、レモンの合図の後に行う。
+音の途切れは、WindowsとMacでは0回(#4344)。i7では残る。登録した作業は、2026-12-30にすべて終わった。
 
 Windows 11以外のWindowsでの確認は省略。4160の備考に、変更しないと決めた行の場所がある。
 
