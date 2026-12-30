@@ -56,6 +56,20 @@ pwsh -NoProfile -File scripts/build-installer.ps1 -Check       # 設定の検査
 - 動作中のエミュレーターを自動では閉じない。閉じると保存されないためである。
 - 2026-12-26にレモンが`-Sign -Zip`で作成した。実行ファイルとインストーラーの署名と時刻印、版、ZIPの中身を確認した。
 
+### Linuxのdeb
+
+```sh
+python3 scripts/build-deb.py    # Linuxで実行する。dist/apple2gs_<版>_amd64.debを作る
+```
+
+- 必要なものは、Python、PATHにあるSigma、`dpkg-deb`。PowerShellは使わない。
+- `build-app.py`で実行ファイルを作り、`/usr/bin/apple2gs`に入れる。文書は`/usr/share/doc/apple2gs`に入れる(`LICENSE`、`packaging/README-linux.txt`、`licenses`、Sigmaのライセンス表示)。ROMとディスクは入れない。
+- 版は`VERSION`から読み、実行ファイルの`-V`と一致しなければ止まる。
+- Sigmaのライセンス表示は、Sigmaのdebの文書か、Sigmaの実行ファイルのフォルダーから取る。見つからない時は`--notices`で指定する。
+- 音(`libpulse0`か`libasound2`)と、ディスクの画面(`tk`)は推奨、ゲームパッド(`libsdl3-0`)は提案のパッケージにした。なくても起動はする。
+- debそのものには署名しない。
+- 2026-12-30にUbuntu 26.04で試しに作った。中身、所有者と権限、取り出した実行ファイルの`-V`と`--help`、`apt-get install --simulate`に問題はなかった。
+
 ## 起動の順序
 
 入口は`GS-APP-MAIN`。引数がない時は、`src/app-pick.fs`が[起動スクリプトの一覧](START_SCRIPT.md#一覧から選ぶ)を開く。選んだスクリプトは、自分自身をもう1つ起動して動かし、その出力をコンソールへ流す。終了コードが0でなければ、出力を理由として一覧に戻る。
