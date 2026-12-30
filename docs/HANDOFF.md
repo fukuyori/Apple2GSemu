@@ -136,7 +136,6 @@ pwsh -NoProfile -File scripts/run-player.ps1 -RunWindow `
 
 **残っているもの**
 
-- Macで`cpu-fast`の試験だけを動かす(4297)。レモンがMacの画面で指示する。
 - 音の途切れの回数をWindowsとMacで取り直す(4344)。Linuxは済み。速度の測定は、レモンの合図の後に行う。
 
 Windows 11以外のWindowsでの確認は省略。4160の備考に、変更しないと決めた行の場所がある。
