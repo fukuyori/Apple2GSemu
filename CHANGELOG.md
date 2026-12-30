@@ -21,5 +21,6 @@
 - 起動の間だけ使うIIgsの設定のファイル(`--pram`)
 - Windows用の実行ファイル、ZIP、インストーラーの作成スクリプト
 - Linux用のdebの作成スクリプト
+- macOS用のpkgの作成スクリプト
 
 制限は[利用の手引き](docs/USER_GUIDE.md#制限)を参照。

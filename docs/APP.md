@@ -70,6 +70,20 @@ python3 scripts/build-deb.py    # Linuxで実行する。dist/apple2gs_<版>_amd
 - debそのものには署名しない。
 - 2026-12-30にUbuntu 26.04で試しに作った。中身、所有者と権限、取り出した実行ファイルの`-V`と`--help`、`apt-get install --simulate`に問題はなかった。
 
+### macOSのpkg
+
+```sh
+python3 scripts/build-pkg.py           # 署名なし。確認用。dist/apple2gs-<版>-macos-arm64-unsigned.pkgを作る
+python3 scripts/build-pkg.py --sign    # 配布用。署名と公証を行う。レモンだけが実行する
+```
+
+- AppleシリコンのMacで実行する。必要なものは、Python、PATHにある署名済みのSigma、Xcodeのコマンドラインツール。
+- `SAVESYS`の実行ファイルには正しい署名ができない(#4430)。中身がMach-Oの後ろに付くためで、署名し直すと中身が消える。そのため、署名済みのSigmaをそのまま入れ、エミュレーターのソースを横に置く。`/usr/local/bin/apple2gs`は、両方をつないで起動する短いスクリプト。
+- 入れる場所は、`/usr/local/bin/apple2gs`、`/usr/local/lib/apple2gs`(Sigma、ソース、画面のTclファイル)、`/usr/local/share/doc/apple2gs`(`packaging/README-macos.txt`、`LICENSE`、`licenses`、Sigmaのライセンス表示)。ROMとディスクは入れない。
+- 起動のたびにソースを読む。M5で0.03秒。`--resume`とF1の保存は、ソースとSigmaの内容から計算した番号が同じ時だけ使える。
+- `--sign`には、キーチェーンの「Developer ID Installer」の証明書と、`xcrun notarytool store-credentials`で登録したプロファイルを使う。名前は`--installer-identity`と`--profile`で指定できる。`--skip-notarize`を付けると署名だけを行う。
+- 2026-12-30にM5(macOS 27.2.1)で署名なしのpkgを作った。中身、Sigmaの署名、`-V`、`--help`、誤った指定の終了コード、System 6の起動と保存、`--resume`(続けて動かした場合と状態が一致)に問題はなかった。
+
 ### GitHubでのリリース登録
 
 `.github/workflows/release.yml`が、Linuxのdebだけを自動で登録する。
